@@ -24,7 +24,7 @@ class FaqCategoriesCache extends DefaultRichCategoriesCache
 	{
 		return FaqConfig::load()->get_authorizations();
 	}
-	
+
 	protected function get_root_category_description(): string
 	{
 		$description = FaqConfig::load()->get_root_category_description();

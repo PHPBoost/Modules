@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 4.0 - 2014 09 02
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,14 +11,14 @@
 
 class FaqCategoryController extends DefaultModuleController
 {
-	private $category;
+	private mixed $category = null;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('faq/FaqSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -27,7 +27,7 @@ class FaqCategoryController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$subcategories_page = $request->get_getint('subcategories_page', 1);
 
@@ -60,14 +60,17 @@ class FaqCategoryController extends DefaultModuleController
 		$categories_per_row = ($categories_number > $this->config->get_categories_per_row()) ? $this->config->get_categories_per_row() : $categories_number;
 		$categories_per_row = !empty($categories_per_row) ? $categories_per_row : 1;
 
-		$result = PersistenceContext::get_querier()->select('SELECT *
-		FROM '. FaqSetup::$faq_table .' faq
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = faq.author_user_id
-		WHERE approved = 1
-		AND faq.id_category = :id_category
-		ORDER BY q_order ASC', [
-			'id_category' => $this->get_category()->get_id()
-		]);
+		$result = PersistenceContext::get_querier()->select('
+            SELECT *
+            FROM '. FaqSetup::$faq_table .' faq
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = faq.author_user_id
+            WHERE approved = 1
+            AND faq.id_category = :id_category
+            ORDER BY q_order ASC
+            ', [
+                'id_category' => $this->get_category()->get_id()
+            ]
+        );
 
 		$category_description = FormatingHelper::second_parse($this->get_category()->get_description());
 
@@ -109,7 +112,7 @@ class FaqCategoryController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function get_subcategories_pagination($subcategories_number, $categories_per_page, $subcategories_page)
+	private function get_subcategories_pagination(int $subcategories_number, int $categories_per_page, int|string $subcategories_page): ModulePagination
 	{
 		$pagination = new ModulePagination($subcategories_page, $subcategories_number, (int)$categories_per_page);
 		$pagination->set_url(FaqUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), '%d'));
@@ -123,7 +126,7 @@ class FaqCategoryController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function get_category()
+	private function get_category(): mixed
 	{
 		if ($this->category === null)
 		{
@@ -145,7 +148,7 @@ class FaqCategoryController extends DefaultModuleController
 		return $this->category;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$id_category = $this->get_category()->get_id();
 		if (!CategoriesAuthorizationsService::check_authorizations($id_category)->read())
@@ -155,7 +158,7 @@ class FaqCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = $request->get_getint('subcategories_page', 1);
 		$response = new SiteDisplayResponse($this->view);

@@ -12,196 +12,204 @@
 
 class FaqItem
 {
-	private $id;
-	private $id_category;
-	private $q_order;
-	private $title;
-	private $rewrited_title;
-	private $content;
+	private int $id;
+	private int $id_category;
+	private int $q_order;
+	private string $title;
+	private string $rewrited_title;
+	private string $content;
 
-	private $creation_date;
-	private $author_user;
-	private $approved;
+	private Date $creation_date;
+	private User $author_user;
+	private bool $approved;
 
-	public function get_id()
+	public function get_id(): int
 	{
 		return $this->id;
 	}
 
-	public function set_id($id)
+	public function set_id(int $id): void
 	{
 		$this->id = $id;
 	}
 
-	public function get_id_category()
+	public function get_id_category(): int
 	{
 		return $this->id_category;
 	}
 
-	public function set_id_category($id_category)
+	public function set_id_category(int $id_category): void
 	{
 		$this->id_category = $id_category;
 	}
 
-	public function get_category()
+	public function get_category(): mixed
 	{
 		return CategoriesService::get_categories_manager('faq')->get_categories_cache()->get_category($this->id_category);
 	}
 
-	public function get_q_order()
+	public function get_q_order(): int
 	{
 		return $this->q_order;
 	}
 
-	public function set_q_order($q_order)
+	public function set_q_order(int $q_order): void
 	{
 		$this->q_order = $q_order;
 	}
 
-	public function get_title()
+	public function get_title(): string
 	{
 		return $this->title;
 	}
 
-	public function set_title($title)
+	public function set_title(string $title): void
 	{
 		$this->title = $title;
 	}
 
-	public function get_rewrited_title()
+	public function get_rewrited_title(): string
 	{
 		return $this->rewrited_title;
 	}
 
-	public function set_rewrited_title($rewrited_title)
+	public function set_rewrited_title(string $rewrited_title): void
 	{
 		$this->rewrited_title = $rewrited_title;
 	}
 
-	public function get_content()
+	public function get_content(): string
 	{
 		return $this->content;
 	}
 
-	public function set_content($content)
+	public function set_content(string $content): void
 	{
 		$this->content = $content;
 	}
 
-	public function get_creation_date()
+	public function get_creation_date(): Date
 	{
 		return $this->creation_date;
 	}
 
-	public function set_creation_date(Date $creation_date)
+	public function set_creation_date(Date $creation_date): void
 	{
 		$this->creation_date = $creation_date;
 	}
 
-	public function get_author_user()
+	public function get_author_user(): User
 	{
 		return $this->author_user;
 	}
 
-	public function set_author_user(User $user)
+	public function set_author_user(User $user): void
 	{
 		$this->author_user = $user;
 	}
 
-	public function approve()
+	public function approve(): void
 	{
 		$this->approved = true;
 	}
 
-	public function unapprove()
+	public function unapprove(): void
 	{
 		$this->approved = false;
 	}
 
-	public function is_approved()
+	public function is_approved(): bool
 	{
 		return $this->approved;
 	}
 
-	public function is_authorized_to_add()
+	public function is_authorized_to_add(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution();
 	}
 
-	public function is_authorized_to_edit()
+	public function is_authorized_to_edit(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && !$this->is_approved())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function is_authorized_to_duplicate()
+	public function is_authorized_to_duplicate(): bool
 	{
 		return ModulesManager::get_module('faq')->get_configuration()->has_duplication() && (CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && CategoriesAuthorizationsService::check_authorizations($this->id_category)->duplication()));
 	}
 
-	public function is_authorized_to_delete()
+	public function is_authorized_to_delete(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && !$this->is_approved())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function get_properties()
+	public function get_properties(): array
 	{
 		return [
-			'id' => $this->get_id(),
-			'id_category' => $this->get_id_category(),
-			'q_order' => $this->get_q_order(),
-			'title' => $this->get_title(),
-			'content' => $this->get_content(),
-			'creation_date' => $this->get_creation_date()->get_timestamp(),
+			'id'             => $this->get_id(),
+			'id_category'    => $this->get_id_category(),
+			'q_order'        => $this->get_q_order(),
+			'title'          => $this->get_title(),
+			'content'        => $this->get_content(),
+			'creation_date'  => $this->get_creation_date()->get_timestamp(),
 			'author_user_id' => $this->get_author_user()->get_id(),
-			'approved' => (int)$this->is_approved()
+			'approved'       => (int)$this->is_approved()
 		];
 	}
 
-	public function set_properties(array $properties)
+	public function set_properties(array $properties): void
 	{
-		$this->id = $properties['id'];
-		$this->id_category = $properties['id_category'];
-		$this->q_order = $properties['q_order'];
-		$this->title = $properties['title'];
+		$this->id             = $properties['id'];
+		$this->id_category    = $properties['id_category'];
+		$this->q_order        = $properties['q_order'];
+		$this->title          = $properties['title'];
 		$this->rewrited_title = Url::encode_rewrite($properties['title']);
-		$this->content = $properties['content'];
-		$this->creation_date = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
-		$this->approved = (bool)$properties['approved'];
+		$this->content        = $properties['content'];
+		$this->creation_date  = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
+		$this->approved       = (bool)$properties['approved'];
 
 		$user = new User();
 		if (!empty($properties['user_id']))
+        {
 			$user->set_properties($properties);
+        }
 		else
+        {
 			$user->init_visitor_user();
+        }
 
 		$this->set_author_user($user);
 	}
 
-	public function init_default_properties($id_category = Category::ROOT_CATEGORY)
+	public function init_default_properties(int $id_category = Category::ROOT_CATEGORY): void
 	{
 		$this->id_category = $id_category;
 		$this->author_user = AppContext::get_current_user();
 		$this->creation_date = new Date();
 
 		if (CategoriesAuthorizationsService::check_authorizations()->write())
+        {
 			$this->approve();
+        }
 		else
+        {
 			$this->unapprove();
+        }
 	}
 
-	public function get_item_url()
+	public function get_item_url(): string
 	{
 		$category = $this->get_category();
 		return FaqUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->id)->rel();
 	}
 
-	public function get_template_vars()
+	public function get_template_vars(): array
 	{
 		$category = $this->get_category();
 		$content = FormatingHelper::second_parse($this->content);
 		$rich_content = HooksService::execute_hook_display_action('faq', $content, $this->get_properties());
 		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 		return array_merge(
 			Date::get_array_tpl_vars($this->creation_date, 'date'),

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 4.0 - 2014 09 02
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -11,7 +11,7 @@
 
 class FaqItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -28,7 +28,7 @@ class FaqItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->is_new_item ? $this->lang['faq.add.item'] : ($this->is_duplication ? $this->lang['faq.duplicate.item'] : $this->lang['faq.edit.item']));
@@ -64,7 +64,7 @@ class FaqItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
 		{
@@ -86,21 +86,24 @@ class FaqItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
 		return (!CategoriesAuthorizationsService::check_authorizations()->write() && CategoriesAuthorizationsService::check_authorizations()->contribution());
 	}
 
-	private function get_item()
+	private function get_item(): FaqItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = FaqService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -115,7 +118,7 @@ class FaqItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -141,7 +144,7 @@ class FaqItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -149,12 +152,18 @@ class FaqItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
         if ($this->is_duplication)
+        {
             $item->set_content($this->form->get_value('answer') . $this->get_duplication_source());
+        }
         else
+        {
             $item->set_content($this->form->get_value('answer'));
+        }
 
 		if ($item->get_q_order() === null)
 		{
@@ -165,12 +174,18 @@ class FaqItemFormController extends DefaultModuleController
 		if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->moderation())
 		{
 			if ($this->form->get_value('approved'))
+            {
 				$item->approve();
+            }
 			else
+            {
 				$item->unapprove();
+            }
 		}
-		else if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+		elseif (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+        {
 			$item->unapprove();
+        }
 
 		if ($this->is_new_item)
 		{
@@ -178,7 +193,9 @@ class FaqItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		elseif ($this->is_duplication)
 		{
@@ -189,14 +206,18 @@ class FaqItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		else
 		{
 			FaqService::update($item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($item);
@@ -204,23 +225,27 @@ class FaqItemFormController extends DefaultModuleController
 		FaqService::clear_cache();
 	}
 
-    private function get_duplication_source()
+    private function get_duplication_source(): string
     {
         $url = GeneralConfig::load()->get_site_url() . FaqService::get_item($this->request->get_value('id'))->get_item_url();
         $title = FaqService::get_item($this->request->get_value('id'))->get_title();
         return StringVars::replace_vars($this->lang['common.duplication.source'], ['url' => $url, 'title' => $title]);
     }
 
-	private function contribution_actions(FaqItem $item)
+	private function contribution_actions(FaqItem $item): void
 	{
 		if ($this->is_contributor_member())
 		{
 			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
 			else
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('edition_description')));
+            }
 
 			$contribution->set_entitled($item->get_title());
 			$contribution->set_fixing_url(FaqUrlBuilder::edit($item->get_id())->relative());
@@ -251,7 +276,7 @@ class FaqItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -263,20 +288,28 @@ class FaqItemFormController extends DefaultModuleController
 		elseif ($item->is_approved())
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(FaqUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id()), StringVars::replace_vars($this->lang['faq.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : FaqUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id())), StringVars::replace_vars($this->lang['faq.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(FaqUrlBuilder::display_pending_items(), StringVars::replace_vars($this->lang['faq.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : FaqUrlBuilder::display_pending_items()), StringVars::replace_vars($this->lang['faq.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 

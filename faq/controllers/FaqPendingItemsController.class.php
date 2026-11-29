@@ -3,19 +3,19 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 4.0 - 2014 09 02
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class FaqPendingItemsController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('faq/FaqSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -24,20 +24,23 @@ class FaqPendingItemsController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$authorized_categories = CategoriesService::get_authorized_categories();
 
-		$result = PersistenceContext::get_querier()->select('SELECT *
-		FROM '. FaqSetup::$faq_table .' faq
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = faq.author_user_id
-		WHERE approved = 0
-		AND faq.id_category IN :authorized_categories
-		' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND faq.author_user_id = :user_id' : '') . '
-		ORDER BY q_order ASC', [
-			'authorized_categories' => $authorized_categories,
-			'user_id' => AppContext::get_current_user()->get_id()
-		]);
+		$result = PersistenceContext::get_querier()->select('
+            SELECT *
+            FROM '. FaqSetup::$faq_table .' faq
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = faq.author_user_id
+            WHERE approved = 0
+            AND faq.id_category IN :authorized_categories
+            ' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND faq.author_user_id = :user_id' : '') . '
+            ORDER BY q_order ASC
+            ', [
+                'authorized_categories' => $authorized_categories,
+                'user_id' => AppContext::get_current_user()->get_id()
+            ]
+        );
 
 		$this->view->put_all([
 			'C_ITEMS'            => $result->get_rows_count() > 0,
@@ -59,7 +62,7 @@ class FaqPendingItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!(CategoriesAuthorizationsService::check_authorizations()->write() || CategoriesAuthorizationsService::check_authorizations()->contribution() || CategoriesAuthorizationsService::check_authorizations()->moderation()))
 		{
@@ -68,7 +71,7 @@ class FaqPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 

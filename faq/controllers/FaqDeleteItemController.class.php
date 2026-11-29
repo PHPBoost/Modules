@@ -11,7 +11,7 @@
 
 class FaqDeleteItemController extends ModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		AppContext::get_session()->csrf_get_protect();
 
@@ -22,30 +22,37 @@ class FaqDeleteItemController extends ModuleController
 			$error_controller = PHPBoostErrors::user_not_authorized();
 			DispatchManager::redirect($error_controller);
 		}
-		
+
         FaqService::delete($item->get_id());
-		
+
         if (!CategoriesAuthorizationsService::check_authorizations()->write() && CategoriesAuthorizationsService::check_authorizations()->contribution())
+        {
 			ContributionService::generate_cache();
-		
+        }
+
 		FaqService::clear_cache();
 		HooksService::execute_hook_action('delete', self::$module_id, $item->get_properties());
 
 		AppContext::get_response()->redirect(($request->get_url_referrer() ? $request->get_url_referrer() : FaqUrlBuilder::home()), StringVars::replace_vars(LangLoader::get_message('faq.message.success.delete', 'common', 'faq'), ['title' => $item->get_title()]));
+        return null;
 	}
 
-	private function get_item(HTTPRequestCustom $request)
+	private function get_item(HTTPRequestCustom $request): ?FaqItem
 	{
 		$id = $request->get_getint('id', 0);
 		if (!empty($id))
 		{
-			try {
+			try
+            {
 				return FaqService::get_item($id);
-			} catch (RowNotFoundException $e) {
+			}
+            catch (RowNotFoundException $e)
+            {
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
 			}
 		}
+        return null;
 	}
 }
 ?>
