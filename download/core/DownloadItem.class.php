@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 28
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 4.0 - 2014 08 24
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -92,7 +92,7 @@ class DownloadItem
 		$this->id_category = $id_category;
 	}
 
-	public function get_category(): DownloadCategory
+	public function get_category(): mixed
 	{
 		return CategoriesService::get_categories_manager('download')->get_categories_cache()->get_category($this->id_category);
 	}

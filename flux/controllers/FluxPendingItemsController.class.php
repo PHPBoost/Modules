@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxPendingItemsController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
         return new FileTemplate('flux/FluxSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -23,7 +23,7 @@ class FluxPendingItemsController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	public function build_view()
+	public function build_view(): void
 	{
 		$now = new Date();
 		$config = FluxConfig::load();
@@ -44,12 +44,12 @@ class FluxPendingItemsController extends DefaultModuleController
 		$pagination = $this->get_pagination($condition, $parameters, $page);
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT flux.*, member.*
-                FROM '. FluxSetup::$flux_table .' flux
-                LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
-                ' . $condition . '
-                ORDER BY flux.creation_date DESC
-                LIMIT :number_items_per_page OFFSET :display_from
+            SELECT flux.*, member.*
+            FROM '. FluxSetup::$flux_table .' flux
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
+            ' . $condition . '
+            ORDER BY flux.creation_date DESC
+            LIMIT :number_items_per_page OFFSET :display_from
             ', array_merge($parameters, [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
@@ -80,7 +80,7 @@ class FluxPendingItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function get_pagination($condition, $parameters, $page)
+	private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
 	{
 		$items_number = FluxService::count($condition, $parameters);
 
@@ -96,7 +96,7 @@ class FluxPendingItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!(CategoriesAuthorizationsService::check_authorizations()->write() || CategoriesAuthorizationsService::check_authorizations()->contribution() || CategoriesAuthorizationsService::check_authorizations()->moderation()))
 		{
@@ -105,7 +105,7 @@ class FluxPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 

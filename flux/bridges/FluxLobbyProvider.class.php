@@ -30,13 +30,15 @@ class FluxLobbyProvider extends DefaultModuleLobbyProvider
 
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, true, $module_id);
 
-		$result = PersistenceContext::get_querier()->select(
-			'SELECT flux.*, member.*
+		$result = PersistenceContext::get_querier()->select('
+            SELECT flux.*, member.*
 			FROM ' . FluxSetup::$flux_table . ' flux
 			LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = flux.author_user_id
 			WHERE id_category IN :categories AND published = 1
-			ORDER BY flux.title ASC',
-			['categories' => $authorized_categories]
+			ORDER BY flux.title ASC
+            ', [
+                'categories' => $authorized_categories
+            ]
 		);
 
 		$view->put_all([

@@ -3,21 +3,21 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class AdminFluxConfigController extends DefaultAdminModuleController
 {
-    private $update_form;
-    private $update_button;
+    private HTMLForm $update_form;
+    private FormButtonDefaultSubmit $update_button;
 
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('flux/AdminFluxConfigController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
     {
         $this->build_form();
         $this->build_update_form();
@@ -38,7 +38,8 @@ class AdminFluxConfigController extends DefaultAdminModuleController
                 FROM ' . FluxSetup::$flux_table . ' flux
                 WHERE published = 1
                 OR published = 0
-            ');
+                '
+            );
 
             $cache_list = new Folder(PATH_TO_ROOT . '/modules/flux/xml');
             foreach($cache_list->get_files() as $file)
@@ -54,13 +55,19 @@ class AdminFluxConfigController extends DefaultAdminModuleController
                             $xmlpath = PATH_TO_ROOT . $row['xml_path'];
 
                             if(strcmp($filepath, $xmlpath) !== 0)
+                            {
                                 $is_in_content[] = 'none';
+                            }
                             else
+                            {
                                 $is_in_content[] = 'ok';
+                            }
                         }
                     }
                     if (!in_array('ok', $is_in_content))
+                    {
                         $file->delete();
+                    }
                 }
             }
 
@@ -69,7 +76,8 @@ class AdminFluxConfigController extends DefaultAdminModuleController
                 SELECT flux.*
                 FROM ' . FluxSetup::$flux_table . ' flux
                 WHERE published = 1
-            ');
+                '
+            );
 
             while ($row = $result->fetch())
             {
@@ -87,9 +95,12 @@ class AdminFluxConfigController extends DefaultAdminModuleController
                     curl_setopt($ch, CURLOPT_TIMEOUT, 10);
                     $content = curl_exec($ch);
                     if (\PHP_VERSION_ID < 80100)
+                    {
                         curl_close($ch);
+                    }
 
-                    if ($content !== false) {
+                    if ($content !== false)
+                    {
                         $content = substr($content, 0, strpos($content, '</rss>'));
                         $content .= '</rss>';
                         // write target feed items in server file
@@ -108,7 +119,7 @@ class AdminFluxConfigController extends DefaultAdminModuleController
         return new DefaultAdminDisplayResponse($this->view);
     }
 
-    private function build_form()
+    private function build_form(): void
     {
         $form = new HTMLForm(self::class);
 
@@ -149,9 +160,12 @@ class AdminFluxConfigController extends DefaultAdminModuleController
             [
                 'select_to_list' => true,
                 'events' => ['change' => '
-                    if (HTMLForms.getField("display_type").getValue() == \'' . FluxConfig::GRID_VIEW . '\') {
+                    if (HTMLForms.getField("display_type").getValue() == \'' . FluxConfig::GRID_VIEW . '\')
+                    {
                         HTMLForms.getField("items_per_row").enable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("items_per_row").disable();
                     }'
                 ]
@@ -172,9 +186,12 @@ class AdminFluxConfigController extends DefaultAdminModuleController
             [
                 'class' => 'custom-checkbox',
                 'events' => ['change' => '
-                    if (HTMLForms.getField("display_last_feeds").getValue()) {
+                    if (HTMLForms.getField("display_last_feeds").getValue())
+                    {
                         HTMLForms.getField("last_feeds_number").enable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("last_feeds_number").disable();
                     }'
                 ]
@@ -230,7 +247,7 @@ class AdminFluxConfigController extends DefaultAdminModuleController
         $this->form = $form;
     }
 
-    private function build_update_form()
+    private function build_update_form(): void
     {
         $update_form = new HTMLForm(self::class . 'Update');
 
@@ -245,7 +262,7 @@ class AdminFluxConfigController extends DefaultAdminModuleController
         $this->update_form = $update_form;
     }
 
-    private function save()
+    private function save(): void
     {
         $this->config->set_module_name($this->form->get_value('module_name'));
         $this->config->set_new_window($this->form->get_value('new_window'));
@@ -254,12 +271,16 @@ class AdminFluxConfigController extends DefaultAdminModuleController
 
         $this->config->set_last_feeds_display($this->form->get_value('display_last_feeds'));
         if ($this->form->get_value('display_last_feeds'))
+        {
             $this->config->set_last_feeds_number($this->form->get_value('last_feeds_number'));
+        }
 
         $this->config->set_display_type($this->form->get_value('display_type')->get_raw_value());
         $this->config->set_items_per_page($this->form->get_value('items_per_page'));
         if ($this->form->get_value('display_type')->get_raw_value() == FluxConfig::GRID_VIEW)
+        {
             $this->config->set_items_per_row($this->form->get_value('items_per_row'));
+        }
         $this->config->set_default_content($this->form->get_value('default_content'));
 
         $this->config->set_categories_per_page($this->form->get_value('categories_per_page'));

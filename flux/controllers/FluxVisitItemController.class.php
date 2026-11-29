@@ -3,23 +3,26 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxVisitItemController extends AbstractController
 {
-	private $item;
+	private FluxItem $item;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		$id = $request->get_getint('id', 0);
 
 		if (!empty($id))
 		{
-			try {
+			try
+            {
 				$this->item = FluxService::get_item($id);
-			} catch (RowNotFoundException $e) {
+			}
+            catch (RowNotFoundException $e)
+            {
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
 			}
@@ -30,7 +33,7 @@ class FluxVisitItemController extends AbstractController
 			$error_controller = PHPBoostErrors::user_not_authorized();
 			DispatchManager::redirect($error_controller);
 		}
-		else if ($this->item !== null && $this->item->is_published())
+		elseif ($this->item !== null && $this->item->is_published())
 		{
 			$this->item->set_visits_number($this->item->get_visits_number() + 1);
 			FluxService::update_visits_number($this->item);
@@ -42,6 +45,7 @@ class FluxVisitItemController extends AbstractController
 			$error_controller = PHPBoostErrors::unexisting_page();
 			DispatchManager::redirect($error_controller);
 		}
+        return null;
 	}
 }
 ?>

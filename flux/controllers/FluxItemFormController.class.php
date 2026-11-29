@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -26,7 +26,7 @@ class FluxItemFormController extends DefaultModuleController
 		return $this->build_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->get_item()->get_id() === null ? $this->lang['flux.add'] : ($this->lang['flux.edit']));
@@ -89,7 +89,7 @@ class FluxItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if ($this->get_item()->get_id() === null && $this->is_contributor_member())
 		{
@@ -113,22 +113,25 @@ class FluxItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): FluxItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = FluxService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -143,7 +146,7 @@ class FluxItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -170,7 +173,7 @@ class FluxItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -178,7 +181,9 @@ class FluxItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$xml_url = parse_url($this->form->get_value('website_xml'));
 		$website_url = $xml_url['scheme'] . '://' . $xml_url['host'];
@@ -191,10 +196,14 @@ class FluxItemFormController extends DefaultModuleController
 		if (!CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->moderation())
 		{
 			if ($item->get_id() === null )
+            {
 				$item->set_creation_date(new Date());
+            }
 
 			if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+            {
 				$item->set_published(FluxItem::NOT_PUBLISHED);
+            }
 		}
 		else
 		{
@@ -215,7 +224,9 @@ class FluxItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		else
 		{
@@ -223,7 +234,9 @@ class FluxItemFormController extends DefaultModuleController
 			FluxService::update($item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($item);
@@ -238,10 +251,14 @@ class FluxItemFormController extends DefaultModuleController
 			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item)
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
 			else
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('edition_description')));
-			
+            }
+
 			$contribution->set_entitled($item->get_title());
 			$contribution->set_fixing_url(FluxUrlBuilder::edit($item->get_id())->relative());
 			$contribution->set_poster_id(AppContext::get_current_user()->get_id());
@@ -271,7 +288,7 @@ class FluxItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -283,20 +300,28 @@ class FluxItemFormController extends DefaultModuleController
 		elseif ($item->is_published())
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(FluxUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['flux.message.success.add'], ['name' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : FluxUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['flux.message.success.edit'], ['name' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(FluxUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['flux.message.success.add'], ['name' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : FluxUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['flux.message.success.edit'], ['name' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function build_response(View $view)
+	private function build_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 
@@ -323,7 +348,9 @@ class FluxItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), FluxUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $item->get_category();
 			$breadcrumb->add($item->get_title(), FluxUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));

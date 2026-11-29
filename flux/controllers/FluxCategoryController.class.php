@@ -3,20 +3,20 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxCategoryController extends DefaultModuleController
 {
-	private $category;
+	private mixed $category = null;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('flux/FluxSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -25,7 +25,7 @@ class FluxCategoryController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 
@@ -73,12 +73,12 @@ class FluxCategoryController extends DefaultModuleController
 		$pagination = $this->get_pagination($condition, $parameters, $page, $subcategories_page);
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT flux.*, member.*
-                FROM '. FluxSetup::$flux_table .' flux
-                LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
-                ' . $condition . '
-                ORDER BY flux.title ASC
-                LIMIT :items_number_per_page OFFSET :display_from
+            SELECT flux.*, member.*
+            FROM '. FluxSetup::$flux_table .' flux
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
+            ' . $condition . '
+            ORDER BY flux.title ASC
+            LIMIT :items_number_per_page OFFSET :display_from
             ', array_merge($parameters, [
                 'user_id' => AppContext::get_current_user()->get_id(),
                 'items_number_per_page' => $pagination->get_number_items_per_page(),
@@ -135,12 +135,12 @@ class FluxCategoryController extends DefaultModuleController
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY);
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT flux.*, member.*
-                FROM '. FluxSetup::$flux_table .' flux
-                LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
-                WHERE id_category IN :authorised_categories
-                AND published = 1
-                ORDER BY flux.title ASC
+            SELECT flux.*, member.*
+            FROM '. FluxSetup::$flux_table .' flux
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
+            WHERE id_category IN :authorised_categories
+            AND published = 1
+            ORDER BY flux.title ASC
             ', [
                 'user_id' => AppContext::get_current_user()->get_id(),
                 'authorised_categories' => $authorized_categories
@@ -220,7 +220,7 @@ class FluxCategoryController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function get_pagination($condition, $parameters, $page, $subcategories_page)
+	private function get_pagination(string $condition, array $parameters, int|string $page, int|string $subcategories_page): ModulePagination
 	{
 		$items_number = FluxService::count($condition, $parameters);
 
@@ -236,7 +236,7 @@ class FluxCategoryController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function get_subcategories_pagination($subcategories_number, $categories_per_page, $page, $subcategories_page)
+	private function get_subcategories_pagination(int $subcategories_number, int $categories_per_page, int|string $page, int|string $subcategories_page): ModulePagination
 	{
 		$pagination = new ModulePagination($subcategories_page, $subcategories_number, (int)$categories_per_page);
 		$pagination->set_url(FluxUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), $page, '%d'));
@@ -250,16 +250,19 @@ class FluxCategoryController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function get_category()
+	private function get_category(): mixed
 	{
 		if ($this->category === null)
 		{
 			$id = AppContext::get_request()->get_getint('id_category', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->category = CategoriesService::get_categories_manager('flux')->get_categories_cache()->get_category($id);
-				} catch (CategoryNotFoundException $e) {
+				}
+                catch (CategoryNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -272,7 +275,7 @@ class FluxCategoryController extends DefaultModuleController
 		return $this->category;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (AppContext::get_current_user()->is_guest())
 		{
@@ -292,16 +295,20 @@ class FluxCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
 		$graphical_environment = $response->get_graphical_environment();
 
 		if ($this->get_category()->get_id() != Category::ROOT_CATEGORY)
+        {
 			$graphical_environment->set_page_title($this->get_category()->get_name(), $this->config->get_module_name());
+        }
 		else
+        {
 			$graphical_environment->set_page_title($this->config->get_module_name());
+        }
 
 		// $graphical_environment->get_seo_meta_data()->set_description($this->get_category()->get_description());
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(FluxUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), AppContext::get_request()->get_getint('page', 1)));
@@ -313,13 +320,15 @@ class FluxCategoryController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), FluxUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
 		}
 
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): mixed
 	{
 		$object = new self('flux');
 		$object->check_authorizations();

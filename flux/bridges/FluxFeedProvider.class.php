@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
@@ -40,14 +40,15 @@ class FluxFeedProvider implements FeedProvider
 
 			$now = new Date();
 			$results = $querier->select('
-                    SELECT 
-                        flux.id, flux.id_category, flux.title, flux.rewrited_title, flux.content, flux.creation_date, flux.thumbnail,
-                        cat.rewrited_name AS rewrited_name_cat
-                    FROM ' . FluxSetup::$flux_table . ' flux
-                    LEFT JOIN '. FluxSetup::$flux_cats_table .' cat ON cat.id = flux.id_category
-                    WHERE flux.id_category IN :ids_categories
-                    AND published = 1
-                    ORDER BY flux.creation_date DESC', [
+                SELECT
+                    flux.id, flux.id_category, flux.title, flux.rewrited_title, flux.content, flux.creation_date, flux.thumbnail,
+                    cat.rewrited_name AS rewrited_name_cat
+                FROM ' . FluxSetup::$flux_table . ' flux
+                LEFT JOIN '. FluxSetup::$flux_cats_table .' cat ON cat.id = flux.id_category
+                WHERE flux.id_category IN :ids_categories
+                AND published = 1
+                ORDER BY flux.creation_date DESC
+                ', [
                     'ids_categories' => $ids_categories,
                     'timestamp_now' => $now->get_timestamp()
                 ]

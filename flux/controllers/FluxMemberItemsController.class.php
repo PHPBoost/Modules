@@ -3,21 +3,21 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxMemberItemsController extends DefaultModuleController
 {
-	private $member;
-	private $authorized_categories;
+	private User $member;
+	private array $authorized_categories;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('flux/FluxSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -25,29 +25,33 @@ class FluxMemberItemsController extends DefaultModuleController
         $this->view->put('C_MEMBER_ITEMS', true);
 
 		if ($this->member === null)
+        {
             $this->build_members_listing_view();
+        }
         else
+        {
             $this->build_view($request);
+        }
 
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
         $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
 		$this->authorized_categories = CategoriesService::get_authorized_categories();
     }
 
-	private function build_members_listing_view()
+	private function build_members_listing_view(): void
 	{
 		$now = new Date();
         $result = PersistenceContext::get_querier()->select('
-                SELECT flux.*, member.*
-                FROM ' . FluxSetup::$flux_table . ' flux
-                LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = flux.author_user_id
-                WHERE id_category IN :authorized_categories
-                AND published = 1
-                ORDER BY member.display_name, flux.creation_date DESC
+            SELECT flux.*, member.*
+            FROM ' . FluxSetup::$flux_table . ' flux
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = flux.author_user_id
+            WHERE id_category IN :authorized_categories
+            AND published = 1
+            ORDER BY member.display_name, flux.creation_date DESC
             ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
@@ -84,7 +88,7 @@ class FluxMemberItemsController extends DefaultModuleController
         }
     }
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 
@@ -103,12 +107,12 @@ class FluxMemberItemsController extends DefaultModuleController
 		$pagination = $this->get_pagination($condition, $parameters, $page);
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT flux.*, member.*
-                FROM '. FluxSetup::$flux_table .' flux
-                LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
-                ' . $condition . '
-                ORDER BY flux.creation_date DESC
-                LIMIT :number_items_per_page OFFSET :display_from
+            SELECT flux.*, member.*
+            FROM '. FluxSetup::$flux_table .' flux
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = flux.author_user_id
+            ' . $condition . '
+            ORDER BY flux.creation_date DESC
+            LIMIT :number_items_per_page OFFSET :display_from
             ', array_merge($parameters, [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
@@ -140,7 +144,7 @@ class FluxMemberItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	protected function get_member()
+	protected function get_member(): User
 	{
 		if (!$this->member && $this->member !== null)
 		{
@@ -149,12 +153,12 @@ class FluxMemberItemsController extends DefaultModuleController
 		return $this->member;
 	}
 
-	protected function is_current_member_displayed()
+	protected function is_current_member_displayed(): bool
 	{
 		return $this->member && $this->member->get_id() == AppContext::get_current_user()->get_id();
 	}
 
-	private function get_pagination($condition, $parameters, $page)
+	private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
 	{
 		$items_number = FluxService::count($condition, $parameters);
 
@@ -170,7 +174,7 @@ class FluxMemberItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->read())
 		{
@@ -179,7 +183,7 @@ class FluxMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = $request->get_getint('page', 1);
 		$page_title = $this->member ? ($this->is_current_member_displayed() ? $this->lang['flux.my.items'] : $this->get_member()->get_display_name()) : $this->lang['contribution.members.list'];
@@ -202,7 +206,9 @@ class FluxMemberItemsController extends DefaultModuleController
 		$breadcrumb->add($this->config->get_module_name(), FluxUrlBuilder::home());
 		$breadcrumb->add($this->lang['contribution.members.list'], FluxUrlBuilder::display_member_items());
         if ($this->member)
+        {
             $breadcrumb->add($page_title, FluxUrlBuilder::display_member_items($this->get_member()->get_id(), $page));
+        }
 
 		return $response;
 	}

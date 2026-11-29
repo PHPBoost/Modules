@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 06 09
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
 class FluxItemController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('flux/FluxItemController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -25,7 +25,7 @@ class FluxItemController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$item = $this->get_item();
 
@@ -53,9 +53,12 @@ class FluxItemController extends DefaultModuleController
                 curl_setopt($ch, CURLOPT_TIMEOUT, 10);
                 $content = curl_exec($ch);
                 if (\PHP_VERSION_ID < 80100)
+                {
                     curl_close($ch);
+                }
 
-                if ($content !== false) {
+                if ($content !== false)
+                {
                     $content = substr($content, 0, strpos($content, '</rss>'));
                     $content .= '</rss>';
                     file_put_contents(PATH_TO_ROOT . $filename, $content);
@@ -134,7 +137,7 @@ class FluxItemController extends DefaultModuleController
 		]));
 	}
 
-	private function build_refresh_form()
+	private function build_refresh_form(): void
 	{
 		$item = $this->get_item();
 		$form = new HTMLForm(self::class);
@@ -150,7 +153,9 @@ class FluxItemController extends DefaultModuleController
 			$form->add_button($this->submit_button);
 		}
 		else
+        {
 			$fieldset->set_description($this->lang['flux.rss.init.contribution']);
+        }
 
 		$this->form = $form;
 	}
@@ -178,20 +183,25 @@ class FluxItemController extends DefaultModuleController
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = FluxService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
 			}
 			else
+            {
 				$this->item = new FluxItem();
+            }
 		}
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -205,22 +215,22 @@ class FluxItemController extends DefaultModuleController
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case FluxItem::NOT_PUBLISHED:
 				if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			default:
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
-			break;
+                break;
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -237,7 +247,9 @@ class FluxItemController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), FluxUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
 		}
 		$breadcrumb->add($item->get_title(), FluxUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
 
