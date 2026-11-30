@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 08 28
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 30
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -44,9 +44,12 @@ if ($valid)
             $msg_number = $request->get_postint($row['id'] . 'msg', 0);
             $icon       = $request->get_poststring($row['id'] . 'icon', '');
 
-            if (!empty($name) && $row['special'] != 1) {
+            if (!empty($name) && $row['special'] != 1)
+            {
                 PersistenceContext::get_querier()->update(PREFIX . "forum_ranks", ['name' => $name, 'msg' => $msg_number, 'icon' => $icon], ' WHERE id = :id', ['id' => $row['id']]);
-            } else {
+            }
+            else
+            {
                 PersistenceContext::get_querier()->update(PREFIX . "forum_ranks", ['name' => $name, 'icon' => $icon], ' WHERE id = :id', ['id' => $row['id']]);
             }
         }
@@ -88,7 +91,8 @@ elseif (!empty($del) && !empty($get_id))
 $rank_options_array = [];
 $rank_folder = PATH_TO_ROOT . '/templates/' . ThemesManager::get_default_theme() . '/modules/forum/images/ranks';
 
-if (!is_dir($rank_folder)) {
+if (!is_dir($rank_folder))
+{
     $rank_folder = (PATH_TO_ROOT . '/modules/forum/templates/images/ranks');
 }
 

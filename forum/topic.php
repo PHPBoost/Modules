@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 26
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -19,52 +19,64 @@ require_once(PATH_TO_ROOT . '/kernel/begin.php');
 require_once(ModulesManager::get_module_path('forum') . '/forum_begin.php');
 require_once(ModulesManager::get_module_path('forum') . '/forum_tools.php');
 
+$topic = $quote_msg = [];
+
 $request = AppContext::get_request();
 
-// Redirection changement de catégorie.
+// Redirect after changing category.
 $change_cat = $request->get_postint('change_cat', 0);
 if (!empty($change_cat))
 {
 	$new_cat = '';
-	try {
+	try
+    {
 		$new_cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($change_cat);
-	} catch (CategoryNotFoundException $e) { }
+	}
+    catch (CategoryNotFoundException $e) {}
 	AppContext::get_response()->redirect('/forum/forum' . url('.php?id=' . $change_cat, '-' . $change_cat . ($new_cat && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . $new_cat->get_rewrited_name() : '') . '.php', '&'));
 }
 
 $id_get = $request->get_getint('id', 0);
 $quote_get = $request->get_getint('quote', 0);
 
-//On va chercher les infos sur le topic
-try {
+// Get the topic information.
+try
+{
 	$topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $id_get]);
-} catch (RowNotFoundException $e) {
+}
+catch (RowNotFoundException $e)
+{
 	$error_controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($error_controller);
 }
 $topic['title'] = stripslashes($topic['title']);
 
-//Existance de la catégorie.
+// Check whether the category exists.
 if ($topic['id_category'] != Category::ROOT_CATEGORY && !CategoriesService::get_categories_manager('forum')->get_categories_cache()->category_exists($topic['id_category']))
 {
 	$controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($controller);
 }
 
-try {
+try
+{
 	$category = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($topic['id_category']);
-} catch (CategoryNotFoundException $e) {
+}
+catch (CategoryNotFoundException $e)
+{
 	$error_controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($error_controller);
 }
 
-//Récupération de la barre d'arborescence.
+// Get the breadcrumb trail.
 $Bread_crumb->add($config->get_forum_name(), 'index.php');
 $categories = array_reverse(CategoriesService::get_categories_manager('forum')->get_parents($topic['id_category'], true));
 foreach ($categories as $id => $cat)
 {
 	if ($cat->get_id() != Category::ROOT_CATEGORY)
+    {
 		$Bread_crumb->add($cat->get_name(), 'forum' . url('.php?id=' . $cat->get_id(), '-' . $cat->get_id() . '-1-' . $cat->get_rewrited_name() . '.php'));
+    }
 }
 $Bread_crumb->add($topic['title'], '');
 
@@ -72,9 +84,9 @@ define('TITLE', $topic['title']);
 define('DESCRIPTION', StringVars::replace_vars($lang['forum.topic.title.seo'], ['title' => $topic['title'], 'forum' => ($category->get_id() != Category::ROOT_CATEGORY ? $category->get_name() : '')]));
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 
-$rewrited_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic['title']) : ''; //On encode l'url pour un éventuel rewriting.
+$rewrited_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic['title']) : ''; // Encode the URL for potential rewriting.
 
-//Autorisation en lecture.
+// Read permission.
 if (!ForumAuthorizationsService::check_authorizations($topic['id_category'])->read() || !ForumAuthorizationsService::check_authorizations()->read_topics_content())
 {
 	$error_controller = PHPBoostErrors::user_not_authorized();
@@ -93,7 +105,7 @@ $view->add_lang($lang);
 $TmpTemplate = new FileTemplate('forum/forum_generic_results.tpl');
 $module_data_path = $TmpTemplate->get_pictures_data_path();
 
-//Si l'utilisateur a le droit de déplacer le topic, ou le verrouiller.
+// Check whether the user can move or lock the topic.
 $check_group_edit_auth = ForumAuthorizationsService::check_authorizations($topic['id_category'])->moderation();
 if ($check_group_edit_auth)
 {
@@ -113,29 +125,30 @@ else
 	]);
 }
 
-//Message(s) dans le topic non lu ( non prise en compte des topics trop vieux (x semaine) ou déjà lus).
+// Unread topic messages (excluding topics older than x weeks or already read).
 mark_topic_as_read($id_get, $topic['last_msg_id'], $topic['last_timestamp']);
 
-//Gestion de la page si redirection vers le dernier message lu.
+// Handle the page when redirecting to the last-read message.
 $page = AppContext::get_request()->get_getint('pt', 1);
 $idm = $request->get_getvalue('idm', 0);
 if (!empty($idm))
 {
-	//Calcul de la page sur laquelle se situe le message.
-	$nbr_msg_before = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic AND id < :id', ['idtopic' => $id_get, 'id' => $idm]); //Nombre de message avant le message de destination.
-
-	//Dernier message de la page? Redirection vers la page suivante pour prendre en compte la reprise du message précédent.
+	// Calculate the page containing the message.
+	$nbr_msg_before = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic AND id < :id', ['idtopic' => $id_get, 'id' => $idm]); // Number of messages before the destination message.
+	// Is this the last message on the page? Redirect to the next page to account for the previous message being repeated.
 	if (is_int(($nbr_msg_before + 1) / $config->get_number_messages_per_page()))
 	{
-		//On redirige vers la page suivante, seulement si ce n'est pas la dernière.
+		// Redirect to the next page only if this is not the last page.
 		if ($topic['nbr_msg'] != ($nbr_msg_before + 1))
+        {
 			$nbr_msg_before++;
+        }
 	}
 
-	$page = ceil(($nbr_msg_before + 1) / $config->get_number_messages_per_page()); //Modification de la page affichée.
+	$page = ceil(($nbr_msg_before + 1) / $config->get_number_messages_per_page()); // Update the displayed page.
 }
 
-//On crée une pagination si le nombre de msg est trop important.
+// Add pagination if there are too many messages.
 $pagination = new ModulePagination($page, $topic['nbr_msg'], $config->get_number_messages_per_page(), Pagination::LIGHT_PAGINATION);
 $pagination->set_url(new Url('/forum/topic' . url('.php?id=' . $id_get . '&amp;pt=%d', '-' . $id_get . '-%d' . $rewrited_title . '.php')));
 
@@ -145,16 +158,20 @@ if ($pagination->current_page_is_empty() && $page > 1)
 	DispatchManager::redirect($error_controller);
 }
 
-//Affichage de l'arborescence des catégories.
+// Display the category breadcrumb trail.
 $i = 0;
 $forum_cats = '';
 $Bread_crumb->remove_last();
 foreach ($Bread_crumb->get_links() as $key => $array)
 {
 	if ($i == 2)
+    {
 		$forum_cats .= '<a class="offload" href="' . $array[1] . '">' . $array[0] . '</a>';
+    }
 	elseif ($i > 2)
+    {
 		$forum_cats .= ' &#47; <a class="offload" href="' . $array[1] . '">' . $array[0] . '</a>';
+    }
 	$i++;
 }
 
@@ -190,57 +207,62 @@ foreach ($displayed_extended_fields as $field_type)
 }
 
 list($track, $track_pm, $track_mail, $poll_done) = [false, false, false, false];
-$ranks_cache = ForumRanksCache::load()->get_ranks(); //Récupère les rangs en cache.
-$quote_last_msg = ($page > 1) ? 1 : 0; //On enlève 1 au limite si on est sur une page > 1, afin de récupérer le dernier msg de la page précédente.
+$ranks_cache = ForumRanksCache::load()->get_ranks(); // Get the cached ranks.
+$quote_last_msg = ($page > 1) ? 1 : 0; // Subtract 1 from the limit on pages after the first to retrieve the last message from the previous page.
 $i = 0;
 $j = 0;
 
-$result = PersistenceContext::get_querier()->select("SELECT
-	msg.id, msg.timestamp, msg.timestamp_edit, msg.user_id_edit, msg.content, msg.selected,
-	m.user_id, m.delay_readonly, m.delay_banned, m.display_name, m.display_name as login, m.level, m.user_groups, m.email, m.show_email, m.registration_date AS registered, m.posted_msg,
-	p.question, p.answers, p.voter_id, p.votes, p.type,
-	ext_field.user_avatar,
-	m2.display_name as login_edit,
-	s.user_id AS connect,
-	tr.id AS trackid, tr.pm as trackpm, tr.track AS track, tr.mail AS trackmail,
-	ext_field.user_sign, " . $extended_fields_to_recover_list . "m.warning_percentage
-FROM " . PREFIX . "forum_msg msg
-LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = :idtopic
-LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = msg.user_id
-LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = msg.user_id_edit
-LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
-LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = :idtopic AND tr.user_id = :user_id
-LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > :timestamp AND s.user_id != -1
-WHERE msg.idtopic = :idtopic
-ORDER BY msg.timestamp
-LIMIT :number_items_per_page OFFSET :display_from", [
-	'idtopic' => $id_get,
-	'user_id' => AppContext::get_current_user()->get_id(),
-	'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration()),
-	'number_items_per_page' => $pagination->get_number_items_per_page() + $quote_last_msg,
-	'display_from' => $pagination->get_display_from() - $quote_last_msg
-]);
+$result = PersistenceContext::get_querier()->select("
+    SELECT
+        msg.id, msg.timestamp, msg.timestamp_edit, msg.user_id_edit, msg.content, msg.selected,
+        m.user_id, m.delay_readonly, m.delay_banned, m.display_name, m.display_name as login, m.level, m.user_groups, m.email, m.show_email, m.registration_date AS registered, m.posted_msg,
+        p.question, p.answers, p.voter_id, p.votes, p.type,
+        ext_field.user_avatar,
+        m2.display_name as login_edit,
+        s.user_id AS connect,
+        tr.id AS trackid, tr.pm as trackpm, tr.track AS track, tr.mail AS trackmail,
+        ext_field.user_sign, " . $extended_fields_to_recover_list . "m.warning_percentage
+    FROM " . PREFIX . "forum_msg msg
+    LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = :idtopic
+    LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = msg.user_id
+    LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = msg.user_id_edit
+    LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
+    LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = :idtopic AND tr.user_id = :user_id
+    LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > :timestamp AND s.user_id != -1
+    WHERE msg.idtopic = :idtopic
+    ORDER BY msg.timestamp
+    LIMIT :number_items_per_page OFFSET :display_from
+    ", [
+        'idtopic' => $id_get,
+        'user_id' => AppContext::get_current_user()->get_id(),
+        'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration()),
+        'number_items_per_page' => $pagination->get_number_items_per_page() + $quote_last_msg,
+        'display_from' => $pagination->get_display_from() - $quote_last_msg
+    ]
+);
 while ( $row = $result->fetch() )
 {
-	//Invité?
+	// Is the user a guest?
 	$is_guest = empty($row['user_id']);
 	$first_message = $row['id'] == $topic['first_msg_id'];
 
-	//Gestion du niveau d'autorisation.
+	// Handle the permission level.
 	list($edit, $del, $cut, $moderator) = [false, false, false, false];
 	if ($check_group_edit_auth || (AppContext::get_current_user()->get_id() == $row['user_id'] && !$is_guest && !$first_message))
 	{
 		list($edit, $del) = [true, true];
-		if ($check_group_edit_auth) //Fonctions réservées à ceux possédants les droits de modérateurs seulement.
+		if ($check_group_edit_auth) // Actions reserved for users with moderator permissions.
 		{
 			$cut = !$first_message;
 			$moderator = !$is_guest;
 		}
 	}
-	elseif (AppContext::get_current_user()->get_id() == $row['user_id'] && !$is_guest && $first_message) //Premier msg du topic => suppression du topic non autorisé au membre auteur du message.
+	elseif (AppContext::get_current_user()->get_id() == $row['user_id'] && !$is_guest && $first_message) // The topic's first message cannot be deleted by its author.
+    {
 		$edit = true;
+    }
 
-	//Gestion des sondages => executé une seule fois.
+	// Handle polls; run only once.
 	if (!empty($row['question']) && $poll_done === false)
 	{
 		$view->put_all([
@@ -254,13 +276,13 @@ while ( $row = $result->fetch() )
 		]);
 
 		$array_voter = explode('|', $row['voter_id']);
-		if (in_array(AppContext::get_current_user()->get_id(), $array_voter) || $request->get_getvalue('r', 0) || AppContext::get_current_user()->get_id() === -1) //Déjà voté.
+		if (in_array(AppContext::get_current_user()->get_id(), $array_voter) || $request->get_getvalue('r', 0) || AppContext::get_current_user()->get_id() === -1) // Already voted.
 		{
 			$array_answer = explode('|', $row['answers']);
 			$array_vote = explode('|', $row['votes']);
 
 			$sum_vote = array_sum(array_map('intval', $array_vote));
-			$sum_vote = ($sum_vote == 0) ? 1 : $sum_vote; //Empêche la division par 0.
+			$sum_vote = ($sum_vote == 0) ? 1 : $sum_vote; // Prevent division by zero.
 
 			foreach ($array_answer as $key => $answer)
 			{
@@ -270,14 +292,14 @@ while ( $row = $result->fetch() )
 				$view->assign_block_vars('poll_result', [
 					'ANSWERS'      => stripslashes($answer),
 					'VOTES_NUMBER' => $total,
-					'WIDTH'        => $percent * 4, //x 4 Pour agrandir la barre de vote.
+					'WIDTH'        => $percent * 4, // Multiply by 4 to enlarge the voting bar.
 					'PERCENT'      => $percent,
 
 					'L_VOTES'      => $total > 1 ? $lang['forum.poll.vote'] : $lang['forum.poll.vote']
 				]);
 			}
 		}
-		else //Affichage des formulaires (radio/checkbox) pour voter.
+		else // Display the voting form (radio buttons/checkboxes).
 		{
 			$view->put_all([
 				'C_POLL_QUESTION' => true
@@ -313,17 +335,17 @@ while ( $row = $result->fetch() )
 		$poll_done = true;
 	}
 
-	//Rang de l'utilisateur.
+	// User rank.
 	$user_rank = ($row['level'] === '0') ? $lang['user.member'] : $lang['user.guest'];
 	$user_group = $user_rank;
 	$user_rank_icon = '';
-	if ($row['level'] === '2') //Rang spécial (admins).
+	if ($row['level'] === '2') // Special rank (admins).
 	{
 		$user_rank = $ranks_cache[-2]['name'];
 		$user_group = $user_rank;
 		$user_rank_icon = $ranks_cache[-2]['icon'];
 	}
-	elseif ($row['level'] === '1') //Rang spécial (modos).
+	elseif ($row['level'] === '1') // Special rank (moderators).
 	{
 		$user_rank = $ranks_cache[-1]['name'];
 		$user_group = $user_rank;
@@ -342,14 +364,18 @@ while ( $row = $result->fetch() )
 	}
 
 	$theme = AppContext::get_current_user()->get_theme();
-	//Image associée au rang.
+	// Image associated with the rank.
 
-	//Chemin relatif pour faire fonctionner file_exists
+	// Relative path required for file_exists to work.
 	$img = PATH_TO_ROOT . '/templates/' . $theme . '/modules/forum/images/ranks/' . $user_rank_icon;
 	if ( file_exists($img) )
+    {
 		$rank_img = $img;
+    }
 	else
+    {
 		$rank_img = TPL_PATH_TO_ROOT . '/modules/forum/templates/images/ranks/' . $user_rank_icon;
+    }
 
 	$user_accounts_config = UserAccountsConfig::load();
 	$user_group_color     = User::get_group_color($row['user_groups'], $row['level']);
@@ -363,62 +389,64 @@ while ( $row = $result->fetch() )
 	$view->assign_block_vars('msg', array_merge(
 		Date::get_array_tpl_vars($topic_date,'TOPIC_DATE'),
 		Date::get_array_tpl_vars($topic_edit_date,'TOPIC_EDIT_DATE'),
-		Date::get_array_tpl_vars($user_registered_date,'USER_REGISTERED_DATE'), [
-		'C_CURRENT_USER_MESSAGE' 	  => AppContext::get_current_user()->get_display_name() == $row['login'],
-		'C_FORUM_USER_GROUP_COLOR'    => !empty($user_group_color),
-		'C_USER_RANK'                 => ($row['warning_percentage'] < '100' || (time() - $row['delay_banned']) < 0),
-		'C_USER_RANK_ICON'            => !empty($rank_img),
-		'C_USER_AVATAR'               => $row['user_avatar'] || $user_accounts_config->is_default_avatar_enabled(),
-		'C_USER_GROUPS'               => $row['user_groups'],
-		'C_USER_HAS_MESSAGE'          => $row['posted_msg'] >= 1,
-		'C_USER_EMAIL'                => (!empty($row['email']) && ($row['show_email']  == '1' ) ),
-		'C_USER_SIGN'                 => (!empty($row['user_sign']) && !empty($user_sign_field) && $user_sign_field['display']),
-		'C_USER_ONLINE'               => !empty($row['connect']),
-		'C_FORUM_USER_LOGIN'          => !empty($row['login']),
-		'C_FORUM_MSG_EDIT'            => $edit,
-		'C_DELETE'                    => $del,
-		'C_DELETE_MESSAGE'            => (!$first_message),
-		'C_CUT'                       => $cut,
-		'C_FORUM_USER_EDITOR'         => ($row['timestamp_edit'] > 0 && $config->is_edit_mark_enabled()), //Ajout du marqueur d'édition si activé.
-		'C_FORUM_USER_EDITOR_LOGIN'   => !empty($row['login_edit']),
-		'C_CONTROLS'                  => $moderator,
-		'C_USER_PM'                   => !$is_guest && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
-		'C_QUOTE_LAST_MESSAGE'        => $quote_last_msg == 1 && $i == 0,
-        'C_IS_SELECTED'               => $row['selected'],
-        'C_AUTHORIZE_SELECTED' 		  => $topic['user_id'] == AppContext::get_current_user()->get_id() || AppContext::get_current_user()->check_level(User::MODERATOR_LEVEL),
+		Date::get_array_tpl_vars($user_registered_date,'USER_REGISTERED_DATE'),
+        [
+            'C_CURRENT_USER_MESSAGE' 	  => AppContext::get_current_user()->get_display_name() == $row['login'],
+            'C_FORUM_USER_GROUP_COLOR'    => !empty($user_group_color),
+            'C_USER_RANK'                 => ($row['warning_percentage'] < '100' || (time() - $row['delay_banned']) < 0),
+            'C_USER_RANK_ICON'            => !empty($rank_img),
+            'C_USER_AVATAR'               => $row['user_avatar'] || $user_accounts_config->is_default_avatar_enabled(),
+            'C_USER_GROUPS'               => $row['user_groups'],
+            'C_USER_HAS_MESSAGE'          => $row['posted_msg'] >= 1,
+            'C_USER_EMAIL'                => (!empty($row['email']) && ($row['show_email']  == '1' ) ),
+            'C_USER_SIGN'                 => (!empty($row['user_sign']) && !empty($user_sign_field) && $user_sign_field['display']),
+            'C_USER_ONLINE'               => !empty($row['connect']),
+            'C_FORUM_USER_LOGIN'          => !empty($row['login']),
+            'C_FORUM_MSG_EDIT'            => $edit,
+            'C_DELETE'                    => $del,
+            'C_DELETE_MESSAGE'            => (!$first_message),
+            'C_CUT'                       => $cut,
+            'C_FORUM_USER_EDITOR'         => ($row['timestamp_edit'] > 0 && $config->is_edit_mark_enabled()), // Add the edit marker if enabled.
+            'C_FORUM_USER_EDITOR_LOGIN'   => !empty($row['login_edit']),
+            'C_CONTROLS'                  => $moderator,
+            'C_USER_PM'                   => !$is_guest && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
+            'C_QUOTE_LAST_MESSAGE'        => $quote_last_msg == 1 && $i == 0,
+            'C_IS_SELECTED'               => $row['selected'],
+            'C_AUTHORIZE_SELECTED' 		  => $topic['user_id'] == AppContext::get_current_user()->get_id() || AppContext::get_current_user()->check_level(User::MODERATOR_LEVEL),
 
-		'ID'                          => $row['id'],
-		'CLASS_COLOR'                 => ($j%2 == 0) ? '' : 2,
-		'FORUM_USER_LOGIN'            => $row['login'],
-		'FORUM_MSG_CONTENT'           => preg_replace_callback('#@([a-zA-Z0-9áàâäãåçéèêëíìîïñóòôöõúùûüýÿæœÁÀÂÄÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝŸÆŒ._-]+)#', 'Forum::mention_user', FormatingHelper::second_parse(stripslashes($row['content']))),
-		'FORUM_USER_EDITOR_LOGIN'     => $row['login_edit'],
-		'FORUM_USER_LEVEL'            => UserService::get_level_class($row['level']),
-		'FORUM_USER_GROUP_COLOR'      => $user_group_color,
-		'USER_RANK'                   => $user_rank,
-		'USER_RANK_ICON'              => $rank_img,
-		'USER_MSG'                    => $row['posted_msg'],
-		'USER_SIGN'                   => FormatingHelper::second_parse(MemberExtendedFieldsService::unset_protection_for_serialized_string($row['user_sign'])),
-		'USER_WARNING'                => $row['warning_percentage'],
+            'ID'                          => $row['id'],
+            'CLASS_COLOR'                 => ($j%2 == 0) ? '' : 2,
+            'FORUM_USER_LOGIN'            => $row['login'],
+            'FORUM_MSG_CONTENT'           => preg_replace_callback('#@([a-zA-Z0-9áàâäãåçéèêëíìîïñóòôöõúùûüýÿæœÁÀÂÄÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝŸÆŒ._-]+)#', 'Forum::mention_user', FormatingHelper::second_parse(stripslashes($row['content']))),
+            'FORUM_USER_EDITOR_LOGIN'     => $row['login_edit'],
+            'FORUM_USER_LEVEL'            => UserService::get_level_class($row['level']),
+            'FORUM_USER_GROUP_COLOR'      => $user_group_color,
+            'USER_RANK'                   => $user_rank,
+            'USER_RANK_ICON'              => $rank_img,
+            'USER_MSG'                    => $row['posted_msg'],
+            'USER_SIGN'                   => FormatingHelper::second_parse(MemberExtendedFieldsService::unset_protection_for_serialized_string($row['user_sign'])),
+            'USER_WARNING'                => $row['warning_percentage'],
 
-		'U_USER_AVATAR'               => $row['user_avatar'] ? Url::to_rel($row['user_avatar']) : $user_accounts_config->get_default_avatar(),
-		'U_USER_MSG'                  => UserUrlBuilder::publications($row['user_id'])->rel(),
-		'U_USER_MEMBERMSG'            => PATH_TO_ROOT . '/modules/forum/membermsg' . url('.php?id=' . $row['user_id'], ''),
-		'U_USER_MAIL'                 => 'mailto:' . $row['email'],
-		'U_FORUM_USER_PROFILE'        => UserUrlBuilder::profile($row['user_id'])->rel(),
-		'U_EDIT'                      => url('.php?new=msg&amp;idm=' . $row['id'] . '&amp;id=' . $topic['id_category'] . '&amp;idt=' . $id_get),
-		'U_FORUM_USER_EDITOR_PROFILE' => UserUrlBuilder::profile($row['user_id_edit'])->rel(),
-		'U_DELETE'                    => url('.php?del=1&amp;idm=' . $row['id'] . '&amp;token=' . AppContext::get_session()->get_token()),
-		'U_FORUM_WARNING'             => url('.php?action=warning&amp;id=' . $row['user_id']),
-		'U_FORUM_PUNISHEMENT'         => url('.php?action=punish&amp;id=' . $row['user_id']),
-		'U_CUT_TOPIC'                 => url('.php?idm=' . $row['id']),
-		'U_VARS_ANCHOR'               => Url::to_rel('/forum/topic.php?id=' . $id_get . (!empty($page) ? '&amp;pt=' . $page : ''), '/forum/topic-' . $id_get . (!empty($page) ? '-' . $page : '') . $rewrited_title . '.php'),
-		'U_QUOTE'                     => url('.php?quote=' . $row['id'] . '&amp;id=' . $id_get . (!empty($page) ? '&amp;pt=' . $page : ''), '-' . $id_get . (!empty($page) ? '-' . $page : '-0') . '-0-' . $row['id'] . $rewrited_title . '.php'),
-		'U_USER_PM'                   => UserUrlBuilder::personnal_message($row['user_id'])->rel(),
-		'U_SET_MSG_AS_SELECTED'   	  => url('.php?selected=true&amp;idm=' . $row['id']),
-		'U_SET_MSG_AS_UNSELECTED' 	  => url('.php?selected=false&amp;idm=' . $row['id']),
-	]));
+            'U_USER_AVATAR'               => $row['user_avatar'] ? Url::to_rel($row['user_avatar']) : $user_accounts_config->get_default_avatar(),
+            'U_USER_MSG'                  => UserUrlBuilder::publications($row['user_id'])->rel(),
+            'U_USER_MEMBERMSG'            => PATH_TO_ROOT . '/modules/forum/membermsg' . url('.php?id=' . $row['user_id'], ''),
+            'U_USER_MAIL'                 => 'mailto:' . $row['email'],
+            'U_FORUM_USER_PROFILE'        => UserUrlBuilder::profile($row['user_id'])->rel(),
+            'U_EDIT'                      => url('.php?new=msg&amp;idm=' . $row['id'] . '&amp;id=' . $topic['id_category'] . '&amp;idt=' . $id_get),
+            'U_FORUM_USER_EDITOR_PROFILE' => UserUrlBuilder::profile($row['user_id_edit'])->rel(),
+            'U_DELETE'                    => url('.php?del=1&amp;idm=' . $row['id'] . '&amp;token=' . AppContext::get_session()->get_token()),
+            'U_FORUM_WARNING'             => url('.php?action=warning&amp;id=' . $row['user_id']),
+            'U_FORUM_PUNISHEMENT'         => url('.php?action=punish&amp;id=' . $row['user_id']),
+            'U_CUT_TOPIC'                 => url('.php?idm=' . $row['id']),
+            'U_VARS_ANCHOR'               => Url::to_rel(url('/forum/topic.php?id=' . $id_get . (!empty($page) ? '&amp;pt=' . $page : ''), '/forum/topic-' . $id_get . (!empty($page) ? '-' . $page : '') . $rewrited_title . '.php')),
+            'U_QUOTE'                     => url('.php?quote=' . $row['id'] . '&amp;id=' . $id_get . (!empty($page) ? '&amp;pt=' . $page : ''), '-' . $id_get . (!empty($page) ? '-' . $page : '-0') . '-0-' . $row['id'] . $rewrited_title . '.php'),
+            'U_USER_PM'                   => UserUrlBuilder::personnal_message($row['user_id'])->rel(),
+            'U_SET_MSG_AS_SELECTED'   	  => url('.php?selected=true&amp;idm=' . $row['id']),
+            'U_SET_MSG_AS_UNSELECTED' 	  => url('.php?selected=false&amp;idm=' . $row['id']),
+        ]
+    ));
 
-	//Affichage des groupes du membre.
+	// Display the member's groups.
 	if (!empty($row['user_groups']))
 	{
 		$user_groups = '';
@@ -516,7 +544,7 @@ while ( $row = $result->fetch() )
 		]);
 	}
 
-	//Marqueur de suivis du sujet.
+	// Topic tracking indicator.
 	if (!empty($row['trackid']))
 	{
 		$track = ($row['track']);
@@ -528,16 +556,18 @@ while ( $row = $result->fetch() )
 }
 $result->dispose();
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" . url('/forum/topic.php?id=' . $id_get, '/forum/topic-' . $id_get) ."%'");
 
-//Liste des catégories.
+// List categories.
 $search_category_children_options = new SearchCategoryChildrensOptions();
 $search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 $categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', $topic['id_category'], $search_category_children_options);
 $method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 if (\PHP_VERSION_ID < 80100)
+{
     $method->setAccessible(true);
+}
 $categories_tree_options = $method->invoke($categories_tree);
 $cat_list = '';
 foreach ($categories_tree_options as $option)
@@ -546,7 +576,9 @@ foreach ($categories_tree_options as $option)
 	{
 		$cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($option->get_raw_value());
 		if (!$cat->get_url())
+        {
 			$cat_list .= $option->display()->render();
+        }
 	}
 }
 
@@ -560,7 +592,7 @@ $vars_tpl= array_merge($vars_tpl, [
 	'MODERATORS_NUMBER'            => $total_modo,
 	'MEMBERS_NUMBER'               => $total_member,
 	'GUESTS_NUMBER'                => $total_visit,
-	'SELECT_CAT'                   => $cat_list, //Retourne la liste des catégories, avec les vérifications d'accès qui s'imposent.
+	'SELECT_CAT'                   => $cat_list, // Returns the list of categories with the required access checks.
 	'IS_TRACK'                     => $track ? 'true' : 'false',
 	'IS_TRACK_PM'                  => $track_pm ? 'true' : 'false',
 	'IS_TRACK_MAIL'                => $track_mail ? 'true' : 'false',
@@ -575,26 +607,31 @@ $vars_tpl= array_merge($vars_tpl, [
 	'L_GUEST'  => ($total_visit > 1) ? $lang['user.guests'] : $lang['user.guest'],
 ]);
 
-//Récupération du message quoté.
+// Get the quoted message.
 $content = '';
 if (!empty($quote_get))
 {
-	try {
+	try
+    {
 		$quote_msg = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_msg', ['user_id', 'content'], 'WHERE id=:id', ['id' => $quote_get]);
-	} catch (RowNotFoundException $e) {
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_element();
 		DispatchManager::redirect($error_controller);
 	}
 
 	$pseudo = '';
-	try {
+	try
+    {
 		$pseudo = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MEMBER, 'display_name', 'WHERE user_id=:id', ['id' => $quote_msg['user_id']]);
-	} catch (RowNotFoundException $e) {}
+	}
+    catch (RowNotFoundException $e) {}
 
 	$content = '[quote' . (!empty($pseudo) ? '=' . $pseudo : '') . ']' . FormatingHelper::unparse(stripslashes($quote_msg['content'])) . '[/quote]';
 }
 
-//Formulaire de réponse, non présent si verrouillé.
+// Reply form, omitted if locked.
 if ($topic['status'] == '0' && !$check_group_edit_auth)
 {
 	$view->put_all([
@@ -602,7 +639,7 @@ if ($topic['status'] == '0' && !$check_group_edit_auth)
 		'L_ERROR_AUTH_WRITE' => $lang['forum.error.locked.topic']
 	]);
 }
-elseif (!ForumAuthorizationsService::check_authorizations($topic['id_category'])->write()) //On vérifie si l'utilisateur a les droits d'écritures.
+elseif (!ForumAuthorizationsService::check_authorizations($topic['id_category'])->write()) // Check whether the user has permission to post.
 {
 	$view->put_all([
 		'C_ERROR_AUTH_WRITE' => true,
@@ -632,7 +669,7 @@ else
 		'L_DEFAULT_EMAIL_SUBSCRIPTION' => $track_mail ? $lang['forum.untrack.topic.email'] : $lang['forum.track.topic.email'],
 	]);
 
-	//Affichage du lien pour changer le display_msg du topic et autorisation d'édition du statut.
+	// Display the link to toggle the topic's display_msg and allow status editing.
 	if ($config->is_message_before_topic_title_displayed() && ($check_group_edit_auth || AppContext::get_current_user()->get_id() == $topic['user_id']))
 	{
 		$img_msg_display = $topic['display_msg'] ? 'times error' : 'check success';

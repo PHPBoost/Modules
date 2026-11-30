@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 26
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -23,24 +23,29 @@ $request = AppContext::get_request();
 $id_get = $request->get_getint('id', 0);
 $categories_cache = CategoriesService::get_categories_manager('forum')->get_categories_cache();
 
-//Vérification de l'existance de la catégorie.
+// Check whether the category exists.
 if (empty($id_get) || ($id_get != Category::ROOT_CATEGORY && !$categories_cache->category_exists($id_get)))
 {
 	$controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($controller);
 }
 
-try {
+try
+{
 	$category = $categories_cache->get_category($id_get);
-} catch (CategoryNotFoundException $e) {
+}
+catch (CategoryNotFoundException $e)
+{
 	$error_controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($error_controller);
 }
 
 if ($category->get_type() != ForumCategory::TYPE_FORUM)
+{
 	AppContext::get_response()->redirect('/forum/' . url('index.php?id=' . $category->get_id(), 'cat-' . $category->get_id() . '-' . $category->get_rewrited_name() . '.php'));
+}
 
-//Vérification des autorisations d'accès.
+// Check access permissions.
 if (!ForumAuthorizationsService::check_authorizations($category->get_id())->read())
 {
 	$error_controller = PHPBoostErrors::user_not_authorized();
@@ -53,7 +58,7 @@ if ($category->get_url())
 	DispatchManager::redirect($error_controller);
 }
 
-//Récupération de la barre d'arborescence.
+// Get the breadcrumb trail.
 
 $Bread_crumb->add($config->get_forum_name(), 'index.php');
 $categories = array_reverse(CategoriesService::get_categories_manager('forum')->get_parents($id_get, true));
@@ -62,35 +67,44 @@ foreach ($categories as $id => $cat)
 	if ($cat->get_id() != Category::ROOT_CATEGORY)
 	{
 		if ($cat->get_type() == ForumCategory::TYPE_FORUM)
+        {
 			$Bread_crumb->add($cat->get_name(), 'forum' . url('.php?id=' . $cat->get_id(), '-' . $cat->get_id() . '-1-' . $cat->get_rewrited_name() . '.php'));
+        }
 		else
+        {
 			$Bread_crumb->add($cat->get_name(), url('index.php?id=' . $cat->get_id(), 'cat-' . $cat->get_id() . '-' . $cat->get_rewrited_name() . '.php'));
+        }
 	}
 }
 
-if (!empty($id_get)) {
+if (!empty($id_get))
+{
 	define('TITLE', $category->get_name());
 }
-else {
+else
+{
 	define('TITLE', $lang['forum.module.title']);
 }
 
 $description = $category->get_description();
-if (empty($description)) {
+if (empty($description))
+{
 	$description = StringVars::replace_vars($lang['forum.root.description.seo'], ['site' => GeneralConfig::load()->get_site_name()]) . ($category->get_id() != Category::ROOT_CATEGORY ? ' ' . LangLoader::get_message('category.category', 'category-lang') . ' ' . $category->get_name() : '');
 }
 define('DESCRIPTION', $description);
 
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 
-//Redirection changement de catégorie.
+// Redirect after changing category.
 $change_cat = $request->get_postint('change_cat', 0);
 if (!empty($change_cat))
 {
 	$new_cat = '';
-	try {
+	try
+    {
 		$new_cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($change_cat);
-	} catch (CategoryNotFoundException $e) { }
+	}
+    catch (CategoryNotFoundException $e) {}
 	AppContext::get_response()->redirect('/forum/forum' . url('.php?id=' . $change_cat, '-' . $change_cat . ($new_cat && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . $new_cat->get_rewrited_name() : '') . '.php', '&'));
 }
 
@@ -99,23 +113,23 @@ if (!empty($id_get))
 	$view = new FileTemplate('forum/forum_forum.tpl');
 	$view->add_lang($lang);
 
-	//Invité?
+	// Is the user a guest?
 	$is_guest = AppContext::get_current_user()->get_id() == -1;
 
-	//Calcul du temps de péremption, ou de dernière vue des messages par à rapport à la configuration.
+	// Calculate the message expiration time or last-view time according to the configuration.
 	$max_time_msg = forum_limit_time_msg();
 
-	//Affichage des sous forums s'il y en a.
+	// Display subforums, if any.
 	if (CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_children($id_get))
 	{
 		$view->put_all([
 			'C_FORUM_SUB_CATS' => true
 		]);
 
-		//Vérification des autorisations.
+		// Check permissions.
 		$authorized_categories = CategoriesService::get_authorized_categories($id_get);
 
-		//On liste les sous-catégories.
+		// List subcategories.
 		$result = PersistenceContext::get_querier()->select('
             SELECT
                 c.id AS cid, c.id_parent, c.name, c.rewrited_name, c.description as subname, c.url, c.thumbnail, c.icon, c.color, c.last_topic_id, c.status AS cat_status,
@@ -154,14 +168,16 @@ if (!empty($id_get))
             $last_topic_title = $last_page_rewrite ='';
             $last_page = 1;
 			if (in_array($row['id_parent'], $is_sub_forum))
+            {
 				$is_sub_forum[] = $row['cid'];
+            }
 
 			if (!in_array($row['cid'], $is_sub_forum))
 			{
 				if ((int)$row['nbr_msg'] > 0)
 				{
-					//Si le dernier message lu est présent on redirige vers lui, sinon on redirige vers le dernier posté.
-					if (!empty($row['last_view_id'])) //Calcul de la page du last_view_id réalisé dans topic.php
+					// If the last-read message exists, redirect to it; otherwise, redirect to the latest post.
+					if (!empty($row['last_view_id'])) // The page for last_view_id is calculated in topic.php.
 					{
 						$last_msg_id = $row['last_view_id'];
 						$last_page = 'idm=' . $row['last_view_id'] . '&amp;';
@@ -184,14 +200,14 @@ if (!empty($id_get))
 					$row['last_timestamp'] = $last_group_color = '';
 				}
 
-				//Vérirication de l'existance de sous forums.
+				// Check whether subforums exist.
 				$subforums = '';
 				$children = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_children($row['cid']);
 				if ($children)
 				{
-					foreach ($children as $id => $child) //Listage des sous forums.
+					foreach ($children as $id => $child) // List subforums.
 					{
-						if ($child->get_id_parent() == $row['cid'] && ForumAuthorizationsService::check_authorizations($child->get_id())->read()) //Sous forum distant d'un niveau au plus.
+						if ($child->get_id_parent() == $row['cid'] && ForumAuthorizationsService::check_authorizations($child->get_id())->read()) // Subforums no more than one level below.
 						{
 							$is_sub_forum[] = $child->get_id();
 							$link = $child->get_url() ? '<a href="' . $child->get_url() . '" class="forum-subforum-element offload">' : '<a href="forum' . url('.php?id=' . $child->get_id(), '-' . $child->get_id() . '-' . $child->get_rewrited_name() . '.php') . '" class="forum-subforum-element">';
@@ -200,14 +216,14 @@ if (!empty($id_get))
 					}
 				}
 
-				//Vérifications des topics Lu/non Lus.
+				// Check which topics are read or unread.
 				$topic_icon = 'fa-announce';
 				$blink = false;
 				if (!$is_guest)
 				{
-					if ($row['last_view_id'] != $row['last_msg_id'] && $row['last_timestamp'] >= $max_time_msg) //Nouveau message (non lu).
+					if ($row['last_view_id'] != $row['last_msg_id'] && $row['last_timestamp'] >= $max_time_msg) // New (unread) message.
 					{
-						$topic_icon =  $topic_icon . '-new'; //Image affiché aux visiteurs.
+						$topic_icon =  $topic_icon . '-new'; // Icon displayed to visitors.
 						$blink = true;
 					}
 				}
@@ -253,7 +269,7 @@ if (!empty($id_get))
 		}
 	}
 
-	//On vérifie si l'utilisateur a les droits d'écritures.
+	// Check whether the user has permission to post.
 	$check_group_write_auth = ForumAuthorizationsService::check_authorizations($id_get)->write();
 	$locked_cat = ($category->get_status() == ForumCategory::STATUS_LOCKED);
 	if (!$check_group_write_auth)
@@ -262,7 +278,7 @@ if (!empty($id_get))
 			'L_ERROR_AUTH_WRITE' => $lang['forum.error.category.right']
 		]);
 	}
-	//Catégorie verrouillée?
+	// Is the category locked?
 	elseif ($locked_cat)
 	{
 		$check_group_write_auth = false;
@@ -273,7 +289,7 @@ if (!empty($id_get))
 
 	$nbr_topic = PersistenceContext::get_querier()->count(PREFIX . 'forum_topics', 'WHERE id_category=:id_category', ['id_category' => $id_get]);
 
-	//On crée une pagination (si activé) si le nombre de forum est trop important.
+	// Add pagination, if enabled, when there are too many forums.
 	$page = AppContext::get_request()->get_getint('p', 1);
 	$pagination = new ModulePagination($page, $nbr_topic, $config->get_number_topics_per_page(), Pagination::LIGHT_PAGINATION);
 	$pagination->set_url(new Url('/forum/forum' . url('.php?id=' . $id_get . '&amp;p=%d', '-' . $id_get . '-%d-' . $category->get_rewrited_name() . '.php')));
@@ -284,7 +300,7 @@ if (!empty($id_get))
 		DispatchManager::redirect($error_controller);
 	}
 
-	//Affichage de l'arborescence des catégories.
+	// Display the category breadcrumb trail.
 	$i = 0;
 	$current_subcat = "";
 
@@ -302,7 +318,7 @@ if (!empty($id_get))
 		$i++;
 	}
 
-	//Si l'utilisateur a les droits d'édition.
+	// If the user has editing permissions.
 	$check_group_edit_auth = ForumAuthorizationsService::check_authorizations($id_get)->moderation();
 
 	$vars_tpl = [
@@ -335,43 +351,46 @@ if (!empty($id_get))
 	];
 
 	$nbr_topics_display = 0;
-	$result = PersistenceContext::get_querier()->select("SELECT
-		m1.display_name AS login, m1.level AS user_level, m1.user_groups AS m_user_groups,
-		m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
-		t.id, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id , t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg, t.id_category,
-		v.last_view_id,
-		p.question,
-		tr.id AS idtrack,
-		msg.timestamp AS first_timestamp
-	FROM " . PREFIX . "forum_topics t
-	LEFT JOIN " . PREFIX . "forum_view v ON v.user_id = :user_id AND v.idtopic = t.id
-	LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
-	LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
-	LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
-	LEFT JOIN " . PREFIX . "forum_msg msg ON msg.id = t.first_msg_id
-	LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = t.id AND tr.user_id = :user_id
-	WHERE t.id_category = :id_category
-	ORDER BY t.type DESC , t.last_timestamp DESC
-	LIMIT :number_items_per_page OFFSET :display_from", [
-		'user_id' => AppContext::get_current_user()->get_id(),
-		'id_category' => $id_get,
-		'number_items_per_page' => $pagination->get_number_items_per_page(),
-		'display_from' => $pagination->get_display_from()
-	]);
+	$result = PersistenceContext::get_querier()->select("
+        SELECT
+            m1.display_name AS login, m1.level AS user_level, m1.user_groups AS m_user_groups,
+            m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
+            t.id, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id , t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg, t.id_category,
+            v.last_view_id,
+            p.question,
+            tr.id AS idtrack,
+            msg.timestamp AS first_timestamp
+        FROM " . PREFIX . "forum_topics t
+        LEFT JOIN " . PREFIX . "forum_view v ON v.user_id = :user_id AND v.idtopic = t.id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
+        LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
+        LEFT JOIN " . PREFIX . "forum_msg msg ON msg.id = t.first_msg_id
+        LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = t.id AND tr.user_id = :user_id
+        WHERE t.id_category = :id_category
+        ORDER BY t.type DESC , t.last_timestamp DESC
+        LIMIT :number_items_per_page OFFSET :display_from
+        ", [
+            'user_id' => AppContext::get_current_user()->get_id(),
+            'id_category' => $id_get,
+            'number_items_per_page' => $pagination->get_number_items_per_page(),
+            'display_from' => $pagination->get_display_from()
+        ]
+    );
 	while ($row = $result->fetch())
 	{
-		//On définit un array pour l'appellation correspondant au type de champ
+		// Define an array for the labels corresponding to each field type.
 		$type = ['2' => $lang['forum.announce'] . ':', '1' => $lang['forum.pinned'] . ':', '0' => ''];
 
-		//Vérifications des topics Lu/non Lus.
+		// Check which topics are read or unread.
 		$topic_icon = 'fa-announce';
 		$new_msg = false;
 		$blink = false;
-		if (!$is_guest) //Non visible aux invités.
+		if (!$is_guest) // Not visible to guests.
 		{
-			if ($row['last_view_id'] != $row['last_msg_id'] && $row['last_timestamp'] >= $max_time_msg) //Nouveau message (non lu).
+			if ($row['last_view_id'] != $row['last_msg_id'] && $row['last_timestamp'] >= $max_time_msg) // New (unread) message.
 			{
-				$topic_icon =  $topic_icon . '-new'; //Image affiché aux visiteurs.
+				$topic_icon =  $topic_icon . '-new'; // Icon displayed to visitors.
 				$new_msg = true;
 				$blink = true;
 			}
@@ -380,8 +399,8 @@ if (!empty($id_get))
 		$topic_icon .= ($row['type'] == '2') ? '-top' : '';
 		$topic_icon .= ($row['status'] == '0' && $row['type'] == '0') ? '-lock' : '';
 
-		//Si le dernier message lu est présent on redirige vers lui, sinon on redirige vers le dernier posté.
-		//Puis calcul de la page du last_msg_id ou du last_view_id.
+		// If the last-read message exists, redirect to it; otherwise, redirect to the latest post.
+		// Then calculate the page containing last_msg_id or last_view_id.
 		if (!empty($row['last_view_id']))
 		{
 			$last_msg_id = $row['last_view_id'];
@@ -396,13 +415,13 @@ if (!empty($id_get))
 			$last_page = ($last_page > 1) ? 'pt=' . $last_page . '&amp;' : '';
 		}
 
-		//On encode l'url pour un éventuel rewriting, c'est une opération assez gourmande
+		// Encode the URL for potential rewriting; this operation can be resource-intensive.
 		$rewrited_title_topic = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($row['title']) : '';
 
-		//Ancre ajoutée aux messages non lus.
+		// Anchor added to unread messages.
 		$new_anchor = ($new_msg === true && !$is_guest) ? 'topic' . url('.php?' . $last_page . 'id=' . $row['id'], '-' . $row['id'] . $last_page_rewrite . $rewrited_title_topic . '.php') . '#m' . $last_msg_id : '';
 
-		//On crée une pagination (si activé) si le nombre de topics est trop important.
+		// Add pagination, if enabled, when there are too many topics.
 		$page = AppContext::get_request()->get_getint('pt', 1);
 		$topic_pagination = new ModulePagination($page, $row['nbr_msg'], $config->get_number_messages_per_page(), Pagination::LIGHT_PAGINATION);
 		$topic_pagination->set_url(new Url('/forum/topic' . url('.php?id=' . $row['id'] . '&amp;pt=%d', '-' . $row['id'] . '-%d' . $rewrited_title_topic . '.php')));
@@ -459,7 +478,7 @@ if (!empty($id_get))
 	}
 	$result->dispose();
 
-	//Affichage message aucun topics.
+	// Display the no-topics message.
 	if ($nbr_topics_display == 0)
 	{
 		$view->put_all([
@@ -467,16 +486,18 @@ if (!empty($id_get))
 		]);
 	}
 
-	//Listes les utilisateurs en ligne.
+	// List online users.
 	list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" . url('/forum/forum.php?id=' . $id_get, '/forum/forum-' . $id_get) . "%'");
 
-	//Liste des catégories.
+	// List categories.
 	$search_category_children_options = new SearchCategoryChildrensOptions();
 	$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 	$categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', $id_get, $search_category_children_options);
 	$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 	if (\PHP_VERSION_ID < 80100)
+    {
         $method->setAccessible(true);
+    }
 	$categories_tree_options = $method->invoke($categories_tree);
 	$cat_list = '';
 	foreach ($categories_tree_options as $option)
@@ -485,7 +506,9 @@ if (!empty($id_get))
 		{
 			$cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($option->get_raw_value());
 			if (!$cat->get_url())
+            {
 				$cat_list .= $option->display()->render();
+            }
 		}
 	}
 
@@ -499,7 +522,7 @@ if (!empty($id_get))
 		'MODERATORS_NUMBER'     => $total_modo,
 		'MEMBERS_NUMBER'        => $total_member,
 		'GUESTS_NUMBER'         => $total_visit,
-		'SELECT_CAT'            => $cat_list, //Retourne la liste des catégories, avec les vérifications d'accès qui s'imposent.
+		'SELECT_CAT'            => $cat_list, // Returns the list of categories with the required access checks.
 
 		'L_USER'   => ($total_online > 1) ? $lang['user.users'] : $lang['user.user'],
 		'L_ADMIN'  => ($total_admin > 1) ? $lang['user.administrators'] : $lang['user.administrator'],

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 26
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -25,18 +25,20 @@ define('TITLE', $lang['forum.unread.messages']);
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 $request = AppContext::get_request();
 
-//Redirection changement de catégorie.
+// Redirect after changing category.
 $change_cat = $request->get_postint('change_cat', 0);
 if (!empty($change_cat))
 {
 	$new_cat = '';
-	try {
+	try
+    {
 		$new_cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($change_cat);
-	} catch (CategoryNotFoundException $e) { }
+	}
+    catch (CategoryNotFoundException $e) {}
 	AppContext::get_response()->redirect('/forum/forum' . url('.php?id=' . $change_cat, '-' . $change_cat . ($new_cat && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . $new_cat->get_rewrited_name() : '') . '.php', '&'));
 }
 
-if (!AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Réservé aux membres.
+if (!AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Members only.
 {
 	AppContext::get_response()->redirect(UserUrlBuilder::connect());
 }
@@ -46,21 +48,22 @@ $view->add_lang($lang);
 
 $id_category_unread = $request->get_getint('cat', 0);
 
-//Calcul du temps de péremption, ou de dernière vue des messages par à rapport à la configuration.
+// Calculate the message expiration time or last-view time according to the configuration.
 $max_time_msg = forum_limit_time_msg();
 
-//Vérification des autorisations.
+// Check permissions.
 $authorized_categories = CategoriesService::get_authorized_categories();
 
 $nbr_topics = 0;
 
-try {
+try
+{
 	$row = PersistenceContext::get_querier()->select_single_row_query("
-            SELECT COUNT(*) as nbr_topics
-            FROM " . PREFIX . "forum_topics t
-            LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-            LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = :user_id
-            WHERE " . (!empty($id_category_unread) ? "c.id_parent = :id AND " : '') . "t.last_timestamp >= :max_time_msg AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
+        SELECT COUNT(*) as nbr_topics
+        FROM " . PREFIX . "forum_topics t
+        LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+        LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = :user_id
+        WHERE " . (!empty($id_category_unread) ? "c.id_parent = :id AND " : '') . "t.last_timestamp >= :max_time_msg AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
         ", [
             'user_id' => AppContext::get_current_user()->get_id(),
             'id' => $id_category_unread,
@@ -69,7 +72,8 @@ try {
         ]
     );
 	$nbr_topics = $row['nbr_topics'];
-} catch (RowNotFoundException $e) {}
+}
+catch (RowNotFoundException $e) {}
 
 $cat_filter = !empty($id_category_unread) ? '&amp;cat=' . $id_category_unread : '';
 
@@ -84,24 +88,24 @@ if ($pagination->current_page_is_empty() && $page > 1)
 }
 
 $result = PersistenceContext::get_querier()->select("
-        SELECT
-            c.id as cid,
-            m1.display_name AS login, m1.level AS user_level, m1.user_groups AS m_user_groups,
-            m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
-            t.id, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id, t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg,
-            v.last_view_id,
-            p.question,
-            tr.id AS idtrack
-        FROM " . PREFIX . "forum_topics t
-        LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-        LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = :user_id
-        LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
-        LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = t.id AND tr.user_id = :user_id
-        LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
-        LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
-        WHERE " . (!empty($id_category_unread) ? "c.id_parent = :id AND  " : '') . "t.last_timestamp >= :max_time_msg AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
-        ORDER BY t.last_timestamp DESC
-        LIMIT :number_items_per_page OFFSET :display_from
+    SELECT
+        c.id as cid,
+        m1.display_name AS login, m1.level AS user_level, m1.user_groups AS m_user_groups,
+        m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
+        t.id, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id, t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg,
+        v.last_view_id,
+        p.question,
+        tr.id AS idtrack
+    FROM " . PREFIX . "forum_topics t
+    LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+    LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = :user_id
+    LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
+    LEFT JOIN " . PREFIX . "forum_track tr ON tr.idtopic = t.id AND tr.user_id = :user_id
+    LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
+    LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
+    WHERE " . (!empty($id_category_unread) ? "c.id_parent = :id AND  " : '') . "t.last_timestamp >= :max_time_msg AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
+    ORDER BY t.last_timestamp DESC
+    LIMIT :number_items_per_page OFFSET :display_from
     ", [
         'user_id' => AppContext::get_current_user()->get_id(),
         'id' => $id_category_unread,
@@ -114,20 +118,20 @@ $result = PersistenceContext::get_querier()->select("
 
 while ($row = $result->fetch())
 {
-	//On définit un array pour l'appelation correspondant au type de champ
+	// Define an array for the labels corresponding to each field type.
 	$type = [
         '2' => $lang['forum.announce'] . ':',
         '1' => $lang['forum.pinned'] . ':',
         '0' => ''
     ];
 
-	$topic_icon = 'fa-announce-new'; //Forcement non lu.
+	$topic_icon = 'fa-announce-new'; // Always unread.
 	$topic_icon .= ($row['type'] == '1') ? '-post' : '';
 	$topic_icon .= ($row['type'] == '2') ? '-top' : '';
 	$topic_icon .= ($row['status'] == '0' && $row['type'] == '0') ? '-lock' : '';
 
-	//Si le dernier message lu est présent on redirige vers lui, sinon on redirige vers le dernier posté.
-	if (!empty($row['last_view_id'])) //Calcul de la page du last_view_id réalisé dans topic.php
+	// If the last-read message exists, redirect to it; otherwise, redirect to the latest post.
+	if (!empty($row['last_view_id'])) // The page for last_view_id is calculated in topic.php.
 	{
 		$last_msg_id = $row['last_view_id'];
 		$last_page = 'idm=' . $row['last_view_id'] . '&amp;';
@@ -141,13 +145,13 @@ while ($row = $result->fetch())
 		$last_page = ($last_page > 1) ? 'pt=' . $last_page . '&amp;' : '';
 	}
 
-	//On encode l'url pour un éventuel rewriting, c'est une opération assez gourmande
+	// Encode the URL for potential rewriting; this operation can be resource-intensive.
 	$rewrited_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($row['title']) : '';
 
-	//Ancre ajoutée aux messages non lus.
+	// Anchor added to unread messages.
 	$new_anchor = 'topic' . url('.php?' . $last_page . 'id=' . $row['id'], '-' . $row['id'] . $last_page_rewrite . $rewrited_title . '.php') . '#m' . $last_msg_id ;
 
-	//On crée une pagination (si activé) si le nombre de topics est trop important.
+	// Add pagination, if enabled, when there are too many topics.
 	$page = AppContext::get_request()->get_getint('pt', 1);
 	$topic_pagination = new ModulePagination($page, $row['nbr_msg'], $config->get_number_messages_per_page(), Pagination::LIGHT_PAGINATION);
 	$topic_pagination->set_url(new Url('/forum/topic' . url('.php?id=' . $row['id'] . '&amp;pt=%d', '-' . $row['id'] . '-%d' . $rewrited_title . '.php')));
@@ -197,20 +201,24 @@ while ($row = $result->fetch())
 }
 $result->dispose();
 
-//Le membre a déjà lu tous les messages.
+// The member has already read all messages.
 if ($nbr_topics == 0)
+{
 	$view->put('C_NO_UNREAD_MESSAGE', true);
+}
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" ."/forum/unread.php%'");
 
-//Liste des catégories.
+// List categories.
 $search_category_children_options = new SearchCategoryChildrensOptions();
 $search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 $categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', $id_category_unread, $search_category_children_options);
 $method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 if (\PHP_VERSION_ID < 80100)
+{
     $method->setAccessible(true);
+}
 $categories_tree_options = $method->invoke($categories_tree);
 $cat_list = '';
 foreach ($categories_tree_options as $option)
@@ -219,7 +227,9 @@ foreach ($categories_tree_options as $option)
 	{
 		$cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($option->get_raw_value());
 		if (!$cat->get_url())
+        {
 			$cat_list .= $option->display()->render();
+        }
 	}
 }
 
@@ -241,7 +251,7 @@ $vars_tpl = [
 	'MODERATORS_NUMBER'     => $total_modo,
 	'MEMBERS_NUMBER'        => $total_member,
 	'GUESTS_NUMBER'         => $total_visit,
-	'SELECT_CAT'            => $cat_list, //Retourne la liste des catégories, avec les vérifications d'accès qui s'imposent.
+	'SELECT_CAT'            => $cat_list, // Returns the list of categories with the required access checks.
 
 	'U_CHANGE_CAT'       => 'unread.php' . '&amp;token=' . AppContext::get_session()->get_token(),
 	'U_ONCHANGE'         => url(".php?id=' + this.options[this.selectedIndex].value + '", "forum-' + this.options[this.selectedIndex].value + '.php"),

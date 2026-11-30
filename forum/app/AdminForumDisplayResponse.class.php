@@ -9,7 +9,7 @@
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
-class ForumAdminMenu extends AdminMenuDisplayResponse
+class AdminForumDisplayResponse extends AdminMenuDisplayResponse
 {
 	public function __construct(Template $view, string $page_title)
 	{

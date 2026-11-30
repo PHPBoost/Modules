@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.6 - 2007 02 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -15,7 +15,7 @@
 define('PATH_TO_ROOT', '../..');
 
 require_once(PATH_TO_ROOT . '/kernel/begin.php');
-AppContext::get_session()->no_session_location(); //Permet de ne pas mettre jour la page dans la session.
+AppContext::get_session()->no_session_location(); // Prevents the page from being added to the session.
 require_once(ModulesManager::get_module_path('forum') . '/forum_begin.php');
 require_once(PATH_TO_ROOT . '/kernel/header_no_display.php');
 
@@ -29,34 +29,37 @@ $track_mail   = $request->get_getvalue('tm', '');
 $untrack_mail = $request->get_getvalue('utm', '');
 $msg_d        = $request->get_getvalue('msg_d', '');
 
-if ($request->get_getvalue('refresh_unread', false)) //Affichage des messages non lus
+if ($request->get_getvalue('refresh_unread', false)) // Display unread messages.
 {
 	$is_guest = (AppContext::get_current_user()->get_id() == -1);
 	$nbr_msg_not_read = 0;
 	if (!$is_guest)
 	{
-		//Calcul du temps de péremption, ou de dernière vue des messages par à rapport à la configuration.
+		// Calculate the message expiration time or last-view time according to the configuration.
 		$max_time_msg = forum_limit_time_msg();
 
-		//Vérification des autorisations.
+		// Check permissions.
 		$authorized_categories = CategoriesService::get_authorized_categories();
 
 		$content = '';
-		//Requête pour compter le nombre de messages non lus.
+		// Query the number of unread messages.
 		$nbr_msg_not_read = 0;
-		$result = PersistenceContext::get_querier()->select("SELECT t.id AS tid, t.title, t.last_timestamp, t.last_user_id, t.last_msg_id, t.nbr_msg AS t_nbr_msg, t.display_msg, m.user_id, m.display_name as login, m.level as user_level, m.user_groups, v.last_view_id
-		FROM " . PREFIX . "forum_topics t
-		LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-		LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = '" . AppContext::get_current_user()->get_id() . "'
-		LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = t.last_user_id
-		WHERE t.last_timestamp >= '" . $max_time_msg . "' AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
-		ORDER BY t.last_timestamp DESC", [
-			'authorized_categories' => $authorized_categories
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT t.id AS tid, t.title, t.last_timestamp, t.last_user_id, t.last_msg_id, t.nbr_msg AS t_nbr_msg, t.display_msg, m.user_id, m.display_name as login, m.level as user_level, m.user_groups, v.last_view_id
+            FROM " . PREFIX . "forum_topics t
+            LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+            LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id AND v.user_id = '" . AppContext::get_current_user()->get_id() . "'
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = t.last_user_id
+            WHERE t.last_timestamp >= '" . $max_time_msg . "' AND (v.last_view_id != t.last_msg_id OR v.last_view_id IS NULL) AND c.id IN :authorized_categories
+            ORDER BY t.last_timestamp DESC
+            ", [
+                'authorized_categories' => $authorized_categories
+            ]
+        );
 		while ($row = $result->fetch())
 		{
-			//Si le dernier message lu est présent on redirige vers lui, sinon on redirige vers le dernier posté.
-			if (!empty($row['last_view_id'])) //Calcul de la page du last_view_id réalisé dans topic.php
+			// If the last-read message exists, redirect to it; otherwise, redirect to the latest post.
+			if (!empty($row['last_view_id'])) // The page for last_view_id is calculated in topic.php.
 			{
 				$last_msg_id = $row['last_view_id'];
 				$last_page = 'idm=' . $row['last_view_id'] . '&amp;';
@@ -88,64 +91,74 @@ if ($request->get_getvalue('refresh_unread', false)) //Affichage des messages no
 		echo "array_unread_topics[2] = '" . '<div style="width:438px;height:' . max($height_visible_topics, 65) . 'px;overflow:auto;padding:0px;" onmouseover="forum_hide_block(\\\'forum_unread\\\', 1);" onmouseout="forum_hide_block(\\\'forum_unread\\\', 0);"><table class="table refresh-table">' . $content . "</table></div>';";
 	}
 	else
+    {
 		echo '';
+    }
 }
-elseif (!empty($track) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Ajout du sujet aux sujets suivis.
+elseif (!empty($track) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Add the topic to the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
-	$Forumfct->Track_topic($track); //Ajout du sujet aux sujets suivis.
+	$Forumfct->Track_topic($track); // Add the topic to the followed topics.
 	echo 1;
 }
-elseif (!empty($untrack) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Retrait du sujet, aux sujets suivis.
+elseif (!empty($untrack) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Remove the topic from the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
 
-	$Forumfct->Untrack_topic($untrack); //Retrait du sujet aux sujets suivis.
+	$Forumfct->Untrack_topic($untrack); // Remove the topic from the followed topics.
 	echo 2;
 }
-elseif (!empty($track_pm) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Ajout du sujet aux sujets suivis.
+elseif (!empty($track_pm) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Add the topic to the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
 
-	$Forumfct->Track_topic($track_pm, FORUM_PM_TRACKING); //Ajout du sujet aux sujets suivis.
+	$Forumfct->Track_topic($track_pm, FORUM_PM_TRACKING); // Add the topic to the followed topics.
 	echo 1;
 }
-elseif (!empty($untrack_pm) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Retrait du sujet, aux sujets suivis.
+elseif (!empty($untrack_pm) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Remove the topic from the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
-	$Forumfct->Untrack_topic($untrack_pm, FORUM_PM_TRACKING); //Retrait du sujet aux sujets suivis.
+	$Forumfct->Untrack_topic($untrack_pm, FORUM_PM_TRACKING); // Remove the topic from the followed topics.
 	echo 2;
 }
-elseif (!empty($track_mail) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Ajout du sujet aux sujets suivis.
+elseif (!empty($track_mail) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Add the topic to the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
 
-	$Forumfct->Track_topic($track_mail, FORUM_EMAIL_TRACKING); //Ajout du sujet aux sujets suivis.
+	$Forumfct->Track_topic($track_mail, FORUM_EMAIL_TRACKING); // Add the topic to the followed topics.
 	echo 1;
 }
-elseif (!empty($untrack_mail) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Retrait du sujet, aux sujets suivis.
+elseif (!empty($untrack_mail) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // Remove the topic from the followed topics.
 {
-	//Instanciation de la class du forum.
+	// Instantiate the forum class.
 	$Forumfct = new Forum();
 
-	$Forumfct->Untrack_topic($untrack_mail, FORUM_EMAIL_TRACKING); //Retrait du sujet aux sujets suivis.
+	$Forumfct->Untrack_topic($untrack_mail, FORUM_EMAIL_TRACKING); // Remove the topic from the followed topics.
 	echo 2;
 }
 elseif (!empty($msg_d))
 {
-	AppContext::get_session()->csrf_get_protect(); //Protection csrf
+	AppContext::get_session()->csrf_get_protect(); // CSRF protection.
 
 	$topic = [];
 
-	//Vérification de l'appartenance du sujet au membres, ou modo.
-	try {
-		$topic = PersistenceContext::get_querier()->select_single_row_query('SELECT id_category, user_id, display_msg FROM ' . PREFIX . 'forum_topics WHERE id=:id', ['id' => $msg_d]);
-	} catch (RowNotFoundException $e) {}
+	// Check whether the topic belongs to the member or whether they are a moderator.
+	try
+    {
+		$topic = PersistenceContext::get_querier()->select_single_row_query('
+            SELECT id_category, user_id, display_msg
+            FROM ' . PREFIX . 'forum_topics WHERE id=:id
+            ', [
+                'id' => $msg_d
+            ]
+        );
+	}
+    catch (RowNotFoundException $e) {}
 
 	if ($topic && ((!empty($topic['user_id']) && AppContext::get_current_user()->get_id() == $topic['user_id']) || ForumAuthorizationsService::check_authorizations($topic['id_category'])->moderation()))
 	{
@@ -153,7 +166,7 @@ elseif (!empty($msg_d))
 		echo ($topic['display_msg']) ? 2 : 1;
 	}
 }
-elseif ($request->get_getbool('warning_moderation_panel', false) || $request->get_getbool('punish_moderation_panel', false)) //Recherche d'un membre
+elseif ($request->get_getbool('warning_moderation_panel', false) || $request->get_getbool('punish_moderation_panel', false)) // Search for a member.
 {
 	$login = TextHelper::strprotect(mb_convert_encoding(AppContext::get_request()->get_postvalue('login', ''), 'ISO-8859-1', 'UTF-8'));
 	$login = str_replace('*', '%', $login);
@@ -166,18 +179,26 @@ elseif ($request->get_getbool('warning_moderation_panel', false) || $request->ge
 			$group_color = User::get_group_color($row['user_groups'], $row['level']);
 
 			if ($request->get_getvalue('warning_moderation_panel', false))
+            {
 				echo '<a href="moderation_forum.php?action=warning&amp;id=' . $row['user_id'] . '" class="'.UserService::get_level_class($row['level']).' offload"' . (!empty($group_color) ? ' style="color:' . $group_color . '"' : '') . '>' . $row['display_name'] . '</a><br />';
+            }
 			elseif ($request->get_getvalue('punish_moderation_panel', false))
+            {
 				echo '<a href="moderation_forum.php?action=punish&amp;id=' . $row['user_id'] . '" class="'.UserService::get_level_class($row['level']).' offload"' . (!empty($group_color) ? ' style="color:' . $group_color . '"' : '') . '>' . $row['display_name'] . '</a><br />';
+            }
 
 			$i++;
 		}
 
-		if ($i == 0) //Aucun membre trouvé.
+		if ($i == 0) // No members found.
+        {
 			echo $lang['forum.no.result'];
+        }
 	}
 	else
+    {
 		echo $lang['forum.no.result'];
+    }
 }
 else
 {

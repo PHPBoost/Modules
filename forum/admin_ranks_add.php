@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 30
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -27,7 +27,7 @@ $add = $request->get_postbool('add', false);
 $view = new FileTemplate('forum/admin_ranks_add.tpl');
 $view->add_lang($lang);
 
-//Ajout du rang.
+// Add the rank.
 if ($add)
 {
 	$name = $request->get_poststring('name', '');
@@ -36,10 +36,10 @@ if ($add)
 
 	if (!empty($name) && $msg_number >= 0)
 	{
-		//On insere le nouveau lien, tout en précisant qu'il s'agit d'un lien ajouté et donc supprimable
+		// Insert the new link, marking it as newly added and therefore removable.
 		PersistenceContext::get_querier()->insert(PREFIX . "forum_ranks", ['name' => $name, 'msg' => $msg_number, 'icon' => $icon, 'special' => 0]);
 
-		###### Régénération du cache des rangs #######
+		###### Regenerate the rank cache #######
 		ForumRanksCache::invalidate();
 
 		HooksService::execute_hook_action('edit_config', 'forum', ['title' => $lang['forum.rank.add'], 'url' => ForumUrlBuilder::add_rank()->rel()]);
@@ -47,18 +47,22 @@ if ($add)
 		$view->put('MESSAGE_HELPER', MessageHelper::display($lang['warning.process.success'], MessageHelper::SUCCESS, 4));
 	}
 	else
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display($lang['warning.incomplete'], MessageHelper::NOTICE));
+    }
 }
 elseif (!empty($_FILES['upload_ranks']['name'])) //Upload
 {
-	//Si le dossier n'est pas en écriture on tente un CHMOD 755
+	// If the directory is not writable, try CHMOD 755.
 	@clearstatcache();
 	$dir = PATH_TO_ROOT . '/modules/forum/templates/images/ranks/';
 	if (!is_writable($dir))
+    {
 		$is_writable = @chmod($dir, 0755);
+    }
 
 	$error = '';
-	if (is_writable($dir)) //Dossier en écriture, upload possible
+	if (is_writable($dir)) // Directory is writable; uploads are possible.
 	{
 		$authorized_pictures_extensions = FileUploadConfig::load()->get_authorized_picture_extensions();
 
@@ -67,21 +71,31 @@ elseif (!empty($_FILES['upload_ranks']['name'])) //Upload
 			$Upload = new Upload($dir);
 			$Upload->disableContentCheck();
 			if (!$Upload->file('upload_ranks', '`\.(' . implode('|', array_map('preg_quote', $authorized_pictures_extensions)) . ')+$`iu'))
+            {
 				$error = $Upload->get_error();
+            }
 		}
 		else
+        {
 			$error = 'e_upload_invalid_format';
+        }
 	}
 	else
+    {
 		$error = 'e_upload_failed_unwritable';
+    }
 
 	if (!empty($error))
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display($lang[$error], MessageHelper::WARNING));
+    }
 	else
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message('warning.process.success', 'warning-lang'), MessageHelper::SUCCESS, 4));
+    }
 }
 
-//On recupère les images des groupes
+// Get the group images.
 $rank_options = '<option value="">--</option>';
 
 $image_folder_path = new Folder(PATH_TO_ROOT . '/modules/forum/templates/images/ranks/');

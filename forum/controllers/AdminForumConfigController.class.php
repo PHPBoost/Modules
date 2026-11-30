@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 4.1 - 2015 02 15
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminForumConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminForumDisplayResponse
 	{
 		$this->build_form();
 
@@ -30,7 +30,7 @@ class AdminForumConfigController extends DefaultAdminModuleController
 		return new AdminForumDisplayResponse($this->view, $this->lang['form.configuration'] . ': ' . $this->lang['forum.module.title']);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -91,12 +91,15 @@ class AdminForumConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("message_before_topic_title_displayed").getValue()) {
+					if (HTMLForms.getField("message_before_topic_title_displayed").getValue())
+                    {
 						HTMLForms.getField("message_before_topic_title").enable();
 						HTMLForms.getField("message_when_topic_is_unsolved").enable();
 						HTMLForms.getField("message_when_topic_is_solved").enable();
 						HTMLForms.getField("message_before_topic_title_icon_displayed").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("message_before_topic_title").disable();
 						HTMLForms.getField("message_when_topic_is_unsolved").disable();
 						HTMLForms.getField("message_when_topic_is_solved").disable();
@@ -152,7 +155,7 @@ class AdminForumConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_forum_name($this->form->get_value('forum_name'));
 		$this->config->set_number_topics_per_page($this->form->get_value('number_topics_per_page'));
@@ -161,29 +164,49 @@ class AdminForumConfigController extends DefaultAdminModuleController
 		$this->config->set_max_topic_number_in_favorite($this->form->get_value('max_topic_number_in_favorite'));
 
 		if ($this->form->get_value('edit_mark_enabled'))
+        {
 			$this->config->enable_edit_mark();
+        }
 		else
+        {
 			$this->config->disable_edit_mark();
+        }
 
 		if ($this->form->get_value('multiple_posts_allowed'))
+        {
 			$this->config->allow_multiple_posts();
+        }
 		else
+        {
 			$this->config->forbid_multiple_posts();
+        }
 
 		if ($this->form->get_value('connexion_form_displayed'))
+        {
 			$this->config->display_connexion_form();
+        }
 		else
+        {
 			$this->config->hide_connexion_form();
+        }
 
 		if ($this->form->get_value('left_column_disabled'))
+        {
 			$this->config->disable_left_column();
+        }
 		else
+        {
 			$this->config->enable_left_column();
+        }
 
 		if ($this->form->get_value('right_column_disabled'))
+        {
 			$this->config->disable_right_column();
+        }
 		else
+        {
 			$this->config->enable_right_column();
+        }
 
 		if ($this->form->get_value('message_before_topic_title_displayed'))
 		{
@@ -193,17 +216,25 @@ class AdminForumConfigController extends DefaultAdminModuleController
 			$this->config->set_message_when_topic_is_solved($this->form->get_value('message_when_topic_is_solved'));
 
 			if ($this->form->get_value('message_before_topic_title_icon_displayed'))
+            {
 				$this->config->display_message_before_topic_title_icon();
+            }
 			else
+            {
 				$this->config->hide_message_before_topic_title_icon();
+            }
 		}
 		else
 			$this->config->hide_message_before_topic_title();
 
 		if ($this->form->get_value('display_thumbnails'))
+        {
 			$this->config->display_thumbnails();
+        }
 		else
+        {
 			$this->config->hide_thumbnails();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 

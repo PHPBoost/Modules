@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.6 - 2007 03 28
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -39,15 +39,20 @@ $nbr_msg_day = NumberHelper::round($total_messages / $total_day, 1);
 
 $nbr_topics_today = 0;
 
-try {
-	$row = PersistenceContext::get_querier()->select_single_row_query("SELECT COUNT(*) as nbr_topics_today
-	FROM " . ForumSetup::$forum_topics_table . " t
-	JOIN " . ForumSetup::$forum_message_table . " m ON m.id = t.first_msg_id
-	WHERE m.timestamp > :timestamp", [
-		'timestamp' => $timestamp_today
-	]);
+try
+{
+	$row = PersistenceContext::get_querier()->select_single_row_query("
+        SELECT COUNT(*) as nbr_topics_today
+        FROM " . ForumSetup::$forum_topics_table . " t
+        JOIN " . ForumSetup::$forum_message_table . " m ON m.id = t.first_msg_id
+        WHERE m.timestamp > :timestamp
+        ", [
+            'timestamp' => $timestamp_today
+        ]
+    );
 	$nbr_topics_today = $row['nbr_topics_today'];
-} catch (RowNotFoundException $e) {}
+}
+catch (RowNotFoundException $e) {}
 
 $nbr_msg_today = PersistenceContext::get_querier()->count(ForumSetup::$forum_message_table, 'WHERE timestamp > :timestamp', ['timestamp' => $timestamp_today]);
 
@@ -61,18 +66,21 @@ $vars_tpl = [
 	'MESSAGES_NUMBER_TODAY'   => $nbr_msg_today,
 ];
 
-//Vérification des autorisations.
+// Check permissions.
 $authorized_categories = CategoriesService::get_authorized_categories();
 
-//Dernières réponses
-$result = PersistenceContext::get_querier()->select("SELECT t.id, t.title, c.id as cid, c.auth
-FROM " . PREFIX . "forum_topics t
-LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-WHERE c.id_parent != 0 AND c.id IN :authorized_categories
-ORDER BY t.last_timestamp DESC
-LIMIT 10", [
-	'authorized_categories' => $authorized_categories
-]);
+// Latest replies.
+$result = PersistenceContext::get_querier()->select("
+    SELECT t.id, t.title, c.id as cid, c.auth
+    FROM " . PREFIX . "forum_topics t
+    LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+    WHERE c.id_parent != 0 AND c.id IN :authorized_categories
+    ORDER BY t.last_timestamp DESC
+    LIMIT 10
+    ", [
+        'authorized_categories' => $authorized_categories
+    ]
+);
 while ($row = $result->fetch())
 {
 	$view->assign_block_vars('last_msg', [
@@ -82,15 +90,18 @@ while ($row = $result->fetch())
 }
 $result->dispose();
 
-//Les plus vus
-$result = PersistenceContext::get_querier()->select("SELECT t.id, t.title, c.id as cid, c.auth
-FROM " . PREFIX . "forum_topics t
-LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-WHERE c.id_parent != 0 AND c.id IN :authorized_categories
-ORDER BY t.nbr_views DESC
-LIMIT 10", [
-	'authorized_categories' => $authorized_categories
-]);
+// Most viewed topics.
+$result = PersistenceContext::get_querier()->select("
+    SELECT t.id, t.title, c.id as cid, c.auth
+    FROM " . PREFIX . "forum_topics t
+    LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+    WHERE c.id_parent != 0 AND c.id IN :authorized_categories
+    ORDER BY t.nbr_views DESC
+    LIMIT 10
+    ", [
+        'authorized_categories' => $authorized_categories
+    ]
+);
 while ($row = $result->fetch())
 {
 	$view->assign_block_vars('popular', [
@@ -100,15 +111,18 @@ while ($row = $result->fetch())
 }
 $result->dispose();
 
-//Les plus répondus
-$result = PersistenceContext::get_querier()->select("SELECT t.id, t.title, c.id as cid, c.auth
-FROM " . PREFIX . "forum_topics t
-LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-WHERE c.id_parent != 0 AND c.id IN :authorized_categories
-ORDER BY t.nbr_msg DESC
-LIMIT 10", [
-	'authorized_categories' => $authorized_categories
-]);
+// Most replied-to topics.
+$result = PersistenceContext::get_querier()->select("
+    SELECT t.id, t.title, c.id as cid, c.auth
+    FROM " . PREFIX . "forum_topics t
+    LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+    WHERE c.id_parent != 0 AND c.id IN :authorized_categories
+    ORDER BY t.nbr_msg DESC
+    LIMIT 10
+    ", [
+        'authorized_categories' => $authorized_categories
+    ]
+);
 while ($row = $result->fetch())
 {
 	$view->assign_block_vars('answers', [
@@ -118,7 +132,7 @@ while ($row = $result->fetch())
 }
 $result->dispose();
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script = '" ."/forum/stats.php'");
 
 $vars_tpl = array_merge($vars_tpl, [

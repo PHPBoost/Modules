@@ -11,7 +11,8 @@
 
 class ForumCategoriesCache extends CategoriesCache
 {
-	public function synchronize(): void {
+	public function synchronize(): void
+    {
 		require_once(ModulesManager::get_module_path('forum') . '/forum_functions.php');
 
 		$categories_cache = self::get_class();
@@ -67,7 +68,6 @@ class ForumCategoriesCache extends CategoriesCache
 				}
 			}
 		}
-        
 	}
 
 	public function get_table_name(): string

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 2.0 - 2008 03 26
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -13,7 +13,9 @@
 
 /** @var ForumConfig $config */
 if (defined('PHPBOOST') !== true)
+{
 	exit;
+}
 
 $request = AppContext::get_request();
 
@@ -25,24 +27,27 @@ $bottom_view->add_lang(LangLoader::get_all_langs('forum'));
 $is_guest = AppContext::get_current_user()->get_id() == -1;
 $is_connected = AppContext::get_current_user()->check_level(User::MEMBER_LEVEL);
 $nbr_msg_not_read = 0;
-if (!$is_guest) {
-	//Calcul du temps de péremption, ou de dernière vue des messages par rapport à la configuration.
+if (!$is_guest)
+{
+	// Calculate the message expiration time or last-view time according to the configuration.
 	$max_time_msg = forum_limit_time_msg();
 
-	//Vérification des autorisations.
+	// Check permissions.
 	$authorized_categories = CategoriesService::get_authorized_categories();
 
-	//Si on est sur un topic, on le supprime dans la requête => si ce topic n'était pas lu il ne sera plus dans la liste car désormais lu.
+	// If viewing a topic, exclude it from the query; if it was unread, it is now read and should no longer appear in the list.
 	$clause_topic = '';
-	if (TextHelper::strpos(SCRIPT, '/forum/topic.php') !== false) {
+	if (TextHelper::strpos(SCRIPT, '/forum/topic.php') !== false)
+    {
 		$id_get = $request->get_getint('id', 0);
 		$clause_topic = " AND t.id != '" . $id_get . "'";
 	}
 
 	$nbr_msg_not_read = 0;
 
-	//Requête pour compter le nombre de messages non lus.
-	try {
+	// Query the number of unread messages.
+	try
+    {
 		$row = PersistenceContext::get_querier()->select_single_row_query("SELECT COUNT(*) as nbr_msg_not_read
 		FROM " . PREFIX . "forum_topics t
 		LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
@@ -53,13 +58,13 @@ if (!$is_guest) {
 			'user_id' => AppContext::get_current_user()->get_id()
 		]);
 		$nbr_msg_not_read = $row['nbr_msg_not_read'];
-	} catch (RowNotFoundException $e) {
-
 	}
+    catch (RowNotFoundException $e) {}
 }
 
-//Formulaire de connexion sur le forum.
-if ($config->is_connexion_form_displayed()) {
+// Forum login form.
+if ($config->is_connexion_form_displayed())
+{
 	$display_connexion = [
 		'C_USER_NOTCONNECTED' => !$is_connected,
 		'C_FORUM_CONNEXION'   => true,

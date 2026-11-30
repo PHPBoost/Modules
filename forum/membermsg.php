@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.6 - 2007 04 19
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -19,7 +19,9 @@ require_once(ModulesManager::get_module_path('forum') . '/forum_tools.php');
 
 $member = UserService::get_user(AppContext::get_request()->get_getint('id', AppContext::get_current_user()->get_id()));
 if (!$member)
+{
     DispatchManager::redirect(PHPBoostErrors::unexisting_element());
+}
 
 /** @var array $lang */
 $page_title = $member->get_id() == AppContext::get_current_user()->get_id() ? $lang['forum.my.items'] : $lang['forum.member.items'] . ' ' . $member->get_display_name();
@@ -58,16 +60,21 @@ $nbr_msg = 0;
 
 if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
 {
-    try {
-        $row = PersistenceContext::get_querier()->select_single_row_query("SELECT COUNT(*) as nbr_msg
-        FROM " . PREFIX . "forum_msg msg
-        LEFT JOIN " . PREFIX . "forum_topics t ON msg.idtopic = t.id
-        WHERE msg.user_id = :user_id AND t.id_category IN :authorized_categories", [
-            'authorized_categories' => $authorized_categories,
-            'user_id' => $member->get_id()
-        ]);
+    try
+    {
+        $row = PersistenceContext::get_querier()->select_single_row_query("
+            SELECT COUNT(*) as nbr_msg
+            FROM " . PREFIX . "forum_msg msg
+            LEFT JOIN " . PREFIX . "forum_topics t ON msg.idtopic = t.id
+            WHERE msg.user_id = :user_id AND t.id_category IN :authorized_categories
+            ", [
+                'authorized_categories' => $authorized_categories,
+                'user_id' => $member->get_id()
+            ]
+        );
         $nbr_msg = $row['nbr_msg'];
-    } catch (RowNotFoundException $e) {}
+    }
+    catch (RowNotFoundException $e) {}
 
     $page = AppContext::get_request()->get_getint('p', 1);
     $pagination = new ModulePagination($page, $nbr_msg, $config->get_number_messages_per_page(), Pagination::LIGHT_PAGINATION);
@@ -88,54 +95,57 @@ if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
         'L_VIEW_MSG_USER' => $page_title,
     ]);
 
-    $result = PersistenceContext::get_querier()->select("SELECT
-        msg.id, msg.user_id, msg.idtopic, msg.timestamp, msg.timestamp_edit, msg.user_id_edit, msg.content,
-        m2.display_name AS login_edit,
-        m.user_groups, m.display_name, m.level, m.email, m.show_email, m.registration_date AS registered, m.posted_msg, m.warning_percentage, m.delay_banned, m.posted_msg,
-        t.title, t.status, t.id_category, t.nbr_msg,
-        c.name,
-        s.user_id AS connect,
-        ext_field.user_avatar, ext_field.user_sign,
-        " . $extended_fields_to_recover_list . "m.warning_percentage, m.delay_readonly, m.delay_banned
-    FROM " . PREFIX . "forum_msg msg
-    LEFT JOIN " . PREFIX . "forum_topics t ON msg.idtopic = t.id
-    LEFT JOIN " . ForumSetup::$forum_cats_table . " c ON c.id = t.id_category
-    LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = :user_id
-    LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = msg.user_id_edit
-    LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
-    LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > :timestamp
-    WHERE msg.user_id = :user_id AND t.id_category IN :authorized_categories
-    ORDER BY msg.id DESC
-    LIMIT :number_items_per_page OFFSET :display_from", [
-        'user_id' => $member->get_id(),
-        'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration()),
-        'authorized_categories' => $authorized_categories,
-        'number_items_per_page' => $pagination->get_number_items_per_page(),
-        'display_from' => $pagination->get_display_from()
-    ]);
+    $result = PersistenceContext::get_querier()->select("
+        SELECT
+            msg.id, msg.user_id, msg.idtopic, msg.timestamp, msg.timestamp_edit, msg.user_id_edit, msg.content,
+            m2.display_name AS login_edit,
+            m.user_groups, m.display_name, m.level, m.email, m.show_email, m.registration_date AS registered, m.posted_msg, m.warning_percentage, m.delay_banned, m.posted_msg,
+            t.title, t.status, t.id_category, t.nbr_msg,
+            c.name,
+            s.user_id AS connect,
+            ext_field.user_avatar, ext_field.user_sign,
+            " . $extended_fields_to_recover_list . "m.warning_percentage, m.delay_readonly, m.delay_banned
+        FROM " . PREFIX . "forum_msg msg
+        LEFT JOIN " . PREFIX . "forum_topics t ON msg.idtopic = t.id
+        LEFT JOIN " . ForumSetup::$forum_cats_table . " c ON c.id = t.id_category
+        LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = :user_id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = msg.user_id_edit
+        LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
+        LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > :timestamp
+        WHERE msg.user_id = :user_id AND t.id_category IN :authorized_categories
+        ORDER BY msg.id DESC
+        LIMIT :number_items_per_page OFFSET :display_from
+        ", [
+            'user_id' => $member->get_id(),
+            'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration()),
+            'authorized_categories' => $authorized_categories,
+            'number_items_per_page' => $pagination->get_number_items_per_page(),
+            'display_from' => $pagination->get_display_from()
+        ]
+    );
     while ($row = $result->fetch())
     {
-        //On encode l'url pour un éventuel rewriting, c'est une opération assez gourmande
+        // Encode the URL for potential rewriting; this operation can be resource-intensive.
         $rewrited_cat_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($row['name']) : '';
-        //On encode l'url pour un éventuel rewriting, c'est une opération assez gourmande
+        // Encode the URL for potential rewriting; this operation can be resource-intensive.
         $rewrited_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($row['title']) : '';
 
-        //Ajout du marqueur d'édition si activé.
+        // Add the edit marker if enabled.
         $edit_mark = ($row['timestamp_edit'] > 0 && $config->is_edit_mark_enabled()) ? '<span class="edit-pseudo">' . $lang['forum.edited.by'] . ' <a href="'. UserUrlBuilder::profile($row['user_id_edit'])->rel() .'" class="offload">' . $row['login_edit'] . '</a> ' . $lang['common.on.date'] . ' ' . Date::to_format($row['timestamp_edit'], Date::FORMAT_DAY_MONTH_YEAR_HOUR_MINUTE) . '</span><br />' : '';
 
         $group_color = User::get_group_color($row['user_groups'], $row['level']);
 
-        //Rang de l'utilisateur.
+        // User rank.
         $user_rank = ($row['level'] === '0') ? $lang['user.member'] : $lang['user.guest'];
         $user_group = $user_rank;
         $user_rank_icon = '';
-        if ($row['level'] === '2') //Rang spécial (admins).
+        if ($row['level'] === '2') // Special rank (admins).
         {
             $user_rank = $ranks_cache[-2]['name'];
             $user_group = $user_rank;
             $user_rank_icon = $ranks_cache[-2]['icon'];
         }
-        elseif ($row['level'] === '1') //Rang spécial (modos).
+        elseif ($row['level'] === '1') // Special rank (moderators).
         {
             $user_rank = $ranks_cache[-1]['name'];
             $user_group = $user_rank;
@@ -154,11 +164,15 @@ if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
         }
 
         $theme = AppContext::get_current_user()->get_theme();
-        //Image associée au rang.
+        // Image associated with the rank.
         if (file_exists(TPL_PATH_TO_ROOT . '/templates/' . $theme . '/modules/forum/images/ranks/' . $user_rank_icon))
+        {
             $rank_img = TPL_PATH_TO_ROOT . '/templates/' . $theme . '/modules/forum/images/ranks/' . $user_rank_icon;
+        }
         else
+        {
             $rank_img = TPL_PATH_TO_ROOT . '/modules/forum/templates/images/ranks/' . $user_rank_icon;
+        }
 
         $user_accounts_config = UserAccountsConfig::load();
 
@@ -170,12 +184,15 @@ if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
         $topic_page = 1;
         if ($row['nbr_msg'] > $config->get_number_messages_per_page())
         {
-            $msg_id_result = PersistenceContext::get_querier()->select("SELECT id
-            FROM " . PREFIX . "forum_msg
-            WHERE idtopic = :idtopic
-            ORDER BY id ASC", [
-                'idtopic' => $row['idtopic']
-            ]);
+            $msg_id_result = PersistenceContext::get_querier()->select("
+                SELECT id
+                FROM " . PREFIX . "forum_msg
+                WHERE idtopic = :idtopic
+                ORDER BY id ASC
+                ", [
+                    'idtopic' => $row['idtopic']
+                ]
+            );
 
             $current_message = 0;
             while ($msg_id_row = $msg_id_result->fetch())
@@ -195,47 +212,49 @@ if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
 
         $view->assign_block_vars('list', array_merge(
             Date::get_array_tpl_vars($topic_date,'TOPIC_DATE'),
-            Date::get_array_tpl_vars($user_registered_date,'USER_REGISTERED_DATE'), [
-            'C_USER_RANK'      => ($row['warning_percentage'] < '100' || (time() - $row['delay_banned']) < 0),
-            'C_USER_RANK_ICON' => !empty($user_rank_icon),
-            'C_USER_AVATAR'    => $row['user_avatar'] || $user_accounts_config->is_default_avatar_enabled(),
-            'C_USER_GROUPS'    => !empty($row['user_groups']),
-            'C_USER_MSG'       => $row['posted_msg'] >= 1,
-            'C_USER_EMAIL'     => (!empty($row['email']) && ($row['show_email'] == '1')),
-            'C_USER_SIGN'      => (!empty($row['user_sign']) && !empty($user_sign_field) && $user_sign_field['display']),
-            'C_USER_PM'        => !empty($row['user_id']) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
-            'C_USER_ONLINE'    => !empty($row['connect']),
-            'C_GUEST'          => empty($row['display_name']),
-            'C_GROUP_COLOR'    => !empty($group_color),
+            Date::get_array_tpl_vars($user_registered_date,'USER_REGISTERED_DATE'),
+            [
+                'C_USER_RANK'      => ($row['warning_percentage'] < '100' || (time() - $row['delay_banned']) < 0),
+                'C_USER_RANK_ICON' => !empty($user_rank_icon),
+                'C_USER_AVATAR'    => $row['user_avatar'] || $user_accounts_config->is_default_avatar_enabled(),
+                'C_USER_GROUPS'    => !empty($row['user_groups']),
+                'C_USER_MSG'       => $row['posted_msg'] >= 1,
+                'C_USER_EMAIL'     => (!empty($row['email']) && ($row['show_email'] == '1')),
+                'C_USER_SIGN'      => (!empty($row['user_sign']) && !empty($user_sign_field) && $user_sign_field['display']),
+                'C_USER_PM'        => !empty($row['user_id']) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
+                'C_USER_ONLINE'    => !empty($row['connect']),
+                'C_GUEST'          => empty($row['display_name']),
+                'C_GROUP_COLOR'    => !empty($group_color),
 
-            'CATEGORY_NAME'    => $row['name'],
-            'CATEGORY_ID'      => $row['id_category'],
-            'CONTENT'          => FormatingHelper::second_parse(stripslashes($row['content'])),
-            'ID'               => $row['id'],
-            'TITLE_T'          => stripslashes($row['title']),
-            'USER_RANK'        => $user_rank,
-            'USER_RANK_ICON'   => $rank_img,
-            'USER_MSG'         => $row['posted_msg'],
-            'USER_SIGN'        => FormatingHelper::second_parse(MemberExtendedFieldsService::unset_protection_for_serialized_string($row['user_sign'])),
-            'USER_WARNING'     => $row['warning_percentage'],
-            'USER_PSEUDO'      => TextHelper::utf8_wordwrap(TextHelper::html_entity_decode($row['display_name']), 13, '<br />'),
-            'LEVEL_CLASS'      => UserService::get_level_class($row['level']),
-            'GROUP_COLOR'      => $group_color,
+                'CATEGORY_NAME'    => $row['name'],
+                'CATEGORY_ID'      => $row['id_category'],
+                'CONTENT'          => FormatingHelper::second_parse(stripslashes($row['content'])),
+                'ID'               => $row['id'],
+                'TITLE_T'          => stripslashes($row['title']),
+                'USER_RANK'        => $user_rank,
+                'USER_RANK_ICON'   => $rank_img,
+                'USER_MSG'         => $row['posted_msg'],
+                'USER_SIGN'        => FormatingHelper::second_parse(MemberExtendedFieldsService::unset_protection_for_serialized_string($row['user_sign'])),
+                'USER_WARNING'     => $row['warning_percentage'],
+                'USER_PSEUDO'      => TextHelper::utf8_wordwrap(TextHelper::html_entity_decode($row['display_name']), 13, '<br />'),
+                'LEVEL_CLASS'      => UserService::get_level_class($row['level']),
+                'GROUP_COLOR'      => $group_color,
 
-            'U_USER_AVATAR'    	  => $row['user_avatar'] ? Url::to_rel($row['user_avatar']) : $user_accounts_config->get_default_avatar(),
-            'U_USER_MSG'       	  => UserUrlBuilder::publications($row['user_id'])->rel(),
-            'U_USER_MEMBERMSG' 	  => PATH_TO_ROOT . '/modules/forum/membermsg' . url('.php?id=' . $row['user_id'], ''),
-            'U_USER_EMAIL'     	  => 'mailto:' . $row['email'],
-            'U_USER_PM'        	  => UserUrlBuilder::personnal_message($row['user_id'])->rel(),
-            'U_USER_PROFILE'   	  => UserUrlBuilder::profile($row['user_id'])->rel(),
-            'U_FORUM_WARNING'     => url('.php?action=warning&amp;id=' . $row['user_id']),
-            'U_FORUM_PUNISHEMENT' => url('.php?action=punish&amp;id=' . $row['user_id']),
-            'U_VARS_ANCHOR'    	  => url('.php?' . ($topic_page > 1 ? 'pt=' . $topic_page . '&amp;' : '') . 'id=' . $row['idtopic'], '-' . $row['idtopic'] . ($topic_page > 1 ? '-' . $topic_page : '') . $rewrited_title . '.php'),
-            'U_CATEGORY'       	  => PATH_TO_ROOT . '/modules/forum/forum' . url('.php?id=' . $row['id_category'], '-' . $row['id_category'] . $rewrited_cat_title . '.php'),
-            'U_TITLE_T'        	  => PATH_TO_ROOT . '/modules/forum/topic' . url('.php?' . ($topic_page > 1 ? 'pt=' . $topic_page . '&amp;' : '') . 'id=' . $row['idtopic'], '-' . $row['idtopic'] . ($topic_page > 1 ? '-' . $topic_page : '') . $rewrited_title . '.php')
-        ]));
+                'U_USER_AVATAR'    	  => $row['user_avatar'] ? Url::to_rel($row['user_avatar']) : $user_accounts_config->get_default_avatar(),
+                'U_USER_MSG'       	  => UserUrlBuilder::publications($row['user_id'])->rel(),
+                'U_USER_MEMBERMSG' 	  => PATH_TO_ROOT . '/modules/forum/membermsg' . url('.php?id=' . $row['user_id'], ''),
+                'U_USER_EMAIL'     	  => 'mailto:' . $row['email'],
+                'U_USER_PM'        	  => UserUrlBuilder::personnal_message($row['user_id'])->rel(),
+                'U_USER_PROFILE'   	  => UserUrlBuilder::profile($row['user_id'])->rel(),
+                'U_FORUM_WARNING'     => url('.php?action=warning&amp;id=' . $row['user_id']),
+                'U_FORUM_PUNISHEMENT' => url('.php?action=punish&amp;id=' . $row['user_id']),
+                'U_VARS_ANCHOR'    	  => url('.php?' . ($topic_page > 1 ? 'pt=' . $topic_page . '&amp;' : '') . 'id=' . $row['idtopic'], '-' . $row['idtopic'] . ($topic_page > 1 ? '-' . $topic_page : '') . $rewrited_title . '.php'),
+                'U_CATEGORY'       	  => PATH_TO_ROOT . '/modules/forum/forum' . url('.php?id=' . $row['id_category'], '-' . $row['id_category'] . $rewrited_cat_title . '.php'),
+                'U_TITLE_T'        	  => PATH_TO_ROOT . '/modules/forum/topic' . url('.php?' . ($topic_page > 1 ? 'pt=' . $topic_page . '&amp;' : '') . 'id=' . $row['idtopic'], '-' . $row['idtopic'] . ($topic_page > 1 ? '-' . $topic_page : '') . $rewrited_title . '.php')
+            ]
+        ));
 
-        //Affichage des groupes du membre.
+        // Display the member's groups.
         if (!empty($row['user_groups']))
         {
             $user_groups = '';
@@ -290,7 +309,7 @@ if (ForumAuthorizationsService::check_authorizations()->read_topics_content())
                         $icon_fa = 'iboot fa-iboost-email';
                     }
                 }
-                else if ($field['regex'] == 5)
+                elseif ($field['regex'] == 5)
                 {
                     $button = '<a href="' . $row[$field_type] . '" class="button alt-button smaller offload">' . $lang['form.website'] . '</a>';
 
@@ -342,7 +361,7 @@ else
     DispatchManager::redirect($error_controller);
 }
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" ."/forum/membermsg.php%'");
 
 $vars_tpl = [

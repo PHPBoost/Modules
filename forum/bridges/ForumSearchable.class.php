@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 3.0 - 2012 02 21
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,7 +12,7 @@
 
 class ForumSearchable extends AbstractSearchableExtensionPoint
 {
-	private $db_querier;
+	private DBQuerier $db_querier;
 
 	public function __construct()
 	{
@@ -20,10 +20,10 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 		parent::__construct(true, true);
 	}
 
-	public function get_search_form($args)
 	/**
-	 *  Renvoie le formulaire de recherche du forum
+	 *  Returns the forum search form
 	 */
+	public function get_search_form(array $args): string
 	{
 		$view = new FileTemplate('forum/forum_search_form.tpl');
 		$view->add_lang(LangLoader::get_all_langs('forum'));
@@ -31,18 +31,19 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 		require_once(ModulesManager::get_module_path('forum') . '/forum_functions.php');
 		require_once(ModulesManager::get_module_path('forum') . '/forum_defines.php');
 
-		$search      = $args['search'];
 		$id_category = !empty($args['ForumIdcat']) ? NumberHelper::numeric($args['ForumIdcat']) : -1;
 		$time        = !empty($args['ForumTime']) ? NumberHelper::numeric($args['ForumTime']) : 0;
 		$where       = !empty($args['ForumWhere']) ? TextHelper::strprotect($args['ForumWhere']) : 'all';
 
-		//Liste des catégories.
+		// Categories list.
 		$search_category_children_options = new SearchCategoryChildrensOptions();
 		$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 		$categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', $id_category, $search_category_children_options);
 		$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 		if (\PHP_VERSION_ID < 80100)
+        {
             $method->setAccessible(true);
+        }
 		$categories_tree_options = $method->invoke($categories_tree);
 		$cat_list = '';
 		foreach ($categories_tree_options as $option)
@@ -73,18 +74,18 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 		return $view->render();
 	}
 
-	public function get_search_args()
 	/**
-	 *  Renvoie la liste des arguments de la méthode <get_search_args>
+	 *  Returns the list of arguments for the <get_search_args> method.
 	 */
+	public function get_search_args(): array
 	{
-		return Array('ForumTime', 'ForumIdcat', 'ForumWhere');
+		return ['ForumTime', 'ForumIdcat', 'ForumWhere'];
 	}
 
-	public function get_search_request($args)
 	/**
-	 *  Renvoie la requête de recherche dans le forum
+	 *  Returns the forum search query.
 	 */
+	public function get_search_request(array $args): string
 	{
 		$weight = isset($args['weight']) && is_numeric($args['weight']) ? $args['weight'] : 1;
 
@@ -96,52 +97,61 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 		require_once(ModulesManager::get_module_path('forum') . '/forum_defines.php');
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, true, 'forum');
 
-		if ($where == 'all')         // All
-			return "SELECT ".
-			$args['id_search']." AS id_search,
-				MIN(msg.id) AS id_content,
-				t.title AS title,
-				MAX(( 2 * FT_SEARCH_RELEVANCE(t.title, '" . $search."' IN BOOLEAN MODE) + FT_SEARCH_RELEVANCE(msg.content, '" . $search."' IN BOOLEAN MODE) ) / 3) * " . $weight . " AS relevance,
-				CONCAT('" . ModulesManager::get_module_path('forum') . "/topic.php?id=', t.id, '#m', msg.id) AS link
-			FROM " . PREFIX . "forum_msg msg
-			JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
-			JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
-			WHERE ( FT_SEARCH(t.title, '" . $search."*' IN BOOLEAN MODE) OR FT_SEARCH(msg.content, '" . $search."*' IN BOOLEAN MODE) ) AND msg.timestamp > '" . (time() - $time) . "'
-			" . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
-			GROUP BY t.id, id_search, title, link, msg.timestamp
-			ORDER BY msg.timestamp DESC, relevance DESC
-			LIMIT " . FORUM_MAX_SEARCH_RESULTS;
+		if ($where == 'all')
+        {
+			return "
+                SELECT " . $args['id_search'] . " AS id_search,
+                    MIN(msg.id) AS id_content,
+                    t.title AS title,
+                    MAX(( 2 * FT_SEARCH_RELEVANCE(t.title, '" . $search."' IN BOOLEAN MODE) + FT_SEARCH_RELEVANCE(msg.content, '" . $search."' IN BOOLEAN MODE) ) / 3) * " . $weight . " AS relevance,
+                    CONCAT('" . ModulesManager::get_module_path('forum') . "/topic.php?id=', t.id, '#m', msg.id) AS link
+                FROM " . PREFIX . "forum_msg msg
+                JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
+                JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
+                WHERE ( FT_SEARCH(t.title, '" . $search."*' IN BOOLEAN MODE) OR FT_SEARCH(msg.content, '" . $search."*' IN BOOLEAN MODE) ) AND msg.timestamp > '" . (time() - $time) . "'
+                " . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
+                GROUP BY t.id, id_search, title, link, msg.timestamp
+                ORDER BY msg.timestamp DESC, relevance DESC
+                LIMIT " . FORUM_MAX_SEARCH_RESULTS
+            ;
+        }
 
-		if ($where == 'content')    // Contents
-			return "SELECT ".
-			$args['id_search']." AS id_search,
-				MIN(msg.id) AS id_content,
-				t.title AS title,
-				MAX(FT_SEARCH_RELEVANCE(msg.content, '" . $search."' IN BOOLEAN MODE)) * " . $weight . " AS relevance,
-				CONCAT('" . PATH_TO_ROOT . "/forum/topic.php?id=', t.id, '#m', msg.id) AS link
-			FROM " . PREFIX . "forum_msg msg
-			JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
-			JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
-			WHERE FT_SEARCH(msg.content, '" . $search."*' IN BOOLEAN MODE) AND msg.timestamp > '" . (time() - $time) . "'
-			" . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
-			GROUP BY t.id, id_search, title, link, msg.timestamp
-			ORDER BY msg.timestamp DESC, relevance DESC
-			LIMIT " . FORUM_MAX_SEARCH_RESULTS;
-		else                                         // Title only
-		return "SELECT ".
-		$args['id_search']." AS id_search,
-				msg.id AS id_content,
-				t.title AS title,
-				FT_SEARCH_RELEVANCE(t.title, '" . $search."' IN BOOLEAN MODE) * " . $weight . " AS relevance,
-				CONCAT('" . PATH_TO_ROOT . "/forum/topic.php?id=', t.id, '#m', msg.id) AS link
-			FROM " . PREFIX . "forum_msg msg
-			JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
-			JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
-			WHERE FT_SEARCH(t.title, '" . $search."*' IN BOOLEAN MODE) AND msg.timestamp > '" . (time() - $time) . "'
-			" . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
-			GROUP BY t.id, id_search, id_content, title, link, msg.timestamp
-			ORDER BY msg.timestamp DESC, relevance DESC
-			LIMIT " . FORUM_MAX_SEARCH_RESULTS;
+		if ($where == 'content')
+        {
+			return "
+                SELECT " . $args['id_search'] . " AS id_search,
+                    MIN(msg.id) AS id_content,
+                    t.title AS title,
+                    MAX(FT_SEARCH_RELEVANCE(msg.content, '" . $search."' IN BOOLEAN MODE)) * " . $weight . " AS relevance,
+                    CONCAT('" . PATH_TO_ROOT . "/forum/topic.php?id=', t.id, '#m', msg.id) AS link
+                FROM " . PREFIX . "forum_msg msg
+                JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
+                JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
+                WHERE FT_SEARCH(msg.content, '" . $search."*' IN BOOLEAN MODE) AND msg.timestamp > '" . (time() - $time) . "'
+                " . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
+                GROUP BY t.id, id_search, title, link, msg.timestamp
+                ORDER BY msg.timestamp DESC, relevance DESC
+                LIMIT " . FORUM_MAX_SEARCH_RESULTS
+            ;
+        }
+		else
+        {
+            return "
+                SELECT " . $args['id_search'] . " AS id_search,
+                    msg.id AS id_content,
+                    t.title AS title,
+                    FT_SEARCH_RELEVANCE(t.title, '" . $search."' IN BOOLEAN MODE) * " . $weight . " AS relevance,
+                    CONCAT('" . PATH_TO_ROOT . "/forum/topic.php?id=', t.id, '#m', msg.id) AS link
+                FROM " . PREFIX . "forum_msg msg
+                JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
+                JOIN " . PREFIX . "forum_cats c ON c.id_parent != 0 AND c.id = t.id_category
+                WHERE FT_SEARCH(t.title, '" . $search."*' IN BOOLEAN MODE) AND msg.timestamp > '" . (time() - $time) . "'
+                " . ($id_category > 0 ? " AND c.id = " . $id_category : '') . " AND c.id IN (" . implode(',', $authorized_categories) . ")
+                GROUP BY t.id, id_search, id_content, title, link, msg.timestamp
+                ORDER BY msg.timestamp DESC, relevance DESC
+                LIMIT " . FORUM_MAX_SEARCH_RESULTS
+            ;
+        }
 	}
 
 	/**
@@ -149,30 +159,35 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 	 * @param &array[] $args The array containing the result's id list
 	 * @return array The array containing the result's data list
 	 */
-	public function compute_search_results($args)
+	public function compute_search_results(array $args): array
 	{
 		$results_data = [];
 
-		$results =& $args['results'];
+		$results = &$args['results'];
 		$nb_results = count($results);
 
 		$ids = [];
 		for ($i = 0; $i < $nb_results; $i++)
-		$ids[] = $results[$i]['id_content'];
+        {
+            $ids[] = $results[$i]['id_content'];
+        }
 
-		$request = "SELECT
-			t.id AS t_id, t.title AS title,
-			msg.id AS msg_id, msg.user_id AS user_id, msg.idtopic AS topic_id, msg.timestamp AS date, msg.content AS content,
-			m.display_name,
-			ext_field.user_avatar AS avatar,
-			s.user_id AS connect
-		FROM " . PREFIX . "forum_msg msg
-		LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > '" . (time() - SessionsConfig::load()->get_active_session_duration()) . "' AND s.user_id != -1
-		LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = msg.user_id
-		LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
-		JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
-		WHERE msg.id IN (".implode(',', $ids).")
-		GROUP BY t_id, msg_id, user_id, topic_id, date, title, display_name, avatar, connect, content";
+		$request = "
+            SELECT
+                t.id AS t_id, t.title AS title,
+                msg.id AS msg_id, msg.user_id AS user_id, msg.idtopic AS topic_id, msg.timestamp AS date, msg.content AS content,
+                m.display_name,
+                ext_field.user_avatar AS avatar,
+                s.user_id AS connect
+            FROM " . PREFIX . "forum_msg msg
+            LEFT JOIN " . DB_TABLE_SESSIONS . " s ON s.user_id = msg.user_id AND s.timestamp > '" . (time() - SessionsConfig::load()->get_active_session_duration()) . "' AND s.user_id != -1
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = msg.user_id
+            LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = msg.user_id
+            JOIN " . PREFIX . "forum_topics t ON t.id = msg.idtopic
+            WHERE msg.id IN (".implode(',', $ids).")
+            GROUP BY t_id, msg_id, user_id, topic_id, date, title, display_name, avatar, connect, content
+            "
+        ;
 
 		$result = $this->db_querier->select($request);
 		while ($row = $result->fetch())
@@ -187,9 +202,9 @@ class ForumSearchable extends AbstractSearchableExtensionPoint
 	/**
 	 *  Return the string to print the result
 	 *  @param &array $result_data the result's data
-	 *  @return array The string to print the result of a search element
+	 *  @return string The string to print the result of a search element
 	 */
-	public function parse_search_result($result_data)
+	public function parse_search_result(array $result_data): string
 	{
 		$view = new FileTemplate('forum/forum_generic_results.tpl');
 		$view->add_lang(LangLoader::get_all_langs('forum'));

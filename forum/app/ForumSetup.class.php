@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 16
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 3.0 - 2010 05 27
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -362,7 +362,7 @@ class ForumSetup extends DefaultModuleSetup
 			'selected'       => 0,
 		]);
 
-		//Mise à jour du nombre de messages du membre.
+		// Update the member's message count.
 		$this->querier->inject("UPDATE " . DB_TABLE_MEMBER . " SET posted_msg = posted_msg + 1 WHERE user_id = '1'");
 	}
 

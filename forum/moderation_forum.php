@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.5 - 2006 08 08
  * @author      Regis VIARRE <crowkait@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -32,7 +32,9 @@ $Bread_crumb->add($lang['user.moderation.panel'], ModulesManager::get_module_pat
 define('TITLE', $lang['user.moderation.panel']);
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 
-//Au moins modérateur sur une catégorie du forum, ou modérateur global.
+$member = [];
+
+// At least a category moderator or a global moderator.
 $check_auth_by_group = false;
 
 foreach (CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category(Category::ROOT_CATEGORY) as $id_category => $cat)
@@ -44,7 +46,7 @@ foreach (CategoriesService::get_categories_manager('forum')->get_categories_cach
 	}
 }
 
-if (!AppContext::get_current_user()->check_level(User::MODERATOR_LEVEL) && $check_auth_by_group !== true) //Si il n'est pas modérateur (total ou partiel)
+if (!AppContext::get_current_user()->check_level(User::MODERATOR_LEVEL) && $check_auth_by_group !== true) // If the user is not a full or partial moderator.
 {
 	$error_controller = PHPBoostErrors::user_not_authorized();
 	DispatchManager::redirect($error_controller);
@@ -58,24 +60,26 @@ $vars_tpl = [
 	'FORUM_NAME'         => $config->get_forum_name(),
 ];
 
-//Redirection changement de catégorie.
+// Redirect after changing category.
 $change_cat = $request->get_postvalue('change_cat', '');
 if (!empty($change_cat))
 {
 	$new_cat = '';
-	try {
+	try
+    {
 		$new_cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($change_cat);
-	} catch (CategoryNotFoundException $e) { }
+	}
+    catch (CategoryNotFoundException $e) {}
 	AppContext::get_response()->redirect('/forum/forum' . url('.php?id=' . $change_cat, '-' . $change_cat . ($new_cat && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . $new_cat->get_rewrited_name() : '') . '.php', '&'));
 }
 
-if ($action == 'alert') //Gestion des alertes
+if ($action == 'alert') // Manage alerts.
 {
 	$Bread_crumb->add($lang['forum.reports.management'], url('moderation_forum.php?action=alert'));
-	//Changement de statut ou suppression
+	// Change the status or delete the alert.
 	if ((!empty($id_get) && ($new_status == '0' || $new_status == '1')) || !empty($get_del))
 	{
-		//Instanciation de la class du forum.
+		// Instantiate the forum class.
 		$Forumfct = new Forum();
 
 		if (!empty($get_del))
@@ -87,22 +91,32 @@ if ($action == 'alert') //Gestion des alertes
 			while ($row = $result->fetch())
 			{
 				if ($request->has_postparameter('a' . $row['id']) && $request->get_postvalue('a' . $row['id']) == 'on' && is_numeric($row['id']))
+                {
 					$Forumfct->Del_alert_topic($row['id']);
+                }
 			}
 			$result->dispose();
 		}
 		else
 		{
-			if ($new_status == '0') //On le passe en non lu
+			if ($new_status == '0') // Mark it as unread.
+            {
 				$Forumfct->Wait_alert_topic($id_get);
-			elseif ($new_status == '1') //On le passe en résolu
+            }
+			elseif ($new_status == '1') // Mark it as resolved.
+            {
 				$Forumfct->Solve_alert_topic($id_get);
+            }
 		}
 
 		if (!empty($get_del))
+        {
 			$get_id = '';
+        }
 		else
+        {
 			$get_id = '&id=' . $id_get;
+        }
 
 		AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php?action=alert' . $get_id, '', '&'));
 	}
@@ -116,31 +130,34 @@ if ($action == 'alert') //Gestion des alertes
 		'L_ALERT' => $lang['forum.reports.management'],
 	]);
 
-	if (empty($id_get)) //On liste les alertes
+	if (empty($id_get)) // List alerts.
 	{
 		$view->put_all([
-			'C_FORUM_ALERTS'    => true,
+			'C_FORUM_ALERTS' => true,
 		]);
 
-		//Vérification des autorisations.
+		// Check permissions.
 		$authorized_categories = CategoriesService::get_authorized_categories();
 
 		$i = 0;
-		$result = PersistenceContext::get_querier()->select("SELECT
-			ta.id, ta.title, ta.timestamp, ta.status, ta.user_id, ta.idtopic, ta.idmodo,
-			m2.display_name AS login_modo, m2.level AS modo_level, m2.user_groups AS modo_groups,
-			m.display_name, m.level AS user_level, m.user_groups,
-			t.title AS topic_title,
-			c.id AS cid
-		FROM " . PREFIX . "forum_alerts ta
-		LEFT JOIN " . PREFIX . "forum_topics t ON t.id = ta.idtopic
-		LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = ta.user_id
-		LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = ta.idmodo
-		LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-		WHERE c.id IN :authorized_categories
-		ORDER BY ta.status ASC, ta.timestamp DESC", [
-			'authorized_categories' => $authorized_categories
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT
+                ta.id, ta.title, ta.timestamp, ta.status, ta.user_id, ta.idtopic, ta.idmodo,
+                m2.display_name AS login_modo, m2.level AS modo_level, m2.user_groups AS modo_groups,
+                m.display_name, m.level AS user_level, m.user_groups,
+                t.title AS topic_title,
+                c.id AS cid
+            FROM " . PREFIX . "forum_alerts ta
+            LEFT JOIN " . PREFIX . "forum_topics t ON t.id = ta.idtopic
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = ta.user_id
+            LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = ta.idmodo
+            LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+            WHERE c.id IN :authorized_categories
+            ORDER BY ta.status ASC, ta.timestamp DESC
+            ", [
+                'authorized_categories' => $authorized_categories
+            ]
+        );
 		while ($row = $result->fetch())
 		{
 			$modo_group_color = ($row['status'] != 0) ? User::get_group_color($row['modo_groups'], $row['modo_level']) : '';
@@ -148,27 +165,29 @@ if ($action == 'alert') //Gestion des alertes
 			$time = new Date($row['timestamp'], Timezone::SERVER_TIMEZONE);
 
 			$view->assign_block_vars('alert_list', array_merge(
-				Date::get_array_tpl_vars($time, 'DATE'), [
-				'C_USER_GROUP_COLOR' => !empty($group_color),
-				'C_STATUS'           => $row['status'] != 0,
-				'C_MODO_GROUP_COLOR' => !empty($modo_group_color),
+				Date::get_array_tpl_vars($time, 'DATE'),
+                [
+                    'C_USER_GROUP_COLOR' => !empty($group_color),
+                    'C_STATUS'           => $row['status'] != 0,
+                    'C_MODO_GROUP_COLOR' => !empty($modo_group_color),
 
-				'TITLE'            => stripslashes($row['title']),
-				'TOPIC'            => $row['topic_title'],
-				'USER_ID'          => UserUrlBuilder::profile($row['user_id'])->rel(),
-				'USER_CSSCLASS'    => UserService::get_level_class($row['user_level']),
-				'USER_GROUP_COLOR' => $group_color,
-				'LOGIN_USER'       => $row['display_name'],
-				'BACKGROUND_COLOR' => $row['status'] == 1 ? 'bgc success' : 'bgc warning',
-				'ID'               => $row['id'],
-				'MODO_CSSCLASS'    => UserService::get_level_class($row['modo_level']),
-				'MODO_GROUP_COLOR' => $modo_group_color,
-				'LOGIN_MODO'       => $row['login_modo'],
+                    'TITLE'            => stripslashes($row['title']),
+                    'TOPIC'            => $row['topic_title'],
+                    'USER_ID'          => UserUrlBuilder::profile($row['user_id'])->rel(),
+                    'USER_CSSCLASS'    => UserService::get_level_class($row['user_level']),
+                    'USER_GROUP_COLOR' => $group_color,
+                    'LOGIN_USER'       => $row['display_name'],
+                    'BACKGROUND_COLOR' => $row['status'] == 1 ? 'bgc success' : 'bgc warning',
+                    'ID'               => $row['id'],
+                    'MODO_CSSCLASS'    => UserService::get_level_class($row['modo_level']),
+                    'MODO_GROUP_COLOR' => $modo_group_color,
+                    'LOGIN_MODO'       => $row['login_modo'],
 
-				'U_TITLE'      => 'moderation_forum' . url('.php?action=alert&amp;id=' . $row['id']),
-				'U_TOPIC'      => 'topic' . url('.php?id=' . $row['idtopic'], '-' . $row['idtopic'] . '-' . Url::encode_rewrite($row['topic_title']) . '.php'),
-				'U_IDMODO_REL' => UserUrlBuilder::profile($row['idmodo'])->rel()
-			]));
+                    'U_TITLE'      => 'moderation_forum' . url('.php?action=alert&amp;id=' . $row['id']),
+                    'U_TOPIC'      => 'topic' . url('.php?id=' . $row['idtopic'], '-' . $row['idtopic'] . '-' . Url::encode_rewrite($row['topic_title']) . '.php'),
+                    'U_IDMODO_REL' => UserUrlBuilder::profile($row['idmodo'])->rel()
+                ]
+            ));
 
 			$i++;
 		}
@@ -181,35 +200,38 @@ if ($action == 'alert') //Gestion des alertes
 			]);
 		}
 	}
-	else //On affiche les informations sur une alerte
+	else // Display alert information.
 	{
-		//Vérification des autorisations.
+		// Check permissions.
 		$authorized_categories = CategoriesService::get_authorized_categories();
 
-		$result = PersistenceContext::get_querier()->select("SELECT
-			ta.id, ta.title, ta.timestamp, ta.status, ta.user_id, ta.idtopic, ta.idmodo, ta.content,
-			m2.display_name AS login_modo, m2.level AS modo_level, m2.user_groups AS modo_groups,
-			m.display_name, m.level AS user_level, m.user_groups,
-			t.title AS topic_title, t.id_category,
-			c.id AS cid
-		FROM " . PREFIX . "forum_alerts ta
-		LEFT JOIN " . PREFIX . "forum_topics t ON t.id = ta.idtopic
-		LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = ta.user_id
-		LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = ta.idmodo
-		LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-		WHERE ta.id = :id AND c.id IN :authorized_categories", [
-			'id' => $id_get,
-			'authorized_categories' => $authorized_categories
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT
+                ta.id, ta.title, ta.timestamp, ta.status, ta.user_id, ta.idtopic, ta.idmodo, ta.content,
+                m2.display_name AS login_modo, m2.level AS modo_level, m2.user_groups AS modo_groups,
+                m.display_name, m.level AS user_level, m.user_groups,
+                t.title AS topic_title, t.id_category,
+                c.id AS cid
+            FROM " . PREFIX . "forum_alerts ta
+            LEFT JOIN " . PREFIX . "forum_topics t ON t.id = ta.idtopic
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = ta.user_id
+            LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = ta.idmodo
+            LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+            WHERE ta.id = :id AND c.id IN :authorized_categories
+            ", [
+                'id' => $id_get,
+                'authorized_categories' => $authorized_categories
+            ]
+        );
 		$row = $result->fetch();
 		$result->dispose();
 		if (!empty($row))
 		{
 			$category = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($row['id_category']);
-			//Le sujet n'existe plus, on vire l'alerte.
+			// The topic no longer exists; remove the alert.
 			if (empty($row['id_category']))
 			{
-				//Instanciation de la class du forum.
+				// Instantiate the forum class.
 				$Forumfct = new Forum();
 
 				$Forumfct->Del_alert_topic($id_get);
@@ -221,34 +243,36 @@ if ($action == 'alert') //Gestion des alertes
 			$time = new Date($row['timestamp'], Timezone::SERVER_TIMEZONE);
 
 			$view->put_all(array_merge(
-				Date::get_array_tpl_vars($time, 'DATE'), [
-				'C_STATUS'           => $row['status'] != 0,
-				'C_MODO_GROUP_COLOR' => !empty($modo_group_color),
-				'C_USER_GROUP_COLOR' => !empty($group_color),
-				'C_FORUM_ALERT_LIST' => true,
+				Date::get_array_tpl_vars($time, 'DATE'),
+                [
+                    'C_STATUS'           => $row['status'] != 0,
+                    'C_MODO_GROUP_COLOR' => !empty($modo_group_color),
+                    'C_USER_GROUP_COLOR' => !empty($group_color),
+                    'C_FORUM_ALERT_LIST' => true,
 
-				'CAT_NAME'           => $category->get_name(),
-				'ID'                 => $id_get,
-				'TITLE'              => stripslashes($row['title']),
-				'TOPIC'              => $row['topic_title'],
-				'CONTENT'            => FormatingHelper::second_parse($row['content']),
-				'MODO_CSSCLASS'      => UserService::get_level_class($row['modo_level']),
-				'MODO_GROUP_COLOR'   => $modo_group_color,
-				'LOGIN_MODO'         => $row['login_modo'],
-				'USER_ID'            => UserUrlBuilder::profile($row['user_id'])->rel(),
-				'USER_CSSCLASS'      => UserService::get_level_class($row['user_level']),
-				'USER_GROUP_COLOR'   => $group_color,
-				'LOGIN_USER'         => $row['display_name'],
+                    'CAT_NAME'           => $category->get_name(),
+                    'ID'                 => $id_get,
+                    'TITLE'              => stripslashes($row['title']),
+                    'TOPIC'              => $row['topic_title'],
+                    'CONTENT'            => FormatingHelper::second_parse($row['content']),
+                    'MODO_CSSCLASS'      => UserService::get_level_class($row['modo_level']),
+                    'MODO_GROUP_COLOR'   => $modo_group_color,
+                    'LOGIN_MODO'         => $row['login_modo'],
+                    'USER_ID'            => UserUrlBuilder::profile($row['user_id'])->rel(),
+                    'USER_CSSCLASS'      => UserService::get_level_class($row['user_level']),
+                    'USER_GROUP_COLOR'   => $group_color,
+                    'LOGIN_USER'         => $row['display_name'],
 
-				'U_TOPIC'            => 'topic' . url('.php?id=' . $row['idtopic'], '-' . $row['idtopic'] . '-' . Url::encode_rewrite($row['topic_title']) . '.php'),
-				'U_IDMODO_REL'       => UserUrlBuilder::profile($row['idmodo'])->rel(),
-				'U_CAT'              => 'forum' . url('.php?id=' . $row['id_category'], '-' . $row['id_category'] . '-' . $category->get_rewrited_name() . '.php'),
-				'U_CHANGE_STATUS'    => ($row['status'] == '0') ? 'moderation_forum.php' . url('?action=alert&amp;id=' . $id_get . '&amp;new_status=1&amp;token=' . AppContext::get_session()->get_token()) : 'moderation_forum.php' . url('?action=alert&amp;id=' . $id_get . '&amp;new_status=0&amp;token=' . AppContext::get_session()->get_token()),
+                    'U_TOPIC'            => 'topic' . url('.php?id=' . $row['idtopic'], '-' . $row['idtopic'] . '-' . Url::encode_rewrite($row['topic_title']) . '.php'),
+                    'U_IDMODO_REL'       => UserUrlBuilder::profile($row['idmodo'])->rel(),
+                    'U_CAT'              => 'forum' . url('.php?id=' . $row['id_category'], '-' . $row['id_category'] . '-' . $category->get_rewrited_name() . '.php'),
+                    'U_CHANGE_STATUS'    => ($row['status'] == '0') ? 'moderation_forum.php' . url('?action=alert&amp;id=' . $id_get . '&amp;new_status=1&amp;token=' . AppContext::get_session()->get_token()) : 'moderation_forum.php' . url('?action=alert&amp;id=' . $id_get . '&amp;new_status=0&amp;token=' . AppContext::get_session()->get_token()),
 
-				'L_CHANGE_STATUS'    => ($row['status'] == '0') ? $lang['forum.report.change.to.solved'] : $lang['forum.report.change.to.unsolved'],
-			]));
+                    'L_CHANGE_STATUS'    => ($row['status'] == '0') ? $lang['forum.report.change.to.solved'] : $lang['forum.report.change.to.unsolved'],
+                ]
+            ));
 		}
-		else //Groupe, modérateur partiel qui n'a pas accès à cette alerte car elle ne concerne pas son forum
+		else // A partial moderator group member cannot access this alert because it concerns another forum.
 		{
 			$view->put_all([
 				'C_FORUM_ALERT_NOT_AUTH' => true,
@@ -256,37 +280,40 @@ if ($action == 'alert') //Gestion des alertes
 		}
 	}
 }
-elseif ($action == 'punish') //Gestion des utilisateurs
+elseif ($action == 'punish') // Manage users.
 {
 	$Bread_crumb->add($lang['user.punishments.management'], url('moderation_forum.php?action=alert'));
 	$readonly = $request->get_postint('new_info', 0);
 	$readonly = $readonly > 0 ? (time() + $readonly) : 0;
-	$readonly_content = $request->get_postvalue('action_content', '', TSTRING_UNCHANGE);
-	if (!empty($id_get) && $request->get_postvalue('valid_user', false)) //On met à  jour le niveau d'avertissement
+	$readonly_content = $request->get_postvalue('action_content', '');
+	if (!empty($id_get) && $request->get_postvalue('valid_user', false)) // Update the warning level.
 	{
-		try {
+		try
+        {
 			$info_mbr = PersistenceContext::get_querier()->select_single_row(DB_TABLE_MEMBER, ['user_id', 'level', 'email'], 'WHERE user_id=:id', ['id' => $id_get]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
 
-		//Modérateur ne peux avertir l'admin (logique non?).
+		// Moderators cannot warn administrators.
 		if (!empty($info_mbr['user_id']) && ($info_mbr['level'] < 2 || AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL)))
 		{
 			PersistenceContext::get_querier()->update(DB_TABLE_MEMBER, ['delay_readonly' => $readonly], ' WHERE user_id = :user_id', ['user_id' => $info_mbr['user_id']]);
 
-			//Envoi d'un MP au membre pour lui signaler, si le membre en question n'est pas lui-même.
+			// Send the member a private message, unless the member is the moderator.
 			if ($info_mbr['user_id'] != AppContext::get_current_user()->get_id())
 			{
 				if (!empty($readonly_content) && !empty($readonly))
 				{
-					//Envoi du message.
+					// Send the message.
 					PrivateMsg::start_conversation($info_mbr['user_id'], addslashes($lang['user.read.only.title']), nl2br(str_replace('%date', Date::to_format($readonly, Date::FORMAT_DAY_MONTH_YEAR_HOUR_MINUTE), $readonly_content)), '-1', PrivateMsg::SYSTEM_PM);
 				}
 			}
 
-			//Insertion de l'action dans l'historique.
+			// Add the action to the history.
 			forum_history_collector(H_READONLY_USER, $info_mbr['user_id'], 'moderation_forum.php?action=punish&id=' . $info_mbr['user_id']);
 		}
 
@@ -303,20 +330,26 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 		'L_ALERT' => LangLoader::get_message('user.punishments.management', 'user-lang'),
 	]);
 
-	if (empty($id_get)) //On liste les membres qui ont déjà un avertissement
+	if (empty($id_get)) // List members who already have a warning.
 	{
 		if ($request->get_postvalue('search_member', false))
 		{
 			$login = $request->get_postvalue('login_mbr', '');
 			$user_id = 0;
-			try {
+			try
+            {
 				$user_id = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MEMBER, 'user_id', 'WHERE display_name LIKE :login', ['login' => '%' . $login .'%']);
-			} catch (RowNotFoundException $e) {}
+			}
+            catch (RowNotFoundException $e) {}
 
 			if (!empty($user_id) && !empty($login))
+            {
 				AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php?action=punish&id=' . $user_id, '', '&'));
+            }
 			else
+            {
 				AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php?action=punish', '', '&'));
+            }
 		}
 
 		$view->put_all([
@@ -326,29 +359,34 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 		]);
 
 		$i = 0;
-		$result = PersistenceContext::get_querier()->select("SELECT user_id, display_name, level, user_groups, delay_readonly
-		FROM " . PREFIX . "member
-		WHERE delay_readonly > :timestamp_now
-		ORDER BY delay_readonly", [
-			'timestamp_now' => time()
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT user_id, display_name, level, user_groups, delay_readonly
+            FROM " . PREFIX . "member
+            WHERE delay_readonly > :timestamp_now
+            ORDER BY delay_readonly
+            ", [
+                'timestamp_now' => time()
+            ]
+        );
 		while ($row = $result->fetch())
 		{
 			$group_color = User::get_group_color($row['user_groups'], $row['level']);
 			$info = new Date($row['delay_readonly'], Timezone::SERVER_TIMEZONE);
 
 			$view->assign_block_vars('user_list', array_merge(
-				Date::get_array_tpl_vars($info, 'INFO'), [
-				'C_GROUP_COLOR' => !empty($group_color),
+				Date::get_array_tpl_vars($info, 'INFO'),
+                [
+                    'C_GROUP_COLOR' => !empty($group_color),
 
-				'LOGIN'         => $row['display_name'],
-				'LEVEL_CLASS'   => UserService::get_level_class($row['level']),
-				'GROUP_COLOR'   => $group_color,
+                    'LOGIN'         => $row['display_name'],
+                    'LEVEL_CLASS'   => UserService::get_level_class($row['level']),
+                    'GROUP_COLOR'   => $group_color,
 
-				'U_PROFILE'     => UserUrlBuilder::profile($row['user_id'])->rel(),
-				'U_ACTION_USER' => 'moderation_forum.php' . url('?action=punish&amp;id=' . $row['user_id'] . '&amp;token=' . AppContext::get_session()->get_token()),
-				'U_PM'          => url('.php?pm='. $row['user_id'], '-' . $row['user_id'] . '.php')
-			]));
+                    'U_PROFILE'     => UserUrlBuilder::profile($row['user_id'])->rel(),
+                    'U_ACTION_USER' => 'moderation_forum.php' . url('?action=punish&amp;id=' . $row['user_id'] . '&amp;token=' . AppContext::get_session()->get_token()),
+                    'U_PM'          => url('.php?pm='. $row['user_id'], '-' . $row['user_id'] . '.php')
+                ]
+            ));
 
 			$i++;
 		}
@@ -362,16 +400,19 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 			]);
 		}
 	}
-	else //On affiche les infos sur l'utilisateur
+	else // Display the user's information.
 	{
-		try {
+		try
+        {
 			$member = PersistenceContext::get_querier()->select_single_row(DB_TABLE_MEMBER, ['display_name', 'level', 'user_groups', 'delay_readonly'], 'WHERE user_id=:id', ['id' => $id_get]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
 
-		//Durée de la sanction.
+		// Sanction duration.
 		$array_time = [0, 60, 300, 900, 1800, 3600, 7200, 86400, 172800, 604800, 1209600, 2419200, 5184000, 326592000];
 		$array_sanction = [LangLoader::get_message('common.no', 'common-lang'), '1 ' . $lang['date.minute'], '5 ' . $lang['date.minutes'], '15 ' . $lang['date.minutes'], '30 ' . $lang['date.minutes'], '1 ' . $lang['date.hour'], '2 ' . $lang['date.hours'], '1 ' . $lang['date.day'], '2 ' . $lang['date.days'], '1 ' . $lang['date.week'], '2 ' . $lang['date.weeks'], '1 ' . $lang['date.month'], '2 ' . $lang['date.month'], '10 ' . TextHelper::strtolower($lang['date.years'])];
 		$sanctions_number = (count($array_time) - 1);
@@ -380,7 +421,7 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 		$key_sanction = 0;
 		if ($diff > 0)
 		{
-			//Retourne la sanction la plus proche correspondant au temp de bannissement.
+			// Return the sanction that most closely matches the ban duration.
 			for ($i = $sanctions_number; $i >= 0; $i--)
 			{
 				$avg = ceil(($array_time[$i] + $array_time[$i-1])/2);
@@ -392,7 +433,7 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 			}
 		}
 
-		//On crée le formulaire select
+		// Create the select form.
 		$select = '';
 		foreach ($array_time as $key => $time)
 		{
@@ -444,49 +485,52 @@ elseif ($action == 'punish') //Gestion des utilisateurs
 		]);
 	}
 }
-elseif ($action == 'warning') //Gestion des utilisateurs
+elseif ($action == 'warning') // Manage users.
 {
 	$Bread_crumb->add($lang['user.warnings.management'], url('moderation_forum.php?action=alert'));
 	$new_warning_level = $request->get_postint('new_info', 0);
-	$warning_content   = $request->get_postvalue('action_content', '', TSTRING_UNCHANGE);
-	if ($new_warning_level >= 0 && $new_warning_level <= 100 && !empty($id_get) && $request->get_postbool('valid_user', false)) //On met à  jour le niveau d'avertissement
+	$warning_content   = $request->get_postvalue('action_content', '');
+	if ($new_warning_level >= 0 && $new_warning_level <= 100 && !empty($id_get) && $request->get_postbool('valid_user', false)) // Update the warning level.
 	{
-		try {
+		try
+        {
 			$info_mbr = PersistenceContext::get_querier()->select_single_row(DB_TABLE_MEMBER, ['user_id', 'level', 'email'], 'WHERE user_id=:id', ['id' => $id_get]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
 
-		//Modérateur ne peux avertir l'admin (logique non?).
+		// Moderators cannot warn administrators.
 		if (!empty($info_mbr['user_id']) && ($info_mbr['level'] < 2 || AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL)))
 		{
-			if ($new_warning_level < 100) //Ne peux pas mettre des avertissements supérieurs à 100.
+			if ($new_warning_level < 100) // Warnings cannot exceed 100.
 			{
 				PersistenceContext::get_querier()->update(DB_TABLE_MEMBER, ['warning_percentage' => $new_warning_level], ' WHERE user_id = :user_id', ['user_id' => $info_mbr['user_id']]);
 
-				//Envoi d'un MP au membre pour lui signaler, si le membre en question n'est pas lui-même.
+				// Send the member a private message, unless the member is the moderator.
 				if ($info_mbr['user_id'] != AppContext::get_current_user()->get_id())
 				{
 					if (!empty($warning_content))
 					{
-						//Envoi du message.
+						// Send the message.
 						PrivateMsg::start_conversation($info_mbr['user_id'], addslashes($lang['user.warning']), nl2br($warning_content), '-1', PrivateMsg::SYSTEM_PM);
 					}
 				}
 
-				//Insertion de l'action dans l'historique.
+				// Add the action to the history.
 				forum_history_collector(H_SET_WARNING_USER, $info_mbr['user_id'], 'moderation_forum.php?action=warning&id=' . $info_mbr['user_id']);
 			}
-			elseif ($new_warning_level == 100) //Ban => on supprime sa session et on le banni (pas besoin d'envoyer de pm :p).
+			elseif ($new_warning_level == 100) // Ban the user and remove their session (no need to send a private message).
 			{
 				PersistenceContext::get_querier()->update(DB_TABLE_MEMBER, ['warning_percentage' => 100], ' WHERE user_id = :user_id', ['user_id' => $info_mbr['user_id']]);
 				PersistenceContext::get_querier()->delete(DB_TABLE_SESSIONS, 'WHERE user_id=:id', ['id' => $info_mbr['user_id']]);
 
-				//Insertion de l'action dans l'historique.
+				// Add the action to the history.
 				forum_history_collector(H_BAN_USER, $info_mbr['user_id'], 'moderation_forum.php?action=warning&id=' . $info_mbr['user_id']);
 
-				//Envoi du mail
+				// Send the email.
 
 				AppContext::get_mail_service()->send_from_properties($info_mbr['email'], addslashes($lang['user.ban.title.email']), sprintf(addslashes($lang['user.ban.email']), HOST, addslashes(MailServiceConfig::load()->get_mail_signature())));
 			}
@@ -496,29 +540,35 @@ elseif ($action == 'warning') //Gestion des utilisateurs
 	}
 
 	$view->put_all([
-		'C_HOME'                    => false,
+		'C_HOME' => false,
 
 		'U_XMLHTTPREQUEST'          => 'warning_moderation_panel',
 		'U_MODERATION_FORUM_ACTION' => 'moderation_forum.php' . url('?action=warning&amp;token=' . AppContext::get_session()->get_token()),
 		'U_ACTION'                  => url('.php?action=warning&amp;token=' . AppContext::get_session()->get_token()),
 
-		'L_ALERT'                   => $lang['user.warnings.management'],
+		'L_ALERT' => $lang['user.warnings.management'],
 	]);
 
-	if (empty($id_get)) //On liste les membres qui ont déjà un avertissement
+	if (empty($id_get)) // List members who already have a warning.
 	{
 		if ($request->get_postvalue('search_member', false))
 		{
 			$login = $request->get_postvalue('login_member', '');
 			$user_id = 0;
-			try {
+			try
+            {
 				$user_id = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MEMBER, 'user_id', 'WHERE display_name LIKE :login', ['login' => '%' . $login .'%']);
-			} catch (RowNotFoundException $e) {}
+			}
+            catch (RowNotFoundException $e) {}
 
 			if (!empty($user_id) && !empty($login))
+            {
 				AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php?action=warning&id=' . $user_id, '', '&'));
+            }
 			else
+            {
 				AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php?action=warning', '', '&'));
+            }
 		}
 
 		$view->put_all([
@@ -528,10 +578,13 @@ elseif ($action == 'warning') //Gestion des utilisateurs
 		]);
 
 		$i = 0;
-		$result = PersistenceContext::get_querier()->select("SELECT user_id, display_name, level, user_groups, warning_percentage
-		FROM " . PREFIX . "member
-		WHERE warning_percentage > 0
-		ORDER BY warning_percentage");
+		$result = PersistenceContext::get_querier()->select("
+            SELECT user_id, display_name, level, user_groups, warning_percentage
+            FROM " . PREFIX . "member
+            WHERE warning_percentage > 0
+            ORDER BY warning_percentage
+            "
+        );
 		while ($row = $result->fetch())
 		{
 			$group_color = User::get_group_color($row['user_groups'], $row['level']);
@@ -555,29 +608,36 @@ elseif ($action == 'warning') //Gestion des utilisateurs
 
 		if ($i === 0)
 		{
-			$view->put_all( [
+			$view->put_all([
 				'C_FORUM_NO_USER' => true,
 				'L_NO_USER' => $lang['user.no.user.warning']
 			]);
 		}
 	}
-	else //On affiche les infos sur l'utilisateur
+	else // Display the user's information.
 	{
-		try {
+		try
+        {
 			$member = PersistenceContext::get_querier()->select_single_row(DB_TABLE_MEMBER, ['display_name', 'level', 'user_groups', 'delay_readonly', 'warning_percentage'], 'WHERE user_id=:id', ['id' => $id_get]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
 
 		$select = '';
 		$j = 0;
-		for ($j = 0; $j <= 10; $j++) //On crée le formulaire select
+		for ($j = 0; $j <= 10; $j++) // Create the select form.
 		{
 			if ((10 * $j) == $member['warning_percentage'])
+            {
 				$select .= '<option value="' . 10 * $j . '" selected="selected">' . 10 * $j . '%</option>';
+            }
 			else
+            {
 				$select .= '<option value="' . 10 * $j . '">' . 10 * $j . '%</option>';
+            }
 		}
 
 		$editor = AppContext::get_content_formatting_service()->get_default_editor();
@@ -608,13 +668,13 @@ elseif ($action == 'warning') //Gestion des utilisateurs
 		]);
 	}
 }
-elseif ($request->get_getvalue('del_h', false) && AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL)) //Suppression de l'historique.
+elseif ($request->get_getvalue('del_h', false) && AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL)) // Delete the history.
 {
 	PersistenceContext::get_dbms_utils()->truncate(PREFIX . 'forum_history');
 
 	AppContext::get_response()->redirect('/forum/moderation_forum' . url('.php', '', '&'));
 }
-else //Panneau de modération
+else // Moderation panel.
 {
 	$get_more = $request->get_getint('more', 0);
 
@@ -626,7 +686,7 @@ else //Panneau de modération
 		'U_MORE_ACTION'     => !empty($get_more) ? url('.php?more=' . ($get_more + 100)) : url('.php?more=100')
 	]);
 
-	//Bouton de suppression de l'historique, visible uniquement pour l'admin.
+	// History deletion button, visible to admins only.
 	if (AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL))
 	{
 		$view->put_all([
@@ -637,17 +697,20 @@ else //Panneau de modération
 	$end = !empty($get_more) ? $get_more : 15; //Limit.
 	$i = 0;
 
-	$result = PersistenceContext::get_querier()->select("SELECT
-		h.action, h.user_id, h.user_id_action, h.url, h.timestamp,
-		m.display_name, m.level AS user_level, m.user_groups,
-		m2.display_name as member, m2.level as member_level, m2.user_groups as member_groups
-	FROM " . PREFIX . "forum_history h
-	LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = h.user_id
-	LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = h.user_id_action
-	ORDER BY h.timestamp DESC
-	LIMIT :limit", [
-		'limit' => $end
-	]);
+	$result = PersistenceContext::get_querier()->select("
+        SELECT
+            h.action, h.user_id, h.user_id_action, h.url, h.timestamp,
+            m.display_name, m.level AS user_level, m.user_groups,
+            m2.display_name as member, m2.level as member_level, m2.user_groups as member_groups
+        FROM " . PREFIX . "forum_history h
+        LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = h.user_id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = h.user_id_action
+        ORDER BY h.timestamp DESC
+        LIMIT :limit
+        ", [
+            'limit' => $end
+        ]
+    );
 	while ($row = $result->fetch())
 	{
 		$group_color = User::get_group_color($row['user_groups'], $row['user_level']);
@@ -655,25 +718,27 @@ else //Panneau de modération
 		$date = new Date($row['timestamp'], Timezone::SERVER_TIMEZONE);
 
 		$view->assign_block_vars('action_list', array_merge(
-			Date::get_array_tpl_vars($date, 'DATE'), [
-			'C_GROUP_COLOR'              => !empty($group_color),
-			'C_USER_CONCERN'             => !empty($row['user_id_action']),
-			'C_USER_CONCERN_GROUP_COLOR' => !empty($member_group_color),
-			'C_ACTION'                   => !empty($row['url']),
+			Date::get_array_tpl_vars($date, 'DATE'),
+            [
+                'C_GROUP_COLOR'              => !empty($group_color),
+                'C_USER_CONCERN'             => !empty($row['user_id_action']),
+                'C_USER_CONCERN_GROUP_COLOR' => !empty($member_group_color),
+                'C_ACTION'                   => !empty($row['url']),
 
-			'LOGIN'                      => !empty($row['display_name']) ? $row['display_name'] : $lang['user.guest'],
-			'LEVEL_CLASS'                => UserService::get_level_class($row['user_level']),
-			'GROUP_COLOR'                => $group_color,
-			'USER_CONCERN_GROUP_COLOR'   => $member_group_color,
+                'LOGIN'                      => !empty($row['display_name']) ? $row['display_name'] : $lang['user.guest'],
+                'LEVEL_CLASS'                => UserService::get_level_class($row['user_level']),
+                'GROUP_COLOR'                => $group_color,
+                'USER_CONCERN_GROUP_COLOR'   => $member_group_color,
 
-			'U_ACTION'                   => PATH_TO_ROOT . '/modules/forum/' . $row['url'],
-			'U_USER_PROFILE'             => UserUrlBuilder::profile($row['user_id'])->rel(),
-			'U_USER_CONCERN'             => UserUrlBuilder::profile($row['user_id_action'])->rel(),
-			'USER_CONCERN_CSSCLASS'      => UserService::get_level_class($row['member_level']),
-			'USER_LOGIN'                 => $row['member'],
+                'U_ACTION'                   => PATH_TO_ROOT . '/modules/forum/' . $row['url'],
+                'U_USER_PROFILE'             => UserUrlBuilder::profile($row['user_id'])->rel(),
+                'U_USER_CONCERN'             => UserUrlBuilder::profile($row['user_id_action'])->rel(),
+                'USER_CONCERN_CSSCLASS'      => UserService::get_level_class($row['member_level']),
+                'USER_LOGIN'                 => $row['member'],
 
-			'L_ACTION' => $lang[$row['action']]
-		]));
+                'L_ACTION' => $lang[$row['action']]
+            ]
+        ));
 
 		$i++;
 	}
@@ -685,16 +750,18 @@ else //Panneau de modération
 	]);
 }
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" ."/forum/moderation_forum.php%'");
 
-//Liste des catégories.
+// List categories.
 $search_category_children_options = new SearchCategoryChildrensOptions();
 $search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 $categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', Category::ROOT_CATEGORY, $search_category_children_options);
 $method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 if (\PHP_VERSION_ID < 80100)
+{
     $method->setAccessible(true);
+}
 $categories_tree_options = $method->invoke($categories_tree);
 $cat_list = '';
 foreach ($categories_tree_options as $option)
@@ -703,7 +770,9 @@ foreach ($categories_tree_options as $option)
 	{
 		$cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($option->get_raw_value());
 		if (!$cat->get_url())
+        {
 			$cat_list .= $option->display()->render();
+        }
 	}
 }
 
@@ -717,7 +786,7 @@ $vars_tpl = array_merge($vars_tpl, [
 	'MODERATORS_NUMBER'     => $total_modo,
 	'MEMBERS_NUMBER'        => $total_member,
 	'GUESTS_NUMBER'         => $total_visit,
-	'SELECT_CAT'            => $cat_list, //Retourne la liste des catégories, avec les vérifications d'accès qui s'imposent.
+	'SELECT_CAT'            => $cat_list, // Returns the list of categories with the required access checks.
 
 	'U_ONCHANGE'            => url(".php?id=' + this.options[this.selectedIndex].value + '", "forum-' + this.options[this.selectedIndex].value + '.php"),
 	'U_ONCHANGE_CAT'        => url("index.php?id=' + this.options[this.selectedIndex].value + '", "cat-' + this.options[this.selectedIndex].value + '.php"),
@@ -739,5 +808,4 @@ $view->put('FORUM_BOTTOM', $bottom_view);
 $view->display();
 
 require_once(PATH_TO_ROOT . '/kernel/footer.php');
-
 ?>

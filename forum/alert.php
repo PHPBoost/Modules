@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.5 - 2006 08 07
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -25,9 +25,14 @@ $alert = $request->get_getint('id', 0);
 $alert_post = $request->get_postint('id', 0);
 $topic_id = !empty($alert) ? $alert : $alert_post;
 
-try {
+$topic = [];
+
+try
+{
 	$topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id_category', 'title', 'subtitle'], 'WHERE id = :id', ['id' => $topic_id]);
-} catch (RowNotFoundException $e) {
+}
+catch (RowNotFoundException $e)
+{
 	$error_controller = PHPBoostErrors::unexisting_page();
 	DispatchManager::redirect($error_controller);
 }
@@ -46,9 +51,11 @@ define('TITLE', $lang['forum.report.topic.title']);
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 
 if (empty($alert) && empty($alert_post) || empty($topic['id_category']))
+{
 	AppContext::get_response()->redirect('/forum/index' . url('.php'));
+}
 
-if (!AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Si c'est un invité
+if (!AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) // If the user is a guest.
 {
 	$error_controller = PHPBoostErrors::user_not_authorized();
 	DispatchManager::redirect($error_controller);
@@ -57,12 +64,12 @@ if (!AppContext::get_current_user()->check_level(User::MEMBER_LEVEL)) //Si c'est
 $view = new FileTemplate('forum/forum_alert.tpl');
 $view->add_lang($lang);
 
-//On fait un formulaire d'alerte
+// Display the alert form.
 if (!empty($alert) && empty($alert_post))
 {
-	//On vérifie qu'une alerte sur le même sujet n'ait pas été postée
+	// Check whether an alert has already been posted for the same topic.
 	$nbr_alert = PersistenceContext::get_querier()->count(PREFIX . 'forum_alerts', 'WHERE idtopic=:idtopic AND status = 0', ['idtopic' => $alert]);
-	if (empty($nbr_alert)) //On affiche le formulaire
+	if (empty($nbr_alert)) // Display the form.
 	{
 		$editor = AppContext::get_content_formatting_service()->get_default_editor();
 		$editor->set_identifier('content');
@@ -77,7 +84,7 @@ if (!empty($alert) && empty($alert_post))
 			'REPORT_ID' => $alert
 		]);
 	}
-	else //Une alerte a déjà été postée
+	else // An alert has already been posted.
 	{
 		$view->put_all([
 			'URL_TOPIC'    => 'topic' . url('.php?id=' . $alert, '-' . $alert . '-' . Url::encode_rewrite($topic_name) . '.php'),
@@ -89,21 +96,21 @@ if (!empty($alert) && empty($alert_post))
 	}
 }
 
-//Si on enregistre une alerte
+// Save the alert.
 if (!empty($alert_post))
 {
 	$view->put_all([
 		'URL_TOPIC'    => 'topic' . url('.php?id=' . $alert_post, '-' . $alert_post . '-' . Url::encode_rewrite($topic_name) . '.php'),
 	]);
 
-	//On vérifie qu'une alerte sur le même sujet n'ait pas été postée
+	// Check whether an alert has already been posted for the same topic.
 	$nbr_alert = PersistenceContext::get_querier()->count(PREFIX . 'forum_alerts', 'WHERE idtopic=:idtopic AND status = 0', ['idtopic' => $alert_post]);
-	if (empty($nbr_alert)) //On enregistre
+	if (empty($nbr_alert)) // Save the alert.
 	{
 		$alert_title   = $request->get_poststring('title', '');
-		$alert_content = $request->get_postvalue('content', '', TSTRING_PARSE);
+		$alert_content = $request->get_postvalue('content', '');
 
-		//Instanciation de la class du forum.
+		// Instantiate the forum class.
 		$Forumfct = new Forum;
 
 		$Forumfct->Alert_topic($alert_post, $alert_title, $alert_content);
@@ -112,7 +119,7 @@ if (!empty($alert_post))
 			'L_CONFIRM_MESSAGE' => str_replace('%title', $topic_name, $lang['forum.report.success'])
 		]);
 	}
-	else //Une alerte a déjà été postée
+	else // An alert has already been posted.
 	{
 		$view->assign_block_vars('alert_confirm', [
 			'L_CONFIRM_MESSAGE' => $lang['forum.report.topic.already.done']
@@ -121,7 +128,7 @@ if (!empty($alert_post))
 
 }
 
-//Listes les utilisateurs en ligne.
+// List online users.
 list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '/forum/%'");
 
 $vars_tpl = [

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 10 27
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -17,35 +17,40 @@ require_once(PATH_TO_ROOT . '/kernel/begin.php');
 require_once(ModulesManager::get_module_path('forum') . '/forum_begin.php');
 require_once(ModulesManager::get_module_path('forum') . '/forum_tools.php');
 
+$topic = $vars_tpl = [];
+
 $request = AppContext::get_request();
 
 $id_get = $request->get_getint('id', 0);
 
 $is_modo = ForumAuthorizationsService::check_authorizations($id_get)->moderation();
 
-//Existance de la catégorie.
+// Check whether the category exists.
 if ($id_get != Category::ROOT_CATEGORY && !CategoriesService::get_categories_manager('forum')->get_categories_cache()->category_exists($id_get))
 {
     $controller = PHPBoostErrors::unexisting_page();
     DispatchManager::redirect($controller);
 }
 
-if (AppContext::get_current_user()->get_delay_readonly() > time()) //Lecture seule.
+if (AppContext::get_current_user()->get_delay_readonly() > time()) // Read-only.
 {
     $controller = PHPBoostErrors::user_in_read_only();
     DispatchManager::redirect($controller);
 }
 
-try {
+try
+{
     $category = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($id_get);
-} catch (CategoryNotFoundException $e) {
+}
+catch (CategoryNotFoundException $e)
+{
     $error_controller = PHPBoostErrors::unexisting_page();
     DispatchManager::redirect($error_controller);
 }
 
 $locked_cat = ($category->get_status() == ForumCategory::STATUS_LOCKED && !AppContext::get_current_user()->is_admin());
 
-//Récupération de la barre d'arborescence.
+// Get the breadcrumb trail.
 
 /** @var ForumConfig $config */
 $Bread_crumb->add($config->get_forum_name(), 'index.php');
@@ -54,7 +59,9 @@ $categories = array_reverse(CategoriesService::get_categories_manager('forum')->
 foreach ($categories as $id => $cat)
 {
     if ($cat->get_id() != Category::ROOT_CATEGORY)
+    {
         $Bread_crumb->add($cat->get_name(), 'forum' . url('.php?id=' . $cat->get_id(), '-' . $cat->get_id() . '-' . $cat->get_rewrited_name() . '.php'));
+    }
 }
 
 define('TITLE', LangLoader::get_message('contribution.contribution', 'contribution-lang'));
@@ -69,7 +76,7 @@ $post_topic = $request->get_postbool('post_topic', false);
 $editor = AppContext::get_content_formatting_service()->get_default_editor();
 $editor->set_identifier('content');
 
-//Niveau d'autorisation de la catégorie
+// Category permission level.
 if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 {
     $Forumfct = new Forum();
@@ -79,65 +86,81 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 
     if (ContentManagementConfig::load()->is_anti_flood_enabled() && AppContext::get_current_user()->get_id() != -1)
     {
-        try {
+        try
+        {
             $check_time = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'MAX(timestamp) as timestamp', 'WHERE user_id = :user_id', ['user_id' => AppContext::get_current_user()->get_id()]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
     }
 
-    //Affichage de l'arborescence des catégories.
+    // Display the category breadcrumb trail.
     $i = 0;
     $forum_cats = '';
     // $Bread_crumb->remove_last();
     foreach ($Bread_crumb->get_links() as $key => $array)
     {
         if ($i == 2)
+        {
             $forum_cats .= '<a href="' . $array[1] . '" class="offload">' . $array[0] . '</a>';
+        }
         elseif ($i > 2)
+        {
             $forum_cats .= ' <i class="fa fa-angle-double-right" aria-hidden="true"></i> <a href="' . $array[1] . '" class="offload">' . $array[0] . '</a>';
+        }
         $i++;
     }
 
-    if ($new_get === 'topic' && empty($error_get)) //Nouveau topic.
+    if ($new_get === 'topic' && empty($error_get)) // New topic.
     {
         $Bread_crumb->add($lang['forum.new.topic'], '');
         if ($post_topic && !empty($id_get))
         {
             if (!ForumAuthorizationsService::check_authorizations($id_get)->write() || $locked_cat)
+            {
                 AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_write&id=' . $id_get, '', '&') . '#message_helper');
+            }
 
             if ($is_modo)
+            {
                 $type = $request->get_postint('type', 0);
+            }
             else
+            {
                 $type = 0;
+            }
 
-            //Verrouillé?
+            // Is it locked?
             $check_status = $category->get_status();
-            //Déverrouillé pour admin et modo dans tous les cas
+            // Always unlocked for admins and moderators.
             if ($is_modo)
+            {
                 $check_status = ForumCategory::STATUS_UNLOCKED;
+            }
 
-            $content  = $request->get_postvalue('content', '', TSTRING_UNCHANGE);
+            $content  = $request->get_postvalue('content', '');
             $title    = $request->get_postvalue('title', '');
             $subtitle = $request->get_postvalue('desc', '');
 
             //Mod anti Flood
             if ($check_time !== false && $check_status == ForumCategory::STATUS_UNLOCKED)
             {
-                $delay_flood = ContentManagementConfig::load()->get_anti_flood_duration(); //On recupère le delai de flood.
-                $delay_expire = time() - $delay_flood; //On calcul la fin du delai.
+                $delay_flood = ContentManagementConfig::load()->get_anti_flood_duration(); // Get the flood delay.
+                $delay_expire = time() - $delay_flood; // Calculate when the delay ends.
 
                 //Droit de flooder?.
                 if ($check_time >= $delay_expire && !ForumAuthorizationsService::check_authorizations()->flood()) //Flood
+                {
                     AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=flood_t&id=' . $id_get, '', '&') . '#message_helper');
+                }
             }
 
             if ($check_status == ForumCategory::STATUS_UNLOCKED)
             {
-                if (!empty($content) && !empty($title)) //Insertion nouveau topic.
+                if (!empty($content) && !empty($title)) // Insert a new topic.
                 {
-                    list($last_topic_id, $last_msg_id) = $Forumfct->Add_topic($id_get, $title, $subtitle, $content, $type); //Insertion nouveau topic.
+                    list($last_topic_id, $last_msg_id) = $Forumfct->Add_topic($id_get, $title, $subtitle, $content, $type); // Insert a new topic.
 
-                    //Ajout d'un sondage en plus du topic.
+                    // Add a poll to the topic.
                     $question = $request->get_postvalue('question', '');
                     if (!empty($question))
                     {
@@ -155,16 +178,20 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                                 $nbr_votes++;
                             }
                         }
-                        $Forumfct->Add_poll($last_topic_id, $question, $answers, $nbr_votes, $poll_type); //Ajout du sondage.
+                        $Forumfct->Add_poll($last_topic_id, $question, $answers, $nbr_votes, $poll_type); // Add the poll.
                     }
 
                     AppContext::get_response()->redirect('/forum/topic' . url('.php?id=' . $last_topic_id, '-' . $last_topic_id . '.php', '&') . '#m' . $last_msg_id);
                 }
                 else
+                {
                     AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=incomplete_t&id=' . $id_get, '', '&') . '#message_helper');
+                }
             }
-            else //Verrouillé
+            else // Locked.
+            {
                 AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_locked&id=' . $id_get, '', '&') . '#message_helper');
+            }
         }
         else
         {
@@ -185,7 +212,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 ]);
             }
 
-            //Liste des choix des sondages => 20 maxi
+            // List poll choices (maximum 20).
             $nbr_poll_field = 0;
             for ($i = 0; $i < 5; $i++)
             {
@@ -200,7 +227,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 'C_ADD_POLL_FIELD'       => true,
                 'C_SIMPLE_POLL_SELECTED' => true,
                 'C_DISPLAY_POLL'         => false,
-                
+
                 'FORUM_NAME'             => $config->get_forum_name(),
                 'CATEGORY_NAME'          => $category->get_name(),
                 'TITLE'                  => '',
@@ -218,58 +245,74 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 
             $view->put_all($vars_tpl);
 
-            $view->put('FORUM_TOP', $top_view->display());
+            $view->put('FORUM_TOP', $top_view);
+            $view->put('FORUM_BOTTOM', $bottom_view);
             $view->display();
-            $view->put('FORUM_BOTTOM', $bottom_view->display());
         }
     }
-    elseif ($new_get === 'n_msg' && empty($error_get)) //Nouveau message
+    elseif ($new_get === 'n_msg' && empty($error_get)) // New message.
     {
         if (!ForumAuthorizationsService::check_authorizations($id_get)->write())
+        {
             AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_write&id=' . $id_get, '', '&') . '#message_helper');
+        }
 
-        try {
-            $topic = PersistenceContext::get_querier()->select_single_row_query('SELECT user_id, id_category, title, nbr_msg, last_user_id, last_msg_id, status
-            FROM ' . PREFIX . 'forum_topics
-            WHERE id=:id', [
-                'id' => $idt_get
-            ]);
-        } catch (RowNotFoundException $e) {
+        try
+        {
+            $topic = PersistenceContext::get_querier()->select_single_row_query('
+                SELECT user_id, id_category, title, nbr_msg, last_user_id, last_msg_id, status
+                FROM ' . PREFIX . 'forum_topics
+                WHERE id=:id
+                ', [
+                    'id' => $idt_get
+                ]
+            );
+        }
+        catch (RowNotFoundException $e)
+        {
             $controller = new UserErrorController($lang['warning.error'], $lang['forum.error.locked.topic']);
             DispatchManager::redirect($controller);
         }
 
-        //Catégorie verrouillée?
+        // Is the category locked?
         $check_status = $category->get_status();
-        //Déverrouillé pour admin et modo dans tous les cas
+        // Always unlocked for admins and moderators.
         if ($is_modo)
-            $check_status = ForumCategory::STATUS_UNLOCKED;
-
-        if ($check_status == ForumCategory::STATUS_LOCKED) //Verrouillée
-            AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_locked&id=' . $id_get, '', '&') . '#message_helper');
-
-        //Mod anti Flood
-        if ($check_time !== false)
         {
-            $delay_expire = time() - ContentManagementConfig::load()->get_anti_flood_duration(); //On calcul la fin du delai.
-            //Droit de flooder?
-            if ($check_time >= $delay_expire && !ForumAuthorizationsService::check_authorizations()->flood()) //Ok
-                AppContext::get_response()->redirect( url(HOST . SCRIPT . '?error=flood&id=' . $id_get . '&idt=' . $idt_get, '', '&') . '#message_helper');
+            $check_status = ForumCategory::STATUS_UNLOCKED;
         }
 
-        $content = $request->get_postvalue('content', '', TSTRING_AS_RECEIVED);
+        if ($check_status == ForumCategory::STATUS_LOCKED)
+        { // Locked.
+            AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_locked&id=' . $id_get, '', '&') . '#message_helper');
+        }
 
-        //Si le topic n'est pas vérrouilé on ajoute le message.
+        //Mode anti Flood
+        if ($check_time !== false)
+        {
+            $delay_expire = time() - ContentManagementConfig::load()->get_anti_flood_duration(); // Calculate when the delay ends.
+            //Droit de flooder?
+            if ($check_time >= $delay_expire && !ForumAuthorizationsService::check_authorizations()->flood()) //Ok
+            {
+                AppContext::get_response()->redirect( url(HOST . SCRIPT . '?error=flood&id=' . $id_get . '&idt=' . $idt_get, '', '&') . '#message_helper');
+            }
+        }
+
+        $content = $request->get_postvalue('content', '');
+
+        // Add the message if the topic is not locked.
         if ($topic['status'] != 0 || $is_modo)
         {
-            if (!empty($content) && !empty($idt_get) && empty($update)) //Nouveau message.
+            if (!empty($content) && !empty($idt_get) && empty($update)) // New message.
             {
                 $last_page = ceil( ($topic['nbr_msg'] + 1) / $config->get_number_messages_per_page() );
                 $last_page_rewrite = ($last_page > 1) ? '-' . $last_page : '';
                 $last_page = ($last_page > 1) ? '&pt=' . $last_page : '';
 
                 if ($config->are_multiple_posts_allowed() || ForumAuthorizationsService::check_authorizations()->multiple_posts() || $topic['last_user_id'] != AppContext::get_current_user()->get_id())
+                {
                     $last_msg_id = $Forumfct->Add_msg($idt_get, $topic['id_category'], $content, $topic['title'], $last_page, $last_page_rewrite);
+                }
                 else
                 {
                     $last_msg_id = $topic['last_msg_id'];
@@ -278,9 +321,11 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                     $last_page = ($last_page > 1) ? '&pt=' . $last_page : '';
 
                     $message_content = '';
-                    try {
+                    try
+                    {
                         $message_content = FormatingHelper::unparse(PersistenceContext::get_querier()->get_column_value(PREFIX . 'forum_msg', 'content', 'WHERE id = :id', ['id' => $topic['last_msg_id']]));
-                    } catch (RowNotFoundException $e) {}
+                    }
+                    catch (RowNotFoundException $e) {}
 
                     $now = new Date();
 
@@ -298,61 +343,79 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 ' . $content;
                     }
 
-                    $Forumfct->Update_msg($idt_get, $topic['last_msg_id'], $message_content, $topic['last_user_id']); //Mise à jour du message.
+                    $Forumfct->Update_msg($idt_get, $topic['last_msg_id'], $message_content, $topic['last_user_id']); // Update the message.
                 }
 
-                //Redirection après post.
+                // Redirect after posting.
                 AppContext::get_response()->redirect('/forum/topic' . url('.php?id=' . $idt_get . $last_page, '-' . $idt_get . $last_page_rewrite . '.php', '&') . '#m' . $last_msg_id);
             }
             else
+            {
                 AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=incomplete&id=' . $id_get . '&idt=' . $idt_get, '', '&') . '#message_helper');
+            }
         }
         else
+        {
             AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=locked&id=' . $id_get . '&idt=' . $idt_get, '', '&') . '#message_helper');
+        }
     }
-    elseif ($new_get === 'msg' && empty($error_get)) //Edition d'un message/topic.
+    elseif ($new_get === 'msg' && empty($error_get)) // Edit a message or topic.
     {
         if (!ForumAuthorizationsService::check_authorizations($id_get)->write())
+        {
             AppContext::get_response()->redirect(url(HOST . SCRIPT . '?error=c_write&id=' . $id_get, '', '&') . '#message_helper');
+        }
 
         $id_m   = $request->get_getint('idm', 0);
         $update = $request->get_getint('update', false);
 
-        try {
+        try
+        {
             $id_first = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'MIN(id)', 'WHERE idtopic = :idtopic', ['idtopic' => $idt_get]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
 
-        if (empty($id_get) || empty($id_first)) //Topic/message inexistant.
+        if (empty($id_get) || empty($id_first)) // Topic or message does not exist.
         {
             $controller = new UserErrorController($lang['warning.error'], $lang['forum.error.non.existent.topic']);
             DispatchManager::redirect($controller);
         }
 
-        try {
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['title', 'subtitle', 'type', 'user_id', 'display_msg'], 'WHERE id=:id', ['id' => $idt_get]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
 
-        //Edition du topic complet
+        // Edit the entire topic.
         if ($id_first == $id_m)
         {
             $Bread_crumb->add($lang['forum.edit.topic'], '');
-            //User_id du message correspondant à l'utilisateur connecté => autorisation.
+            // The message's user ID matches the logged-in user, granting permission.
             $user_id_msg = 0;
-            try {
+            try
+            {
                 $user_id_msg = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'user_id', 'WHERE id = :id', ['id' => $id_m]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             $check_auth = false;
             if ($user_id_msg == AppContext::get_current_user()->get_id())
+            {
                 $check_auth = true;
+            }
             elseif ($is_modo)
+            {
                 $check_auth = true;
+            }
 
             if (!$check_auth)
             {
@@ -364,19 +427,19 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
             {
                 $title = $request->get_postvalue('title', '');
                 $subtitle = $request->get_postvalue('desc', '');
-                $content = $request->get_postvalue('content', '', TSTRING_AS_RECEIVED);
+                $content = $request->get_postvalue('content', '');
                 $type = $is_modo ? $request->get_postint('type', 0) : 0;
 
                 if (!empty($title) && !empty($content))
                 {
-                    $Forumfct->Update_topic($idt_get, $id_m, $title, $subtitle, addslashes($content), $type, $user_id_msg); //Mise à jour du topic.
+                    $Forumfct->Update_topic($idt_get, $id_m, $title, $subtitle, addslashes($content), $type, $user_id_msg); // Update the topic.
 
-                    //Mise à jour du sondage en plus du topic.
+                    // Update the poll along with the topic.
                     $del_poll = $request->get_postbool('del_poll', false);
                     $question = $request->get_postvalue('question', '');
-                    if (!empty($question) && !$del_poll) //Enregistrement du sondage.
+                    if (!empty($question) && !$del_poll) // Save the poll.
                     {
-                        //Mise à jour si le sondage existe, sinon création.
+                        // Update the poll if it exists; otherwise, create it.
                         $check_poll = PersistenceContext::get_querier()->count(PREFIX . 'forum_poll', 'WHERE idtopic=:idtopic', ['idtopic' => $idt_get]);
 
                         $poll_type = $request->get_postint('poll_type', 0);
@@ -394,19 +457,27 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                             }
                         }
 
-                        if ($check_poll == 1) //Mise à jour.
+                        if ($check_poll == 1) // Update.
+                        {
                             $Forumfct->Update_poll($idt_get, $question, $answers, $poll_type);
-                        elseif ($check_poll == 0) //Ajout du sondage.
+                        }
+                        elseif ($check_poll == 0) // Add the poll.
+                        {
                             $Forumfct->Add_poll($idt_get, $question, $answers, $nbr_votes, $poll_type);
+                        }
                     }
-                    elseif ($del_poll && ForumAuthorizationsService::check_authorizations($id_get)->moderation()) //Suppression du sondage, admin et modo seulement biensûr...
+                    elseif ($del_poll && ForumAuthorizationsService::check_authorizations($id_get)->moderation()) // Delete the poll (admins and moderators only).
+                    {
                         $Forumfct->Del_poll($idt_get);
+                    }
 
-                    //Redirection après post.
+                    // Redirect after posting.
                     AppContext::get_response()->redirect('/forum/topic' . url('.php?id=' . $idt_get, '-' . $idt_get . '.php', '&'));
                 }
                 else
+                {
                     AppContext::get_response()->redirect('/forum/post' . url('.php?new=msg&idm=' . $id_m . '&id=' . $id_get . '&idt=' . $idt_get . '&errore=incomplete_t', '', '&') . '#message_helper');
+                }
             }
             else
             {
@@ -414,14 +485,18 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 $view->add_lang($lang);
 
                 $content = '';
-                try {
+                try
+                {
                     $content = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'content', 'WHERE id = :id', ['id' => $id_first]);
-                } catch (RowNotFoundException $e) {}
+                }
+                catch (RowNotFoundException $e) {}
 
-                //Gestion des erreurs à l'édition.
+                // Handle editing errors.
                 $get_error_e = $request->get_getvalue('errore', '');
                 if ($get_error_e == 'incomplete_t')
+                {
                     $view->put('MESSAGE_HELPER', MessageHelper::display($lang['warning.incomplete'], MessageHelper::NOTICE));
+                }
 
                 if ($is_modo)
                 {
@@ -433,19 +508,21 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                     ]);
                 }
 
-                //Récupération des infos du sondage associé si il existe
+                // Get the associated poll information, if it exists.
                 $poll = ['question' => '', 'answers' => '', 'votes' => '', 'type' => ''];
-                try {
+                try
+                {
                     $poll = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_poll', ['question', 'answers', 'votes', 'type'], 'WHERE idtopic=:id', ['id' => $idt_get]);
-                } catch (RowNotFoundException $e) {}
+                }
+                catch (RowNotFoundException $e) {}
 
                 $array_answer = explode('|', $poll['answers']);
                 $array_votes = explode('|', $poll['votes']);
 
-                $TmpTemplate = new FileTemplate('forum/forum_generic_results.tpl');
-                $module_data_path = $TmpTemplate->get_pictures_data_path();
+                $tmp_template = new FileTemplate('forum/forum_generic_results.tpl');
+                $module_data_path = $tmp_template->get_pictures_data_path();
 
-                //Affichage du lien pour changer le display_msg du topic et autorisation d'édition.
+                // Display the link to toggle the topic's display_msg and allow status editing.
                 if ($config->is_message_before_topic_title_displayed() && ($is_modo || AppContext::get_current_user()->get_id() == $topic['user_id']))
                 {
                     $img_display = $topic['display_msg'] ? 'fa fa-check success' : 'fa fa-times error';
@@ -471,7 +548,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                     ]);
                 }
 
-                //Liste des choix des sondages => 20 maxi
+                // List poll choices (maximum 20).
                 $nbr_poll_field = 0;
                 foreach ($array_answer as $key => $answer)
                 {
@@ -488,7 +565,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                         $nbr_poll_field++;
                     }
                 }
-                for ($i = $nbr_poll_field; $i < 5; $i++) //On complète s'il y a moins de 5 réponses.
+                for ($i = $nbr_poll_field; $i < 5; $i++) // Add fields if there are fewer than 5 answers.
                 {
                     $view->assign_block_vars('answers_poll', [
                         'ID'     => $i,
@@ -498,7 +575,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 }
 
                 $vars_tpl = [
-                    'C_DELETE_POLL'          => $is_modo, //Suppression d'un sondage => modo uniquement.
+                    'C_DELETE_POLL'          => $is_modo, // Only moderators can delete a poll.
                     'C_ADD_POLL_FIELD'       => ($nbr_poll_field <= 19),
                     'C_SIMPLE_POLL_SELECTED' => true,
                     'C_DISPLAY_POLL'         => $poll['question'],
@@ -522,36 +599,46 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                     'L_ACTION'               => $lang['forum.edit.topic'],
                 ];
 
-                //Type de réponses du sondage.
+                // Poll answer type.
                 if (isset($poll['type']) && $poll['type'] == '0')
+                {
                     $view->put('C_SIMPLE_POLL_SELECTED', true);
+                }
                 elseif (isset($poll['type']) && $poll['type'] == '1')
+                {
                     $view->put('C_MULTIPLE_POLL_SELECTED', true);
+                }
 
                 $view->put_all($vars_tpl);
 
-                $view->put('FORUM_TOP', $top_view->display());
+                $view->put('FORUM_TOP', $top_view);
+                $view->put('FORUM_BOTTOM', $bottom_view);
                 $view->display();
-                $view->put('FORUM_BOTTOM', $bottom_view->display());
             }
         }
-        //Sinon on édite simplement le message
+        // Otherwise, edit only the message.
         elseif ($id_m > $id_first)
         {
             $Bread_crumb->add($lang['forum.edit.message'], '');
-            //User_id du message correspondant à l'utilisateur connecté => autorisation.
+            // The message's user ID matches the logged-in user, granting permission.
             $user_id_msg = 0;
-            try {
+            try
+            {
                 $user_id_msg = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'user_id', 'WHERE id = :id', ['id' => $id_m]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             $check_auth = false;
             if ($user_id_msg == AppContext::get_current_user()->get_id())
+            {
                 $check_auth = true;
+            }
             elseif ($is_modo)
+            {
                 $check_auth = true;
+            }
 
-            if (!$check_auth) //Non autorisé!
+            if (!$check_auth) // Not authorized!
             {
                 $error_controller = PHPBoostErrors::user_not_authorized();
                 DispatchManager::redirect($error_controller);
@@ -559,21 +646,23 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 
             if ($update && $request->get_postbool('edit_msg', false))
             {
-                $content = $request->get_postvalue('content', '', TSTRING_AS_RECEIVED);
+                $content = $request->get_postvalue('content', '');
                 if (!empty($content))
                 {
                     $nbr_msg_before = $Forumfct->Update_msg($idt_get, $id_m, addslashes($content), $user_id_msg);
 
-                    //Calcul de la page sur laquelle se situe le message.
+                    // Calculate the page containing the message.
                     $msg_page = ceil( ($nbr_msg_before + 1) / $config->get_number_messages_per_page() );
                     $msg_page_rewrite = ($msg_page > 1) ? '-' . $msg_page : '';
                     $msg_page = ($msg_page > 1) ? '&pt=' . $msg_page : '';
 
-                    //Redirection après édition.
+                    // Redirect after editing.
                     AppContext::get_response()->redirect('/forum/topic' . url('.php?id=' . $idt_get . $msg_page, '-' . $idt_get .  $msg_page_rewrite . '.php', '&') . '#m' . $id_m);
                 }
                 else
+                {
                     AppContext::get_response()->redirect('/forum/post' . url('.php?new=msg&idm=' . $id_m . '&id=' . $id_get . '&idt=' . $idt_get . '&errore=incomplete', '', '&') . '#message_helper');
+                }
             }
             else
             {
@@ -581,14 +670,18 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 $view->add_lang($lang);
 
                 $content = '';
-                try {
+                try
+                {
                     $content = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'content', 'WHERE id = :id', ['id' => $id_m]);
-                } catch (RowNotFoundException $e) {}
+                }
+                catch (RowNotFoundException $e) {}
 
-                //Gestion des erreurs à l'édition.
+                // Handle editing errors.
                 $get_error_e = $request->get_getvalue('errore', '');
                 if ($get_error_e == 'incomplete')
+                {
                     $view->put('MESSAGE_HELPER', MessageHelper::display($lang['warning.incomplete'], MessageHelper::NOTICE));
+                }
 
                 $vars_tpl = [
                     'P_UPDATE'       => url('?update=1&amp;new=msg&amp;id=' . $id_get . '&amp;idt=' . $idt_get . '&amp;idm=' . $id_m),
@@ -608,9 +701,9 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 
                 $view->put_all($vars_tpl);
 
+                $view->put('FORUM_TOP', $top_view);
+                $view->put('FORUM_BOTTOM', $bottom_view);
                 $view->display();
-                $view->put('FORUM_TOP', $top_view->display());
-                $view->put('FORUM_BOTTOM', $bottom_view->display());
             }
         }
     }
@@ -618,9 +711,12 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
     {
         if (!empty($id_get) && !empty($idt_get) && ($error_get === 'flood' || $error_get === 'incomplete' || $error_get === 'locked'))
         {
-            try {
+            try
+            {
                 $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id_category', 'title', 'subtitle'], 'WHERE id=:id', ['id' => $idt_get]);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_element();
                 DispatchManager::redirect($error_controller);
             }
@@ -634,7 +730,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
             $view = new FileTemplate('forum/forum_edit_msg.tpl');
             $view->add_lang($lang);
 
-            //Gestion erreur.
+            // Handle errors.
             $type = MessageHelper::NOTICE;
             switch ($error_get)
             {
@@ -654,7 +750,9 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 $errstr = '';
             }
             if (!empty($errstr))
+            {
                 $view->put('MESSAGE_HELPER', MessageHelper::display($errstr, $type));
+            }
 
             $vars_tpl = [
                 'P_UPDATE'       => '',
@@ -685,7 +783,7 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 ]);
             }
 
-            //Gestion erreur.
+            // Handle errors.
             $type = MessageHelper::NOTICE;
             switch ($error_get)
             {
@@ -709,9 +807,11 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
                 $errstr = '';
             }
             if (!empty($errstr))
+            {
                 $view->put('MESSAGE_HELPER', MessageHelper::display($errstr, $type));
+            }
 
-            //Liste des choix des sondages => 20 maxi
+            // List poll choices (maximum 20).
             $nbr_poll_field = 0;
             for ($i = 0; $i < 5; $i++)
             {
@@ -749,9 +849,9 @@ if (ForumAuthorizationsService::check_authorizations($id_get)->read())
 
         $view->put_all($vars_tpl);
 
-        $view->put('FORUM_TOP', $top_view->display());
+        $view->put('FORUM_TOP', $top_view);
+        $view->put('FORUM_BOTTOM', $bottom_view);
         $view->display();
-        $view->put('FORUM_BOTTOM', $bottom_view->display());
     }
     else
     {

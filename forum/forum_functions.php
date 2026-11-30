@@ -3,41 +3,44 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 26
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 2.0 - 2007 12 11
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
-//Listes les utilisateurs en ligne.
-function forum_list_user_online($condition)
+// List online users.
+function forum_list_user_online(string $condition): array
 {
 	list($total_admin, $total_modo, $total_member, $total_visit, $users_list) = [0, 0, 0, 0, ''];
-	$result = PersistenceContext::get_querier()->select("SELECT s.user_id, m.level, m.display_name, m.user_groups
-	FROM " . DB_TABLE_SESSIONS . " s
-	LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id
-	WHERE s.timestamp > :timestamp " . $condition . "
-	ORDER BY s.timestamp DESC", [
-		'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration())
-	]);
+	$result = PersistenceContext::get_querier()->select("
+        SELECT s.user_id, m.level, m.display_name, m.user_groups
+        FROM " . DB_TABLE_SESSIONS . " s
+        LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id
+        WHERE s.timestamp > :timestamp " . $condition . "
+        ORDER BY s.timestamp DESC
+        ", [
+            'timestamp' => (time() - SessionsConfig::load()->get_active_session_duration())
+        ]
+    );
 	while ($row = $result->fetch())
 	{
 		$level = $row['level'] === null || $row['level'] === '' ? User::VISITOR_LEVEL : (int) $row['level'];
 		$group_color = User::get_group_color($row['user_groups'], $level);
-		switch ($level) //Coloration du membre suivant son level d'autorisation.
+		switch ($level) // Set the member's color according to their permission level.
 		{
 			case -1:
-			$total_visit++;
-			break;
+                $total_visit++;
+                break;
 			case 0:
-			$total_member++;
-			break;
+                $total_member++;
+                break;
 			case 1:
-			$total_modo++;
-			break;
+                $total_modo++;
+                break;
 			case 2:
-			$total_admin++;
-			break;
+                $total_admin++;
+                break;
 		}
 		$coma = !empty($users_list) && $level != User::VISITOR_LEVEL ? ', ' : '';
 		$users_list .= (!empty($row['display_name']) && $level != User::VISITOR_LEVEL) ?  $coma . '<a href="'. UserUrlBuilder::profile($row['user_id'])->rel() .'" class="' . UserService::get_level_class($level) . ' offload"' . (!empty($group_color) ? ' style="color:' . $group_color . '"' : '') . '>' . $row['display_name'] . '</a>' : '';
@@ -52,23 +55,25 @@ function forum_list_user_online($condition)
 
 		if ($current_user->get_level() != User::VISITOR_LEVEL)
 		{
-			$group_color = User::get_group_color($current_user->get_groups(), $current_user->get_level(), true);
-			switch ($current_user->get_level()) //Coloration du membre suivant son level d'autorisation.
+			$group_color = User::get_group_color($current_user->get_groups(), $current_user->get_level());
+			switch ($current_user->get_level()) // Set the member's color according to their permission level.
 			{
 				case 0:
-				$total_member++;
-				break;
+                    $total_member++;
+                    break;
 				case 1:
-				$total_modo++;
-				break;
+                    $total_modo++;
+                    break;
 				case 2:
-				$total_admin++;
-				break;
+                    $total_admin++;
+                    break;
 			}
 			$users_list .= '<a href="'. UserUrlBuilder::profile($current_user->get_id())->rel() .'" class="' . UserService::get_level_class($current_user->get_level()) . ' offload"' . (!empty($group_color) ? ' style="color:' . $group_color . '"' : '') . '>' . $current_user->get_display_name() . '</a>';
 		}
 		else
+        {
 			$total_visit++;
+        }
 
 		$total++;
 	}
@@ -76,8 +81,8 @@ function forum_list_user_online($condition)
 	return [$users_list, $total_admin, $total_modo, $total_member, $total_visit, $total];
 }
 
-//Calcul du temps de péremption, ou de dernière vue des messages par à rapport à la configuration.
-function forum_limit_time_msg()
+// Calculate the message expiration time or last-view time according to the configuration.
+function forum_limit_time_msg(): int
 {
 	$last_view_forum = AppContext::get_session()->get_cached_data('last_view_forum');
 	$max_time = (time() - (ForumConfig::load()->get_read_messages_storage_duration() * 3600 * 24));
@@ -86,19 +91,21 @@ function forum_limit_time_msg()
 	return $max_time_msg;
 }
 
-//Marque un topic comme lu.
-function mark_topic_as_read($idtopic, $last_msg_id, $last_timestamp)
+// Mark a topic as read.
+function mark_topic_as_read(int $idtopic, int $last_msg_id, int $last_timestamp): void
 {
-	//Calcul du temps de péremption, ou de dernière vue des messages par à rapport à la configuration.
+	// Calculate the message expiration time or last-view time according to the configuration.
 	$last_view_forum = AppContext::get_session()->get_cached_data('last_view_forum', 0);
 	$max_time = (time() - (ForumConfig::load()->get_read_messages_storage_duration() * 3600 * 24));
 	$max_time_msg = ($last_view_forum > $max_time) ? $last_view_forum : $max_time;
 	if (AppContext::get_current_user()->get_id() !== -1 && $last_timestamp >= $max_time_msg)
 	{
 		$check_view_id = 0;
-		try {
+		try
+        {
 			$check_view_id = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_view", 'last_view_id', 'WHERE user_id = :user_id AND idtopic = :idtopic', ['user_id' => AppContext::get_current_user()->get_id(), 'idtopic' => $idtopic]);
-		} catch (RowNotFoundException $e) {}
+		}
+        catch (RowNotFoundException $e) {}
 
 		if (!empty($check_view_id) && $check_view_id != $last_msg_id)
 		{
@@ -111,20 +118,24 @@ function mark_topic_as_read($idtopic, $last_msg_id, $last_timestamp)
 			PersistenceContext::get_querier()->insert(PREFIX . "forum_view", ['idtopic' => $idtopic, 'last_view_id' => $last_msg_id, 'user_id' => AppContext::get_current_user()->get_id(), 'timestamp' => time()]);
 		}
 		else
+        {
 			PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET nbr_views = nbr_views + 1 WHERE id = '" . $idtopic . "'");
+        }
 	}
 	else
+    {
 		PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET nbr_views = nbr_views + 1 WHERE id = '" . $idtopic . "'");
+    }
 }
 
-//Gestion de l'historique des actions sur le forum.
-function forum_history_collector($type, $user_id_action = '', $url_action = '')
+// Manage the forum action history.
+function forum_history_collector(string $type, string $user_id_action = '', string $url_action = ''): void
 {
 	PersistenceContext::get_querier()->insert(PREFIX . "forum_history", ['action' => $type, 'user_id' => AppContext::get_current_user()->get_id(), 'user_id_action' => NumberHelper::numeric($user_id_action), 'url' => $url_action, 'timestamp' => time()]);
 }
 
-//Gestion du rss du forum.
-function forum_generate_feeds()
+// Manage the forum RSS feed.
+function forum_generate_feeds(): void
 {
 	Feed::clear_cache('forum');
 }
@@ -139,9 +150,12 @@ $result     = The result set (internal)
 $depth          = The depth (internal)
 ----------------------------------*/
 
-function parentChildSort_r($idField, $parentField, $els, $parentID = 0, &$result = [], &$depth = 0){
-	foreach ($els as $key => $value):
-		if ($value[$parentField] == $parentID){
+function parentChildSort_r(int $idField, int $parentField, array $els, int $parentID = 0, array &$result = [], int &$depth = 0): array
+{
+	foreach ($els as $key => $value)
+    {
+		if ($value[$parentField] == $parentID)
+        {
 			$value['depth'] = $depth;
 			array_push($result, $value);
 			unset($els[$key]);
@@ -152,7 +166,7 @@ function parentChildSort_r($idField, $parentField, $els, $parentID = 0, &$result
 			$parentID = $oldParent;
 			$depth--;
 		}
-	endforeach;
+	}
 	return $result;
 }
 

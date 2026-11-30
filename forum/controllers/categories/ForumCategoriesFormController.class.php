@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 4.1 - 2015 05 15
  * @author      mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class ForumCategoriesFormController extends DefaultCategoriesFormController
 {
-	protected function build_form(HTTPRequestCustom $request)
+	protected function build_form(HTTPRequestCustom $request): void
 	{
 		/** @var ForumCategory $category */
 		$category = $this->get_category();
@@ -29,30 +29,38 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 				new FormFieldSelectChoiceOption(self::$lang['common.link'], ForumCategory::TYPE_URL)
 			], [
 				'events' => ['change' => '
-				if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ') {
+				if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ')
+                {
 					HTMLForms.getField("id_parent").disable();
 					HTMLForms.getField("description").disable();
 					HTMLForms.getField("status").disable();
 					HTMLForms.getField("url").disable();
-					if (HTMLForms.getField("special_authorizations").getValue()) {
+					if (HTMLForms.getField("special_authorizations").getValue())
+                    {
 						jQuery("#' . self::class . '_authorizations > div").eq(1).hide();
 						jQuery("#' . self::class . '_authorizations > div").eq(2).hide();
 					}
-				} else if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_FORUM . ') {
+				}
+                else if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_FORUM . ')
+                {
 					HTMLForms.getField("id_parent").enable();
 					HTMLForms.getField("description").enable();
 					HTMLForms.getField("status").enable();
 					HTMLForms.getField("url").disable();
-					if (HTMLForms.getField("special_authorizations").getValue()) {
+					if (HTMLForms.getField("special_authorizations").getValue())
+                    {
 						jQuery("#' . self::class . '_authorizations > div").eq(1).show();
 						jQuery("#' . self::class . '_authorizations > div").eq(2).show();
 					}
-				} else {
+				}
+                else
+                {
 					HTMLForms.getField("id_parent").enable();
 					HTMLForms.getField("description").enable();
 					HTMLForms.getField("status").disable();
 					HTMLForms.getField("url").enable();
-					if (HTMLForms.getField("special_authorizations").getValue()) {
+					if (HTMLForms.getField("special_authorizations").getValue())
+                    {
 						jQuery("#' . self::class . '_authorizations > div").eq(1).hide();
 						jQuery("#' . self::class . '_authorizations > div").eq(2).hide();
 					}
@@ -64,7 +72,9 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 		$search_category_children_options->add_category_in_excluded_categories(Category::ROOT_CATEGORY);
 
 		if ($category->get_id())
+        {
 			$search_category_children_options->add_category_in_excluded_categories($category->get_id());
+        }
 
 		$fieldset->add_field(self::get_categories_manager()->get_select_categories_form_field('id_parent', self::$lang['form.category'], $category->get_id_parent(), $search_category_children_options,
 			[
@@ -78,9 +88,12 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 		$fieldset->add_field(new FormFieldCheckbox('personalize_rewrited_name', self::$lang['form.rewrited.title.personalize'], $category->rewrited_name_is_personalized(),
 			[
 				'events' => ['click' => '
-					if (HTMLForms.getField("personalize_rewrited_name").getValue()) {
+					if (HTMLForms.getField("personalize_rewrited_name").getValue())
+                    {
 						HTMLForms.getField("rewrited_name").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("rewrited_name").disable();
 					}'
 				]
@@ -138,25 +151,30 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 			[
 				'description' => self::$lang['category.form.authorizations.clue'],
 				'events' => ['click' => '
-					if (HTMLForms.getField("special_authorizations").getValue()) {
+					if (HTMLForms.getField("special_authorizations").getValue())
+                    {
 						jQuery("#' . self::class . '_authorizations").show();
-						if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ' || HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_URL . ') {
+						if (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ' || HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_URL . ')
+                        {
 							jQuery("#' . self::class . '_authorizations > div").eq(1).hide();
 							jQuery("#' . self::class . '_authorizations > div").eq(2).hide();
 						}
-					} else {
+					}
+                    else
+                    {
 						jQuery("#' . self::class . '_authorizations").hide();
 					}'
 				]
 			]
 		));
 
-		// Autorisations cachées à l'édition Si le type est catégorie ou url
+		// Hide permissions when editing if the type is category or URL.
 		$fieldset_authorizations->add_field(new FormFieldFree('hide_authorizations', '', '
 			<script>
 				<!--
 					jQuery(document).ready(function() {
-						if (HTMLForms.getField("special_authorizations").getValue() && (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ' || HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_URL . ')) {
+						if (HTMLForms.getField("special_authorizations").getValue() && (HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_CATEGORY . ' || HTMLForms.getField("type").getValue() == ' . ForumCategory::TYPE_URL . '))
+                        {
 							jQuery("#' . self::class . '_authorizations > div").eq(1).hide();
 							jQuery("#' . self::class . '_authorizations > div").eq(2).hide();
 						}
@@ -180,7 +198,7 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 		$this->form = $form;
 	}
 
-	protected function set_properties()
+	protected function set_properties(): void
 	{
 		parent::set_properties();
 		/** @var ForumCategory $category */
@@ -192,14 +210,22 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 		$category->set_additional_property('color', $this->form->get_value('color'));
 
 		if ($category->get_type() == ForumCategory::TYPE_URL)
+        {
 			$category->set_additional_property('url', $this->form->get_value('url'));
+        }
 		else
+        {
 			$category->set_additional_property('url', '');
+        }
 
 		if ($category->get_type() == ForumCategory::TYPE_FORUM)
+        {
 			$status = $this->form->get_value('status');
+        }
 		else
+        {
 			$status = ForumCategory::STATUS_UNLOCKED;
+        }
 
 		$category->set_additional_property('status', $status);
 		$category->set_additional_property('last_topic_id', (int)$this->form->get_value('last_topic_id'));
@@ -216,9 +242,13 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 					$new_auth = ($new_auth > Category::WRITE_AUTHORIZATIONS) ? ($new_auth - Category::WRITE_AUTHORIZATIONS) : $new_auth;
 
 					if ($new_auth == 1)
+                    {
 						$autorizations[$id] = $new_auth;
+                    }
 					else
+                    {
 						unset($autorizations[$id]);
+                    }
 				}
 			}
 		}
@@ -231,7 +261,7 @@ class ForumCategoriesFormController extends DefaultCategoriesFormController
 		$category->set_authorizations($autorizations);
 	}
 
-	protected function check_authorizations()
+	protected function check_authorizations(): void
 	{
 		if (!ForumAuthorizationsService::check_authorizations()->manage())
 		{

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 11 29
  * @since       PHPBoost 3.0 - 2010 02 07
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -43,10 +43,12 @@ class ForumFeedProvider implements FeedProvider
 				FROM ' . PREFIX . 'forum_topics t
 				LEFT JOIN ' . PREFIX . 'forum_msg msg ON msg.id = t.last_msg_id
 				WHERE t.id_category IN :ids_categories
-				ORDER BY t.last_timestamp DESC LIMIT :limit OFFSET 0', [
+				ORDER BY t.last_timestamp DESC LIMIT :limit OFFSET 0
+                ', [
 					'ids_categories' => $ids_categories,
 					'limit' => 2 * $config->get_number_messages_per_page()
-			]);
+                ]
+            );
 
 			foreach ($results as $row)
 			{

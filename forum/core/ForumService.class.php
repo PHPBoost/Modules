@@ -9,9 +9,9 @@
 
 class ForumService
 {
-	private static $db_querier;
+	private static DBQuerier $db_querier;
 
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$db_querier = PersistenceContext::get_querier();
 	}
@@ -20,7 +20,7 @@ class ForumService
 	 * Count topics number.
 	 * @param string $condition (optional) : Restriction to apply to the list of topics
 	 */
-	public static function count_topics($condition = '', $parameters = [])
+	public static function count_topics(string $condition = '', array $parameters = []): int
 	{
 		return self::$db_querier->count(ForumSetup::$forum_topics_table, $condition, $parameters);
 	}
@@ -29,12 +29,14 @@ class ForumService
 	 * Count messages number.
 	 * @param string $condition (optional) : Restriction to apply to the list of messages
 	 */
-	public static function count_messages($condition = '', $parameters = [])
+	public static function count_messages(string $condition = '', array $parameters = []): int
 	{
 		$messages_number = 0;
-		try {
+		try
+        {
 			$messages_number = PersistenceContext::get_querier()->get_column_value(ForumSetup::$forum_topics_table, 'SUM(nbr_msg)', $condition, $parameters);
-		} catch (RowNotFoundException $e) {}
+		}
+        catch (RowNotFoundException $e) {}
 
 		return $messages_number;
 	}

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 2.0 - 2007 12 10
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -18,8 +18,8 @@ define('FORUM_PM_TRACKING', 2);
 
 class Forum
 {
-    // Ajout d'un message.
-    function Add_msg($idtopic, $id_category, $content, $title, $last_page, $last_page_rewrite, $new_topic = false)
+    // Adds a message.
+    function Add_msg(int $idtopic, int $id_category, string $content, string $title, int $last_page, string $last_page_rewrite, bool $new_topic = false): int
     {
         $last_timestamp = time();
         $properties = [
@@ -33,40 +33,44 @@ class Forum
         ];
 
         $lang = LangLoader::get_all_langs('forum');
-        ##### Insertion message #####
+        ##### Message insertion #####
         $result = PersistenceContext::get_querier()->insert(PREFIX . 'forum_msg', $properties);
         $last_msg_id = $result->get_last_inserted_id();
 
         //Topic
         PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET " . ($new_topic ? '' : 'nbr_msg = nbr_msg + 1, ') . "last_user_id = '" . AppContext::get_current_user()->get_id() . "', last_msg_id = '" . $last_msg_id . "', last_timestamp = '" . $last_timestamp . "' WHERE id = '" . $idtopic . "'");
 
-        //On met à jour le last_topic_id dans la catégorie dans le lequel le message a été posté et ses parents
+        //Updates the last_topic_id in the category in which the message was posted and its parents
         $categories = array_keys(CategoriesService::get_categories_manager('forum')->get_parents($id_category, true));
         PersistenceContext::get_querier()->update(ForumSetup::$forum_cats_table, ['last_topic_id' => $idtopic], 'WHERE id IN :categories_id', ['categories_id' => $categories]);
 
-        //Mise à jour du nombre de messages du membre.
+        //Updates the member's number of messages.
         PersistenceContext::get_querier()->inject("UPDATE " . DB_TABLE_MEMBER . " SET posted_msg = posted_msg + 1 WHERE user_id = '" . AppContext::get_current_user()->get_id() . "'");
 
-        //On marque le topic comme lu.
+        //Marks the topic as read.
         mark_topic_as_read($idtopic, $last_msg_id, $last_timestamp);
 
-        ##### Gestion suivi du sujet mp/mail #####
+        ##### Topic tracking management (PM/mail) #####
         if (!$new_topic)
         {
-            //Message précédent ce nouveau message.
+            //Message preceding this new message.
             $previous_msg_id = 0;
-            try {
+            try
+            {
                 $previous_msg_id = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg", 'MAX(id)', 'WHERE idtopic = :idtopic AND id < :id', ['idtopic' => $idtopic, 'id' => $last_msg_id]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             $title_subject = TextHelper::html_entity_decode($title);
             $title_subject_pm = $title_subject;
             if (AppContext::get_current_user()->get_id() > 0)
             {
                 $pseudo = '';
-                try {
+                try
+                {
                     $pseudo = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MEMBER, 'display_name', 'WHERE user_id = :id', ['id' => AppContext::get_current_user()->get_id()]);
-                } catch (RowNotFoundException $e) {}
+                }
+                catch (RowNotFoundException $e) {}
 
                 $pseudo_pm = '<a href="'. UserUrlBuilder::profile(AppContext::get_current_user()->get_id())->rel() .'" class="offload">' . $pseudo . '</a>';
             }
@@ -84,14 +88,13 @@ class Forum
 
             $preview_content = $parser->get_content();
 
-            //Récupération des membres suivant le sujet.
-            $max_time = time() - SessionsConfig::load()->get_active_session_duration();
+            //Retrieves the members tracking the topic.
             $result = PersistenceContext::get_querier()->select("
-                    SELECT m.user_id, m.display_name, m.email, tr.pm, tr.mail, v.last_view_id
-                    FROM " . PREFIX . "forum_track tr
-                    LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = tr.user_id
-                    LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = :idtopic AND v.user_id = tr.user_id
-                    WHERE tr.idtopic = :idtopic AND v.last_view_id IS NOT NULL AND m.user_id != :user_id
+                SELECT m.user_id, m.display_name, m.email, tr.pm, tr.mail, v.last_view_id
+                FROM " . PREFIX . "forum_track tr
+                LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = tr.user_id
+                LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = :idtopic AND v.user_id = tr.user_id
+                WHERE tr.idtopic = :idtopic AND v.last_view_id IS NOT NULL AND m.user_id != :user_id
                 ", [
                     'idtopic' => $idtopic,
                     'user_id' => AppContext::get_current_user()->get_id()
@@ -100,7 +103,7 @@ class Forum
 
             while ($row = $result->fetch())
             {
-                //Envoi un Mail à ceux dont le last_view_id est le message précedent.
+                //Sends a mail to those whose last_view_id is the previous message.
                 if ($row['last_view_id'] == $previous_msg_id && $row['mail'] == '1')
                 {
                     $mail_content = FormatingHelper::second_parse($preview_content);
@@ -111,7 +114,7 @@ class Forum
                     );
                 }
 
-                //Envoi un MP à ceux dont le last_view_id est le message précedent.
+                //Sends a PM to those whose last_view_id is the previous message.
                 if ($row['last_view_id'] == $previous_msg_id && $row['pm'] == '1')
                 {
                     $content = sprintf($lang['forum.email.new.post'], $row['display_name'], $title_subject_pm, AppContext::get_current_user()->get_display_name(), $preview_content, '<a href="' . $next_msg_link . '">' . $next_msg_link . '</a>', '<a href="/forum/action.php?ut=' . $idtopic . '&trt=2">/forum/action.php?ut=' . $idtopic . '&trt=2</a>');
@@ -130,14 +133,14 @@ class Forum
             HooksService::execute_hook_action('add', 'forum', array_merge($properties, ['id' => $last_msg_id, 'title' => $title, 'url' => Url::to_rel($next_msg_link)]));
         }
 
-        forum_generate_feeds(); //Regénération du flux rss.
+        forum_generate_feeds(); //Regenerates the RSS feed.
         ForumCategoriesCache::invalidate();
 
         return $last_msg_id;
     }
 
-    //Ajout d'un sujet.
-    function Add_topic($id_category, $title, $subtitle, $content, $type)
+    //Adds a topic.
+    function Add_topic(int $id_category, string $title, string $subtitle, string $content, string $type): array
     {
         $properties = [
             'id_category'    => $id_category,
@@ -157,62 +160,72 @@ class Forum
         ];
 
         $result = PersistenceContext::get_querier()->insert(PREFIX . "forum_topics", $properties);
-        $last_topic_id = $result->get_last_inserted_id(); //Dernier topic inseré
+        $last_topic_id = $result->get_last_inserted_id(); //Last inserted topic
 
-        $last_msg_id = $this->Add_msg($last_topic_id, $id_category, $content, $title, 0, 0, true); //Insertion du message.
+        $last_msg_id = $this->Add_msg($last_topic_id, $id_category, $content, $title, 0, 0, true); //Inserts the message.
         PersistenceContext::get_querier()->update(PREFIX . 'forum_topics', ['first_msg_id' => $last_msg_id], 'WHERE id=:id', ['id' => $last_topic_id]);
 
-        forum_generate_feeds(); //Regénération des flux flux
+        forum_generate_feeds(); //Regenerates the feeds
         ForumCategoriesCache::invalidate();
 
-        HooksService::execute_hook_action('forum_add_topic', 'forum', array_merge($properties, ['id' => $last_topic_id, 'url' => Url::to_rel('/forum/topic.php?id=' . $last_topic_id, '-' . $last_topic_id . (ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($title) : '') . '.php')]));
+        $topic_url = ServerEnvironmentConfig::load()->is_url_rewriting_enabled()
+            ? '/forum/-' . $last_topic_id . '-' . Url::encode_rewrite($title) . '.php'
+            : '/forum/topic.php?id=' . $last_topic_id;
+        HooksService::execute_hook_action('forum_add_topic', 'forum', array_merge($properties, ['id' => $last_topic_id, 'url' => Url::to_rel($topic_url)]));
 
         return [$last_topic_id, $last_msg_id];
     }
 
-    //Edition d'un message.
-    function Update_msg($idtopic, $idmsg, $content, $user_id_msg, $history = true)
+    //Edits a message.
+    function Update_msg(int $idtopic, int $idmsg, string $content, int $user_id_msg, bool $history = true): int
     {
         $config = ForumConfig::load();
 
-        //Marqueur d'édition du message?
+        // Edit marker for the message?
         $edit_mark = (!ForumAuthorizationsService::check_authorizations()->hide_edition_mark()) ? ", timestamp_edit = '" . time() . "', user_id_edit = '" . AppContext::get_current_user()->get_id() . "'" : '';
         PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_msg SET content = '" . FormatingHelper::strparse($content) . "'" . $edit_mark . " WHERE id = '" . $idmsg . "'");
 
         $last_timestamp = time();
-        //Mise à jour de la date du dernier message du topic pour marquer le message comme non lu chez les autres membres
+        //Updates the date of the topic's last message to mark the message as unread for the other members
         PersistenceContext::get_querier()->update(PREFIX . "forum_topics", ['last_timestamp' => $last_timestamp], 'WHERE id = :idtopic', ['idtopic' => $idtopic]);
 
-        //On récupère l'id de la catégorie du topic.
+        //Retrieves the category ID of the topic.
         $topic_id_category = 0;
-        try {
+        try
+        {
             $topic_id_category = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_topics", 'id_category', 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
-        //On met à jour le last_topic_id dans la catégorie dans le lequel le message a été posté et ses parents
+        //Updates the last_topic_id in the category in which the message was posted and its parents
         $categories = array_keys(CategoriesService::get_categories_manager('forum')->get_parents($topic_id_category, true));
         PersistenceContext::get_querier()->update(ForumSetup::$forum_cats_table, ['last_topic_id' => $idtopic], 'WHERE id IN :categories_id', ['categories_id' => $categories]);
 
-        //On supprime les marqueurs de messages lus pour ce message.
+        //Deletes the read-message markers for this message.
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_view', 'WHERE idtopic=:id AND last_view_id=:id_message', ['id' => $idtopic, 'id_message' => $idmsg]);
 
-        //On marque le topic comme lu pour le posteur
+        //Marks the topic as read for the poster
         mark_topic_as_read($idtopic, $idmsg, $last_timestamp);
 
         $nbr_msg_before = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic AND id < :id', ['idtopic' => $idtopic, 'id' => $idmsg]);
 
-        //Calcul de la page sur laquelle se situe le message.
+        //Computes the page on which the message is located.
         $msg_page = ceil( ($nbr_msg_before + 1) / $config->get_number_messages_per_page() );
         $msg_page_rewrite = ($msg_page > 1) ? '-' . $msg_page : '';
         $msg_page = ($msg_page > 1) ? '&pt=' . $msg_page : '';
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         if (AppContext::get_current_user()->get_id() != $user_id_msg && $history)
-        forum_history_collector(H_EDIT_MSG, $user_id_msg, 'topic' . url('.php?id=' . $idtopic . $msg_page, '-' . $idtopic .  $msg_page_rewrite . '.php', '&') . '#m' . $idmsg);
+        {
+            forum_history_collector(H_EDIT_MSG, $user_id_msg, 'topic' . url('.php?id=' . $idtopic . $msg_page, '-' . $idtopic .  $msg_page_rewrite . '.php', '&') . '#m' . $idmsg);
+        }
 
-        try {
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $topic = [];
         }
 
@@ -221,8 +234,8 @@ class Forum
         return $nbr_msg_before;
     }
 
-    //Edition d'un sujet.
-    function Update_topic($idtopic, $idmsg, $title, $subtitle, $content, $type, $user_id_msg)
+    //Edits a topic.
+    function Update_topic(int $idtopic, int $idmsg, string $title, string $subtitle, string $content, string $type, int $user_id_msg): void
     {
         $properties = [
             'title'    => $title,
@@ -230,97 +243,123 @@ class Forum
             'type'     => $type
         ];
 
-        //Mise à jour du sujet.
+        //Updates the topic.
         PersistenceContext::get_querier()->update(PREFIX . 'forum_topics', $properties, 'WHERE id=:id', ['id' => $idtopic]);
-        //Mise à jour du contenu du premier message du sujet.
+        //Updates the content of the topic's first message.
         $this->Update_msg($idtopic, $idmsg, $content, $user_id_msg, NO_HISTORY);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         if (AppContext::get_current_user()->get_id() != $user_id_msg)
-        forum_history_collector(H_EDIT_TOPIC, $user_id_msg, 'topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '.php', '&'));
+        {
+            forum_history_collector(H_EDIT_TOPIC, $user_id_msg, 'topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '.php', '&'));
+        }
         $topic = [];
-        try {
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         $hook_url = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? 'topic-' . $idtopic . '-' . Url::encode_rewrite($title) . '.php' : 'topic.php?id=' . $idtopic;
         HooksService::execute_hook_action('forum_edit_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/' . $hook_url)]));
     }
 
-    //Supression d'un message.
-    function Del_msg($idmsg, $idtopic, $id_category, $first_msg_id, $last_msg_id, $last_timestamp, $msg_user_id)
+    //Deletes a message.
+    function Del_msg(int $idmsg, int $idtopic, int $id_category, int $first_msg_id, int $last_msg_id, int $last_timestamp, int $msg_user_id): array
     {
         $config = ForumConfig::load();
 
-        if ($first_msg_id != $idmsg) //Suppression d'un message.
+        if ($first_msg_id != $idmsg) //Deleting a message.
         {
-            //On compte le nombre de messages du topic avant l'id supprimé.
+            //Counts the number of messages of the topic before the deleted ID.
             $nbr_msg = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic AND id < :id', ['idtopic' => $idtopic, 'id' => $idmsg]);
-            //On supprime le message demandé.
+            //Deletes the requested message.
             PersistenceContext::get_querier()->delete(PREFIX . 'forum_msg', 'WHERE id=:id', ['id' => $idmsg]);
-            //On met à jour la table forum_topics.
+            //Updates the forum_topics table.
             $actual_nbr_msg = 0;
-            try {
+            try
+            {
                 $actual_nbr_msg = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_topics", 'nbr_msg', 'WHERE id=:id', ['id' => $idtopic]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             if (!empty($actual_nbr_msg))
-                PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET nbr_msg = nbr_msg - 1 WHERE id = '" . $idtopic . "'");
-            //Récupération du message précédent celui supprimé afin de rediriger vers la bonne ancre.
-            $previous_msg_id = 0;
-            try {
-                $previous_msg_id = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg" , 'id', 'WHERE idtopic = :idtopic AND id < :id ORDER BY timestamp DESC LIMIT 1', ['idtopic' => $idtopic, 'id' => $idmsg]);
-            } catch (RowNotFoundException $e) {}
-
-            if ($last_msg_id == $idmsg) //On met à jour le dernier message posté dans la liste des topics.
             {
-                //On cherche les infos à propos de l'avant dernier message afin de mettre la table forum_topics à jour.
-                try {
+                PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET nbr_msg = nbr_msg - 1 WHERE id = '" . $idtopic . "'");
+            }
+            //Retrieves the message preceding the deleted one in order to redirect to the right anchor.
+            $previous_msg_id = 0;
+            try
+            {
+                $previous_msg_id = PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_msg" , 'id', 'WHERE idtopic = :idtopic AND id < :id ORDER BY timestamp DESC LIMIT 1', ['idtopic' => $idtopic, 'id' => $idmsg]);
+            }
+            catch (RowNotFoundException $e) {}
+
+            $id_before_last = [];
+
+            if ($last_msg_id == $idmsg) //Updates the last posted message in the topics list.
+            {
+                //Looks up the info about the second-to-last message in order to update the forum_topics table.
+                try
+                {
                     $id_before_last = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_msg', ['user_id', 'timestamp'], 'WHERE id=:id', ['id' => $previous_msg_id]);
-                } catch (RowNotFoundException $e) {
+                }
+                catch (RowNotFoundException $e)
+                {
                     $error_controller = PHPBoostErrors::unexisting_element();
                     DispatchManager::redirect($error_controller);
                 }
 
                 PersistenceContext::get_querier()->update(PREFIX . 'forum_topics', ['last_user_id' => $id_before_last['user_id'], 'last_msg_id' => $previous_msg_id, 'last_timestamp' => $id_before_last['timestamp']], 'WHERE id=:id', ['id' => $idtopic]);
 
-                //On met maintenant a jour le last_topic_id dans les catégories.
+                //Now updates the last_topic_id in the categories.
                 $this->Update_last_topic_id($id_category);
             }
 
-            //On retire un msg au membre.
+            //Removes one message from the member.
             $user_posted_msg_number = 0;
-            try {
+            try
+            {
                 $user_posted_msg_number = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MEMBER, 'posted_msg', 'WHERE user_id=:id', ['id' => $msg_user_id]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             if (!empty($user_posted_msg_number))
+            {
                 PersistenceContext::get_querier()->inject("UPDATE " . DB_TABLE_MEMBER . " SET posted_msg = posted_msg - 1 WHERE user_id = '" . $msg_user_id . "'");
+            }
 
-            // Mise à jour du dernier message lu par les membres.
+            //Updates the last message read by the members.
             PersistenceContext::get_querier()->update(PREFIX . 'forum_view', ['last_view_id' => $previous_msg_id], 'WHERE last_view_id=:id', ['id' => $idmsg]);
 
-            //On marque le topic comme lu, si c'est le dernier du message du topic.
+            //Marks the topic as read if it is the last message of the topic.
             if ($last_msg_id == $idmsg)
-            mark_topic_as_read($idtopic, $previous_msg_id, $last_timestamp);
+            {
+                mark_topic_as_read($idtopic, $previous_msg_id, $last_timestamp);
+            }
 
-            //Insertion de l'action dans l'historique.
+            //Inserts the action into the history.
             if ($msg_user_id != AppContext::get_current_user()->get_id())
             {
-                //Calcul de la page sur laquelle se situe le message.
+                //Computes the page on which the message is located.
                 $msg_page = ceil($nbr_msg / $config->get_number_messages_per_page());
                 $msg_page_rewrite = ($msg_page > 1) ? '-' . $msg_page : '';
                 $msg_page = ($msg_page > 1) ? '&pt=' . $msg_page : '';
                 forum_history_collector(H_DELETE_MSG, $msg_user_id, 'topic' . url('.php?id=' . $idtopic . $msg_page, '-' . $idtopic .  $msg_page_rewrite . '.php', '&') . '#m' . $previous_msg_id);
             }
             else
+            {
                 $msg_page = $msg_page_rewrite = '';
-            forum_generate_feeds(); //Regénération des flux flux
+            }
+            forum_generate_feeds(); //Regenerates the feeds
             ForumCategoriesCache::invalidate();
 
-            try {
+            try
+            {
                 $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $topic = [];
             }
 
@@ -328,230 +367,289 @@ class Forum
 
             return [$nbr_msg, $previous_msg_id];
         }
-
         return [false, false];
     }
 
-    //Suppresion d'un sujet.
-    function Del_topic($idtopic, $generate_rss = true)
+    //Deletes a topic.
+    function Del_topic(int $idtopic, bool $generate_rss = true): void
     {
-        try {
+        $topic = [];
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['title', 'id_category', 'user_id'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
 
         $topic['user_id'] = (int)$topic['user_id'];
 
-        //On ne supprime pas de msg aux membres ayant postés dans le topic => trop de requêtes.
-        //On compte le nombre de messages du topic.
+        //We do not remove messages from the members who posted in the topic => too many queries.
+        //Counts the number of messages of the topic.
         $nbr_msg = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic', ['idtopic' => $idtopic]);
         $nbr_msg = !empty($nbr_msg) ? NumberHelper::numeric($nbr_msg) : 1;
 
-        //On rippe le topic ainsi que les messages du topic.
+        //Deletes the topic and its messages.
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_msg', 'WHERE idtopic=:id', ['id' => $idtopic]);
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_topics', 'WHERE id=:id', ['id' => $idtopic]);
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_poll', 'WHERE idtopic=:id', ['id' => $idtopic]);
 
-        //On met maintenant a jour le last_topic_id dans les catégories.
+        //Now updates the last_topic_id in the categories.
         $this->Update_last_topic_id($topic['id_category']);
 
-        //Topic supprimé, on supprime les marqueurs de messages lus pour ce topic.
+        //Topic deleted, now deletes the read-message markers for this topic.
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_view', 'WHERE idtopic=:id', ['id' => $idtopic]);
 
-        //On supprime l'alerte.
+        //Deletes the alert.
         $this->Del_alert_topic($idtopic);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         if ($topic['user_id'] != AppContext::get_current_user()->get_id())
+        {
             forum_history_collector(H_DELETE_TOPIC, $topic['user_id'], 'forum' . url('.php?id=' . $topic['id_category'], '-' . $topic['id_category'] . '.php', '&'));
+        }
 
         if ($generate_rss)
-            forum_generate_feeds(); //Regénération des flux flux
+        {
+            forum_generate_feeds(); //Regenerates the feeds
+        }
 
         ForumCategoriesCache::invalidate();
 
         HooksService::execute_hook_action('forum_delete_topic', 'forum', array_merge($topic, ['id' => $idtopic]));
     }
 
-    //Suivi d'un sujet.
-    function Track_topic($idtopic, $tracking_type = 0)
+    //Tracks a topic.
+    function Track_topic(int $idtopic, int $tracking_type = 0): void
     {
         $config = ForumConfig::load();
 
         list($mail, $pm, $track) = [0, 0, 0];
-        if ($tracking_type == 0) //Suivi par email.
+        if ($tracking_type == 0)
+        {
             $track = '1';
-        elseif ($tracking_type == 1) //Suivi par email.
+        }
+        elseif ($tracking_type == 1)
+        {
             $mail = '1';
-        elseif ($tracking_type == 2) //Suivi par email.
+        }
+        elseif ($tracking_type == 2)
+        {
             $pm = '1';
+        }
 
         $exist = PersistenceContext::get_querier()->count(PREFIX . 'forum_track', 'WHERE user_id = :user_id AND idtopic = :idtopic', ['user_id' => AppContext::get_current_user()->get_id(), 'idtopic' => $idtopic]);
         if ($exist == 0)
+        {
             PersistenceContext::get_querier()->insert(PREFIX . "forum_track", ['idtopic' => $idtopic, 'user_id' => AppContext::get_current_user()->get_id(), 'track' => $track, 'pm' => $pm, 'mail' => $mail]);
+        }
         elseif ($tracking_type == 0)
+        {
             PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['track' => 1], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+        }
         elseif ($tracking_type == 1)
+        {
             PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['mail' => 1], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+        }
         elseif ($tracking_type == 2)
+        {
             PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['pm' => 1], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+        }
 
-        //Limite de sujets suivis?
+        //Limit of tracked topics?
         if (!ForumAuthorizationsService::check_authorizations()->unlimited_topics_tracking())
         {
             $tracked_topics_number = 0;
-            //Récupère l'id du topic le plus vieux autorisé par la limite de sujet suivis.
-            try {
+            //Retrieves the ID of the oldest topic allowed by the tracked-topics limit.
+            try
+            {
                 $tracked_topics_number = PersistenceContext::get_querier()->select_single_row_query("
-                        SELECT COUNT(*) as number
-                        FROM " . PREFIX . "forum_track
-                        WHERE user_id = :user_id
-                        ORDER BY id DESC
-                        LIMIT " . $config->get_max_topic_number_in_favorite()
+                    SELECT COUNT(*) as number
+                    FROM " . PREFIX . "forum_track
+                    WHERE user_id = :user_id
+                    ORDER BY id DESC
+                    LIMIT " . $config->get_max_topic_number_in_favorite()
                     , [
                         'user_id' => AppContext::get_current_user()->get_id()
                     ]
                 );
             } catch (RowNotFoundException $e) {}
 
-            //Suppression des sujets suivis dépassant le nbr maximum autorisé.
+            //Deletes the tracked topics exceeding the maximum allowed number.
             if (!empty($tracked_topics_number))
+            {
                 PersistenceContext::get_querier()->delete(PREFIX . 'forum_track', 'WHERE user_id=:id  AND id < :number', ['id' => AppContext::get_current_user()->get_id(), 'number' => $tracked_topics_number['number']]);
+            }
         }
     }
 
-    //Retrait du suivi d'un sujet.
-    function Untrack_topic($idtopic, $tracking_type = 0)
+    //Removes the tracking of a topic.
+    function Untrack_topic(int $idtopic, int $tracking_type = 0): void
     {
-        if ($tracking_type == 1) //Par mail
+        $info = [];
+        if ($tracking_type == 1) //By mail
         {
-            try {
+            try
+            {
                 $info = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_track', ["pm", "track"], 'WHERE user_id=:user_id AND idtopic=:idtopic', ['user_id' => AppContext::get_current_user()->get_id(), 'idtopic' => $idtopic]);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_element();
                 DispatchManager::redirect($error_controller);
             }
 
             if ($info['track'] == 0 && $info['pm'] == 0)
+            {
                 PersistenceContext::get_querier()->delete(PREFIX . 'forum_track', 'WHERE idtopic=:id AND user_id =:user_id', ['id' => $idtopic, 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
             else
+            {
                 PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['mail' => 0], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
         }
-        elseif ($tracking_type == 2) //Par mp
+        elseif ($tracking_type == 2) //By PM
         {
-            try {
+            try
+            {
                 $info = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_track', ["mail", "track"], 'WHERE user_id=:user_id AND idtopic=:idtopic', ['user_id' => AppContext::get_current_user()->get_id(), 'idtopic' => $idtopic]);
-                } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_element();
                 DispatchManager::redirect($error_controller);
             }
 
             if ($info['mail'] == 0 && $info['track'] == 0)
+            {
                 PersistenceContext::get_querier()->delete(PREFIX . 'forum_track', 'WHERE idtopic=:id AND user_id =:user_id', ['id' => $idtopic, 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
             else
+            {
                 PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['pm' => 0], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
         }
-        else //Suivi
+        else //Tracking
         {
-            try {
+            try
+            {
                 $info = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_track', ["mail", "pm"], 'WHERE user_id=:user_id AND idtopic=:idtopic', ['user_id' => AppContext::get_current_user()->get_id(), 'idtopic' => $idtopic]);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_element();
                 DispatchManager::redirect($error_controller);
             }
 
             if ($info['mail'] == 0 && $info['pm'] == 0)
+            {
                 PersistenceContext::get_querier()->delete(PREFIX . 'forum_track', 'WHERE idtopic=:id AND user_id =:user_id', ['id' => $idtopic, 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
             else
+            {
                 PersistenceContext::get_querier()->update(PREFIX . "forum_track", ['track' => 0], 'WHERE idtopic = :idtopic AND user_id = :user_id', ['idtopic' => $idtopic , 'user_id' => AppContext::get_current_user()->get_id()]);
+            }
         }
     }
 
-    //Verrouillage d'un sujet.
-    function Lock_topic($idtopic)
+    //Locks a topic.
+    function Lock_topic(int $idtopic): void
     {
         PersistenceContext::get_querier()->update(PREFIX . "forum_topics", ['status' => 0], 'WHERE id = :id', ['id' => $idtopic]);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_LOCK_TOPIC, 0, 'topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '.php', '&'));
 
-        try {
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $topic = [];
         }
 
         if (!empty($topic))
-            HooksService::execute_hook_action('forum_lock_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic.php?id=' . $idtopic, '-' . $idtopic . (ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic['title']) : '') . '.php')]));
+        {
+            HooksService::execute_hook_action('forum_lock_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '-' . Url::encode_rewrite($topic['title']) . '.php'))]));
+        }
     }
 
-    //Déverrouillage d'un sujet.
-    function Unlock_topic($idtopic)
+    //Unlocks a topic.
+    function Unlock_topic(int $idtopic): void
     {
         PersistenceContext::get_querier()->update(PREFIX . "forum_topics", ['status' => 1], 'WHERE id = :id', ['id' => $idtopic]);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_UNLOCK_TOPIC, 0, 'topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '.php', '&'));
 
-        try {
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $topic = [];
         }
 
         if (!empty($topic))
-            HooksService::execute_hook_action('forum_unlock_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic.php?id=' . $idtopic, '-' . $idtopic . (ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic['title']) : '') . '.php')]));
+        {
+            HooksService::execute_hook_action('forum_unlock_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '-' . Url::encode_rewrite($topic['title']) . '.php'))]));
+        }
     }
 
-    //Déplacement d'un sujet.
-    function Move_topic($idtopic, $id_category, $id_category_dest)
+    //Moves a topic.
+    function Move_topic(int $idtopic, int $id_category, int $id_category_dest): void
     {
-        //On va chercher le nombre de messages dans la table topics
-        try {
+        //Fetches the number of messages in the topics table
+        try
+        {
             $topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ['id', 'user_id', 'id_category', 'title', 'subtitle', 'nbr_msg', 'last_msg_id', 'first_msg_id', 'last_timestamp', 'status', 'display_msg'], 'WHERE id=:id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
 
         $topic['nbr_msg'] = !empty($topic['nbr_msg']) ? NumberHelper::numeric($topic['nbr_msg']) : 1;
 
-        //On déplace le topic dans la nouvelle catégorie
+        //Moves the topic to the new category
         PersistenceContext::get_querier()->update(PREFIX . "forum_topics", ['id_category' => $id_category_dest], 'WHERE id = :id', ['id' => $idtopic]);
 
-        //On met maintenant a jour le last_topic_id dans les catégories.
+        //Now updates the last_topic_id in the categories.
         $this->Update_last_topic_id($id_category);
 
-        //On met maintenant a jour le last_topic_id dans les catégories.
+        //Now updates the last_topic_id in the categories.
         $this->Update_last_topic_id($id_category_dest);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_MOVE_TOPIC, $topic['user_id'], 'topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '.php', '&'));
 
         ForumCategoriesCache::invalidate();
 
         $categories_cache = ForumCategoriesCache::load();
-        HooksService::execute_hook_action('forum_move_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic.php?id=' . $idtopic, '-' . $idtopic . (ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic['title']) : '') . '.php')]), StringVars::replace_vars(LangLoader::get_message('forum.specific_hook.forum_move_topic.description', 'common', 'forum'), ['old_category' => $categories_cache->get_category($id_category)->get_name(), 'new_category' => $categories_cache->get_category($id_category_dest)->get_name()]));
+        HooksService::execute_hook_action('forum_move_topic', 'forum', array_merge($topic, ['url' => Url::to_rel('/forum/topic' . url('.php?id=' . $idtopic, '-' . $idtopic . '-' . Url::encode_rewrite($topic['title']) . '.php'))]), StringVars::replace_vars(LangLoader::get_message('forum.specific_hook.forum_move_topic.description', 'common', 'forum'), ['old_category' => $categories_cache->get_category($id_category)->get_name(), 'new_category' => $categories_cache->get_category($id_category_dest)->get_name()]));
     }
 
-    //Déplacement d'un sujet
-    function Cut_topic($id_msg_cut, $idtopic, $id_category, $id_category_dest, $title, $subtitle, $content, $type, $msg_user_id, $last_user_id, $last_msg_id)
+    //Splits a topic
+    function Cut_topic(int $id_msg_cut, int $idtopic, int $id_category, int $id_category_dest, string $title, string $subtitle, string $content, string $type, int $msg_user_id, int $last_user_id, int $last_msg_id): int
     {
         $now = new Date();
-        //Calcul du nombre de messages déplacés.
+        //Computes the number of moved messages.
         $nbr_msg = PersistenceContext::get_querier()->count(PREFIX . "forum_msg", 'WHERE idtopic = :idtopic AND id >= :id', ['idtopic' => $idtopic, 'id' => $id_msg_cut]);
         $nbr_msg = !empty($nbr_msg) ? NumberHelper::numeric($nbr_msg) : 1;
 
-        //Insertion nouveau topic.
+        //Inserts the new topic.
         $result = PersistenceContext::get_querier()->insert(PREFIX . "forum_topics", ['id_category' => $id_category_dest, 'title' => $title, 'subtitle' => $subtitle, 'user_id' => $msg_user_id, 'nbr_msg' => $nbr_msg, 'nbr_views' => 0, 'last_user_id' => $last_user_id, 'last_msg_id' => $last_msg_id, 'last_timestamp' => $now->get_timestamp(), 'first_msg_id' => $id_msg_cut, 'type' => $type, 'status' => 1, 'aprob' => 0]);
-        $last_topic_id = $result->get_last_inserted_id(); //Dernier topic inseré
+        $last_topic_id = $result->get_last_inserted_id(); //Last inserted topic
 
-        //Mise à jour du message.
+        //Updates the message.
         PersistenceContext::get_querier()->update(PREFIX . "forum_msg", ['content' => $content], 'WHERE id = :id', ['id' => $id_msg_cut]);
 
-        //Déplacement des messages.
+        //Moves the messages.
         $messages_to_move = [];
         $result = PersistenceContext::get_querier()->select_rows(PREFIX . 'forum_msg', ['id'], 'WHERE idtopic = :idtopic AND id >= :id', ['idtopic' => $idtopic, 'id' => $id_msg_cut]);
         while ($row = $result->fetch())
@@ -561,32 +659,38 @@ class Forum
         $result->dispose();
 
         if (!empty($messages_to_move))
+        {
             PersistenceContext::get_querier()->update(PREFIX . "forum_msg", ['idtopic' => $last_topic_id], 'WHERE id IN :ids_list', ['ids_list' => $messages_to_move]);
+        }
 
-        //Mise à jour de l'ancien topic
-        try {
+        //Updates the old topic
+        $previous_topic = [];
+        try
+        {
             $previous_topic = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_msg', ['id', 'user_id', 'timestamp'], 'WHERE id<:id AND idtopic =:idtopic ORDER BY timestamp DESC LIMIT 0, 1', ['id' => $id_msg_cut, 'idtopic' => $idtopic]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
 
         PersistenceContext::get_querier()->inject("UPDATE " . PREFIX . "forum_topics SET last_user_id = '" . $previous_topic['user_id'] . "', last_msg_id = '" . $previous_topic['id'] . "', nbr_msg = nbr_msg - " . $nbr_msg . ", last_timestamp = '" . $previous_topic['timestamp'] . "'  WHERE id = '" . $idtopic . "'");
 
-        //Mise à jour de l'ancienne catégorie, si elle est différente.
+        //Updates the old category, if it is different.
         if ($id_category != $id_category_dest)
         {
-            //On met maintenant a jour le last_topic_id dans les catégories.
+            //Now updates the last_topic_id in the categories.
             $this->Update_last_topic_id($id_category_dest);
         }
 
-        //On met maintenant a jour le last_topic_id dans les catégories.
+        //Now updates the last_topic_id in the categories.
         $this->Update_last_topic_id($id_category);
 
-        //On marque comme lu le message avant le message scindé qui est le dernier message de l'ancienne catégorie pour tous les utilisateurs.
+        //Marks as read the message before the split message, which is the last message of the old category, for all the users.
         PersistenceContext::get_querier()->update(PREFIX . "forum_view", ['last_view_id' => $previous_topic['id'], 'timestamp' => time()], 'WHERE idtopic = :idtopic', ['idtopic' => $idtopic]);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_CUT_TOPIC, 0, 'topic' . url('.php?id=' . $last_topic_id, '-' . $last_topic_id . '.php', '&'));
 
         ForumCategoriesCache::invalidate();
@@ -594,14 +698,17 @@ class Forum
         return $last_topic_id;
     }
 
-    //Ajoute une alerte sur un sujet.
-    function Alert_topic($alert_post, $alert_title, $alert_content)
+    //Adds an alert on a topic.
+    function Alert_topic(int $alert_post, string $alert_title, string $alert_content): void
     {
         $lang = LangLoader::get_all_langs('forum');
-
-        try {
+        $topic_infos = [];
+        try
+        {
             $topic_infos = PersistenceContext::get_querier()->select_single_row(PREFIX . 'forum_topics', ["id_category", "title"], 'WHERE id=:id', ['id' => $alert_post]);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_element();
             DispatchManager::redirect($error_controller);
         }
@@ -627,9 +734,9 @@ class Forum
         //It's an alert, we will be able to manage other kinds of contributions in the module if we choose to use a type.
         $contribution->set_type('alert');
 
-        //Assignation des autorisations d'écriture / Writing authorization assignation
+        //Writing authorization assignation
         $contribution->set_auth(
-        //On déplace le bit sur l'autorisation obtenue pour le mettre sur celui sur lequel travaille les contributions, à savoir Contribution::CONTRIBUTION_AUTH_BIT
+        //We shift the authorization bit to the one with which the contribution class works, namely Contribution::CONTRIBUTION_AUTH_BIT
         //We shift the authorization bit to the one with which the contribution class works, Contribution::CONTRIBUTION_AUTH_BIT
             Authorizations::capture_and_shift_bit_auth(
                 CategoriesService::get_categories_manager('forum')->get_heritated_authorizations($topic_infos['id_category'], Category::MODERATION_AUTHORIZATIONS, Authorizations::AUTH_CHILD_PRIORITY),
@@ -641,15 +748,15 @@ class Forum
         ContributionService::save_contribution($contribution);
     }
 
-    //Passe en résolu une alerte sur un sujet.
-    function Solve_alert_topic($id_alert)
+    //Marks an alert on a topic as solved.
+    function Solve_alert_topic(int $id_alert): void
     {
         PersistenceContext::get_querier()->update(PREFIX . "forum_alerts", ['status' => 1, 'idmodo' => AppContext::get_current_user()->get_id()], 'WHERE id = :id', ['id' => $id_alert]);
 
-        //Insertion de l'action dans l'historique.
-        forum_history_collector(H_SOLVE_ALERT, 0, 'moderation_forum.php?action=alert&id=' . $id_alert, '', '&');
+        //Inserts the action into the history.
+        forum_history_collector(H_SOLVE_ALERT, 0, 'moderation_forum.php?action=alert&id=' . $id_alert);
 
-        //Si la contribution associée n'est pas réglée, on la règle
+        //If the corresponding contribution is not settled, we settle it
         $corresponding_contributions = ContributionService::find_by_criteria('forum', $id_alert, 'alert');
         if (count($corresponding_contributions) > 0)
         {
@@ -661,21 +768,21 @@ class Forum
         }
     }
 
-    //Passe en attente une alerte sur un sujet.
-    function Wait_alert_topic($id_alert)
+    //Marks an alert on a topic as pending.
+    function Wait_alert_topic(int $id_alert): void
     {
         PersistenceContext::get_querier()->update(PREFIX . 'forum_alerts', ['status' => 0, 'idmodo' => 0], 'WHERE id=:id', ['id' => $id_alert]);
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_WAIT_ALERT, 0, 'moderation_forum.php?action=alert&id=' . $id_alert);
     }
 
-    //Supprime une alerte sur un sujet.
-    function Del_alert_topic($id_alert)
+    //Deletes an alert on a topic.
+    function Del_alert_topic(int $id_alert): void
     {
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_alerts', 'WHERE id=:id', ['id' => $id_alert]);
 
-        //Si la contribution associée n'est pas réglée, on la règle
+        //If the corresponding contribution is not settled, we settle it
         $corresponding_contributions = ContributionService::find_by_criteria('forum', $id_alert, 'alert');
         if (count($corresponding_contributions) > 0)
         {
@@ -685,105 +792,125 @@ class Forum
             ContributionService::delete_contribution($file_contribution);
         }
 
-        //Insertion de l'action dans l'historique.
+        //Inserts the action into the history.
         forum_history_collector(H_DEL_ALERT);
     }
 
-    //Ajout d'un sondage.
-    function Add_poll($idtopic, $question, $answers, $nbr_votes, $type)
+    //Adds a poll.
+    function Add_poll(int $idtopic, string $question, array $answers, int $nbr_votes, string $type): void
     {
         $topic_title = '';
-        try {
+        try
+        {
             $topic_title = PersistenceContext::get_querier()->get_column_value(ForumSetup::$forum_topics_table, 'title', 'WHERE id = :id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         $properties = ['idtopic' => $idtopic, 'question' => $question, 'answers' => implode('|', $answers), 'voter_id' => 0, 'votes' => trim(str_repeat('0|', $nbr_votes)), 'type' => NumberHelper::numeric($type)];
         PersistenceContext::get_querier()->insert(PREFIX . "forum_poll", $properties);
-        HooksService::execute_hook_action('forum_add_poll', 'forum', array_merge($properties, ['id' => $idtopic, 'title' => $question, 'url' => Url::to_rel('/forum/topic.php?id=' . $idtopic, '-' . $idtopic . ($topic_title && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic_title) : '') . '.php')]));
+        HooksService::execute_hook_action('forum_add_poll', 'forum', array_merge($properties, ['id' => $idtopic, 'title' => $question, 'url' => Url::to_rel('/forum/topic' . url('.php?id=' . $idtopic, '-' . $idtopic . ($topic_title ? '-' . Url::encode_rewrite($topic_title) : '') . '.php'))]));
     }
 
-    //Edition d'un sondage.
-    function Update_poll($idtopic, $question, $answers, $type)
+    //Edits a poll.
+    function Update_poll(int $idtopic, string $question, array $answers, string $type): void
     {
-        //Vérification => vérifie si il n'y a pas de nouvelle réponses à ajouter.
+        //Check => checks whether there are no new answers to add.
         $previous_votes = [];
-        try {
+        try
+        {
             $previous_votes = explode('|', PersistenceContext::get_querier()->get_column_value(PREFIX . "forum_poll", 'votes', 'WHERE idtopic = :idtopic', ['idtopic' => $idtopic]));
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         $votes = [];
-        foreach ($answers as $key => $answer_value) //Récupération des votes précédents.
-        $votes[$key] = isset($previous_votes[$key]) ? $previous_votes[$key] : 0;
+        foreach ($answers as $key => $answer_value) //Retrieves the previous votes.
+        {
+            $votes[$key] = isset($previous_votes[$key]) ? $previous_votes[$key] : 0;
+        }
 
         $topic_title = '';
-        try {
+        try
+        {
             $topic_title = PersistenceContext::get_querier()->get_column_value(ForumSetup::$forum_topics_table, 'title', 'WHERE id = :id', ['id' => $idtopic]);
-        } catch (RowNotFoundException $e) {}
-        
+        }
+        catch (RowNotFoundException $e) {}
+
         $properties = ['question' => $question, 'answers' => implode('|', $answers), 'votes' => implode('|', $votes), 'type' => $type];
         PersistenceContext::get_querier()->update(PREFIX . "forum_poll", $properties, 'WHERE idtopic = :idtopic', ['idtopic' => $idtopic]);
-        HooksService::execute_hook_action('forum_edit_poll', 'forum', array_merge($properties, ['idtopic' => $idtopic, 'id' => $idtopic, 'title' => $question, 'url' => Url::to_rel('/forum/topic.php?id=' . $idtopic, '-' . $idtopic . ($topic_title && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($topic_title) : '') . '.php')]));
+        HooksService::execute_hook_action('forum_edit_poll', 'forum', array_merge($properties, ['idtopic' => $idtopic, 'id' => $idtopic, 'title' => $question, 'url' => Url::to_rel('/forum/topic' . url('.php?id=' . $idtopic, '-' . $idtopic . ($topic_title ? '-' . Url::encode_rewrite($topic_title) : '') . '.php'))]));
     }
 
-    //Suppression d'un sondage.
-    function Del_poll($idtopic)
+    //Deletes a poll.
+    function Del_poll(int $idtopic): void
     {
         PersistenceContext::get_querier()->delete(PREFIX . 'forum_poll', 'WHERE idtopic=:id', ['id' => $idtopic]);
     }
 
     ## Private Method ##
-    //Met à jour chaque catégories quelque soit le niveau de profondeur de la catégorie source. Cas le plus favorable et courant seulement 3 requêtes.
-    function Update_last_topic_id($id_category)
+    //Updates each category regardless of the depth level of the source category. Most favorable and common case: only 3 queries.
+    function Update_last_topic_id(int $id_category): void
     {
         $category = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($id_category);
         $children = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_children($id_category);
         $cat_ids = implode(', ', array_keys($children));
         if (empty($cat_ids))
+        {
             $cat_ids = $id_category;
+        }
 
-        //Récupération du timestamp du dernier message de la catégorie.
+        //Retrieves the timestamp of the category's last message.
         $last_timestamp = 0;
-        try {
+        try
+        {
             $last_timestamp = PersistenceContext::get_querier()->get_column_value(ForumSetup::$forum_topics_table, 'MAX(last_timestamp)', 'WHERE id_category IN (' . $cat_ids . ')');
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         $last_topic_id = 0;
-        try {
+        try
+        {
             $last_topic_id = PersistenceContext::get_querier()->get_column_value(ForumSetup::$forum_topics_table, 'MAX(id)', 'WHERE last_timestamp = :timestamp', ['timestamp' => $last_timestamp]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         PersistenceContext::get_querier()->update(ForumSetup::$forum_cats_table, ['last_topic_id' => (int)$last_topic_id ], 'WHERE id = :id', ['id' => $id_category]);
 
-        if ($category->get_id_parent() != Category::ROOT_CATEGORY) //Appel recursif si sous-forum.
+        if ($category->get_id_parent() != Category::ROOT_CATEGORY) //Recursive call if sub-forum.
         {
-            $this->Update_last_topic_id($category->get_id_parent()); //Appel recursif.
+            $this->Update_last_topic_id($category->get_id_parent()); //Recursive call.
         }
     }
 
-    //Emulation de la fonction PHP 5 array_diff_key
-    function array_diff_key_emulate()
+    //Emulates the PHP 5 array_diff_key function
+    function array_diff_key_emulate(): ?array
     {
         $args = func_get_args();
-        if (count($args) < 2) {
+        if (count($args) < 2)
+        {
             user_error('Wrong parameter count for array_diff_key()', E_USER_WARNING);
-            return;
+            return null;
         }
 
         // Check arrays
         $array_count = count($args);
-        for ($i = 0; $i !== $array_count; $i++) {
-            if (!is_array($args[$i])) {
-                user_error('array_diff_key() Argument #' .
-                ($i + 1) . ' is not an array', E_USER_WARNING);
-                return;
+        for ($i = 0; $i !== $array_count; $i++)
+        {
+            if (!is_array($args[$i]))
+            {
+                user_error('array_diff_key() Argument #' . ($i + 1) . ' is not an array', E_USER_WARNING);
+                return null;
             }
         }
 
         $result = $args[0];
-        foreach ($args[0] as $key1 => $value1) {
-            for ($i = 1; $i !== $array_count; $i++) {
-                foreach ($args[$i] as $key2 => $value2) {
-                    if ((string) $key1 === (string) $key2) {
+        foreach ($args[0] as $key1 => $value1)
+        {
+            for ($i = 1; $i !== $array_count; $i++)
+            {
+                foreach ($args[$i] as $key2 => $value2)
+                {
+                    if ((string) $key1 === (string) $key2)
+                    {
                         unset($result[$key2]);
                         break 2;
                     }
@@ -793,7 +920,7 @@ class Forum
         return $result;
     }
 
-    public static function mention_user($matches)
+    public static function mention_user(array $matches): string
     {
         try
         {

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Arnaud GENET <elenwii@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 29
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 5.0 - 2016 09 18
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      mipel <mipel@phpboost.com>
@@ -27,14 +27,16 @@ define('DESCRIPTION', $lang['forum.show.no.answer.seo']);
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 $request = AppContext::get_request();
 
-//Redirection changement de catégorie.
+// Redirect after changing category.
 $change_cat = $request->get_postint('change_cat', 0);
 if (!empty($change_cat))
 {
 	$new_cat = '';
-	try {
+	try
+    {
 		$new_cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($change_cat);
-	} catch (CategoryNotFoundException $e) { }
+	}
+    catch (CategoryNotFoundException $e) {}
 	AppContext::get_response()->redirect('/forum/forum' . url('.php?id=' . $change_cat, '-' . $change_cat . ($new_cat && ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . $new_cat->get_rewrited_name() : '') . '.php', '&'));
 }
 
@@ -45,12 +47,17 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 
 	$nbr_topics = 0;
 
-	try {
-		$row = PersistenceContext::get_querier()->select_single_row_query("SELECT COUNT(*) as nbr_topics
-		FROM " . PREFIX . "forum_topics
-		WHERE nbr_msg = 1");
+	try
+    {
+		$row = PersistenceContext::get_querier()->select_single_row_query("
+            SELECT COUNT(*) as nbr_topics
+            FROM " . PREFIX . "forum_topics
+            WHERE nbr_msg = 1
+            "
+        );
 		$nbr_topics = $row['nbr_topics'];
-	} catch (RowNotFoundException $e) {}
+	}
+    catch (RowNotFoundException $e) {}
 
 	$page = AppContext::get_request()->get_getint('p', 1);
 	$pagination = new ModulePagination($page, $nbr_topics, $config->get_number_topics_per_page(), Pagination::LIGHT_PAGINATION);
@@ -62,41 +69,44 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 		DispatchManager::redirect($error_controller);
 	}
 
-	$result = PersistenceContext::get_querier()->select("SELECT DISTINCT
-		t.id, m1.display_name AS login,
-		m1.level AS user_level, m1.user_groups AS m_user_groups, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id, t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg,
-		m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
-		v.last_view_id,
-		p.question
-	FROM " . PREFIX . "forum_topics t
-	LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id
-	LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
-	LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
-	LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
-	LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
-	WHERE t.nbr_msg = 1 AND t.id_category IN :authorized_categories
-	ORDER BY t.last_timestamp DESC
-	LIMIT :number_items_per_page OFFSET :display_from", [
-		'user_id' => AppContext::get_current_user()->get_id(),
-		'authorized_categories' => CategoriesService::get_authorized_categories(),
-		'number_items_per_page' => $pagination->get_number_items_per_page(),
-		'display_from' => $pagination->get_display_from()
-	]);
+	$result = PersistenceContext::get_querier()->select("
+        SELECT DISTINCT
+            t.id, m1.display_name AS login,
+            m1.level AS user_level, m1.user_groups AS m_user_groups, t.title, t.subtitle, t.user_id, t.nbr_msg, t.nbr_views, t.last_user_id, t.last_msg_id, t.last_timestamp, t.type, t.status, t.display_msg,
+            m2.display_name AS last_login, m2.level AS last_user_level, m2.user_groups AS last_user_groups,
+            v.last_view_id,
+            p.question
+        FROM " . PREFIX . "forum_topics t
+        LEFT JOIN " . PREFIX . "forum_view v ON v.idtopic = t.id
+        LEFT JOIN " . PREFIX . "forum_cats c ON c.id = t.id_category
+        LEFT JOIN " . PREFIX . "forum_poll p ON p.idtopic = t.id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m1 ON m1.user_id = t.user_id
+        LEFT JOIN " . DB_TABLE_MEMBER . " m2 ON m2.user_id = t.last_user_id
+        WHERE t.nbr_msg = 1 AND t.id_category IN :authorized_categories
+        ORDER BY t.last_timestamp DESC
+        LIMIT :number_items_per_page OFFSET :display_from
+        ", [
+            'user_id' => AppContext::get_current_user()->get_id(),
+            'authorized_categories' => CategoriesService::get_authorized_categories(),
+            'number_items_per_page' => $pagination->get_number_items_per_page(),
+            'display_from' => $pagination->get_display_from()
+        ]
+    );
 	while ($row = $result->fetch())
 	{
 		$last_group_color = User::get_group_color($row['last_user_groups'], $row['last_user_level']);
 
-		//On définit un array pour l'appelation correspondant au type de champ
+		// Define an array for the labels corresponding to each field type.
 		$type = ['2' => $lang['forum.announce'] . ':', '1' => $lang['forum.pinned'] . ':', '0' => ''];
 
-		//Vérifications des topics Lu/non Lus.
+		// Check which topics are read or unread.
 		$topic_icon = 'fa-announce';
 		$topic_icon .= ($row['type'] == '1') ? '-post' : '';
 		$topic_icon .= ($row['type'] == '2') ? '-top' : '';
 		$topic_icon .= ($row['status'] == '0' && $row['type'] == '0') ? '-lock' : '';
 
-		//Si le dernier message lu est présent on redirige vers lui, sinon on redirige vers le dernier posté.
-		if (!empty($row['last_view_id'])) //Calcul de la page du last_view_id réalisé dans topic.php
+		// If the last-read message exists, redirect to it; otherwise, redirect to the latest post.
+		if (!empty($row['last_view_id'])) // The page for last_view_id is calculated in topic.php.
 		{
 			$last_msg_id = $row['last_view_id'];
 			$last_page = 'idm=' . $row['last_view_id'] . '&amp;';
@@ -110,13 +120,13 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 			$last_page = ($last_page > 1) ? 'pt=' . $last_page . '&amp;' : '';
 		}
 
-		//On encode l'url pour un éventuel rewriting, c'est une opération assez gourmande
+		// Encode the URL for potential rewriting; this operation can be resource-intensive.
 		$rewrited_title = ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? '-' . Url::encode_rewrite($row['title']) : '';
 
-		//Ancre ajoutée aux messages non lus.
+		// Anchor added to unread messages.
 		$new_anchor = 'topic' . url('.php?' . $last_page . 'id=' . $row['id'], '-' . $row['id'] . $last_page_rewrite . $rewrited_title . '.php') . '#m' . $last_msg_id ;
 
-		//On crée une pagination (si activé) si le nombre de topics est trop important.
+		// Add pagination, if enabled, when there are too many topics.
 		$page = AppContext::get_request()->get_getint('pt', 1);
 		$topic_pagination = new ModulePagination($page, $row['nbr_msg'], $config->get_number_messages_per_page(), Pagination::LIGHT_PAGINATION);
 		$topic_pagination->set_url(new Url('/forum/topic' . url('.php?id=' . $row['id'] . '&amp;pt=%d', '-' . $row['id'] . '-%d' . $rewrited_title . '.php')));
@@ -127,39 +137,41 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 		$last_msg_date = new Date($row['last_timestamp'], Timezone::SERVER_TIMEZONE);
 
 		$view->assign_block_vars('topics', array_merge(
-			Date::get_array_tpl_vars($last_msg_date, 'LAST_MESSAGE_DATE'), [
-			'C_PAGINATION'            => $topic_pagination->has_several_pages(),
-			'C_IMG_POLL'              => !empty($row['question']),
-			'C_IMG_TRACK'             => !empty($row['idtrack']),
-			'C_DISPLAY_ISSUE_STATUS'  => ($config->is_message_before_topic_title_displayed() && $config->is_message_before_topic_title_icon_displayed() && $row['display_msg']),
-			'C_HOT_TOPIC'             => ($row['type'] == '0' && $row['status'] != '0' && ($row['nbr_msg'] > $config->get_number_messages_per_page())),
-			'C_AUTHOR'                => !empty($row['login']),
-			'C_GROUP_COLOR'           => !empty($group_color),
-			'C_LAST_MESSAGE_GUEST'    => !empty($row['last_login']),
-			'C_LAST_USER_GROUP_COLOR' => !empty($last_group_color),
+			Date::get_array_tpl_vars($last_msg_date, 'LAST_MESSAGE_DATE'),
+            [
+                'C_PAGINATION'            => $topic_pagination->has_several_pages(),
+                'C_IMG_POLL'              => !empty($row['question']),
+                'C_IMG_TRACK'             => !empty($row['idtrack']),
+                'C_DISPLAY_ISSUE_STATUS'  => ($config->is_message_before_topic_title_displayed() && $config->is_message_before_topic_title_icon_displayed() && $row['display_msg']),
+                'C_HOT_TOPIC'             => ($row['type'] == '0' && $row['status'] != '0' && ($row['nbr_msg'] > $config->get_number_messages_per_page())),
+                'C_AUTHOR'                => !empty($row['login']),
+                'C_GROUP_COLOR'           => !empty($group_color),
+                'C_LAST_MESSAGE_GUEST'    => !empty($row['last_login']),
+                'C_LAST_USER_GROUP_COLOR' => !empty($last_group_color),
 
-			'TOPIC_ICON'              => $topic_icon,
-			'TYPE'                    => $type[$row['type']],
-			'TITLE'                   => stripslashes($row['title']),
-			'AUTHOR_LEVEL'            => UserService::get_level_class($row['user_level']),
-			'AUTHOR'                  => $row['login'],
-			'GROUP_COLOR'             => $group_color,
-			'DESCRIPTION'             => stripslashes($row['subtitle']),
-			'PAGINATION'              => $topic_pagination->display(),
-			'MESSAGES_NUMBER'         => ($row['nbr_msg'] - 1),
-			'VIEWS_NUMBER'            => $row['nbr_views'],
-			'LAST_USER_LOGIN'         => $row['last_login'],
-			'LAST_USER_LEVEL'         => UserService::get_level_class($row['last_user_level']),
-			'LAST_USER_GROUP_COLOR'   => $last_group_color,
+                'TOPIC_ICON'              => $topic_icon,
+                'TYPE'                    => $type[$row['type']],
+                'TITLE'                   => stripslashes($row['title']),
+                'AUTHOR_LEVEL'            => UserService::get_level_class($row['user_level']),
+                'AUTHOR'                  => $row['login'],
+                'GROUP_COLOR'             => $group_color,
+                'DESCRIPTION'             => stripslashes($row['subtitle']),
+                'PAGINATION'              => $topic_pagination->display(),
+                'MESSAGES_NUMBER'         => ($row['nbr_msg'] - 1),
+                'VIEWS_NUMBER'            => $row['nbr_views'],
+                'LAST_USER_LOGIN'         => $row['last_login'],
+                'LAST_USER_LEVEL'         => UserService::get_level_class($row['last_user_level']),
+                'LAST_USER_GROUP_COLOR'   => $last_group_color,
 
-			'U_ANCHOR'                => $new_anchor,
-			'U_AUTHOR_PROFILE'        => UserUrlBuilder::profile($row['user_id'])->rel(),
-			'U_TOPIC'                 => url('.php?id=' . $row['id'], '-' . $row['id'] . $rewrited_title . '.php'),
-			'U_LAST_MESSAGE'          => "topic" . url('.php?' . $last_page . 'id=' . $row['id'], '-' . $row['id'] . $last_page_rewrite . $rewrited_title . '.php') . '#m' . $last_msg_id,
-			'U_LAST_USER_PROFILE'     => UserUrlBuilder::profile($row['last_user_id'])->rel(),
+                'U_ANCHOR'                => $new_anchor,
+                'U_AUTHOR_PROFILE'        => UserUrlBuilder::profile($row['user_id'])->rel(),
+                'U_TOPIC'                 => url('.php?id=' . $row['id'], '-' . $row['id'] . $rewrited_title . '.php'),
+                'U_LAST_MESSAGE'          => "topic" . url('.php?' . $last_page . 'id=' . $row['id'], '-' . $row['id'] . $last_page_rewrite . $rewrited_title . '.php') . '#m' . $last_msg_id,
+                'U_LAST_USER_PROFILE'     => UserUrlBuilder::profile($row['last_user_id'])->rel(),
 
-			'L_ISSUE_STATUS_MESSAGE'  => ($config->is_message_before_topic_title_displayed() && $row['display_msg']) ? $config->get_message_before_topic_title() : ''
-		]));
+                'L_ISSUE_STATUS_MESSAGE'  => ($config->is_message_before_topic_title_displayed() && $row['display_msg']) ? $config->get_message_before_topic_title() : ''
+            ]
+        ));
 	}
 	$result->dispose();
 
@@ -171,16 +183,18 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 		]);
 	}
 
-	//Listes les utilisateurs en ligne.
+	// List online users.
 	list($users_list, $total_admin, $total_modo, $total_member, $total_visit, $total_online) = forum_list_user_online("AND s.location_script LIKE '%" ."/forum/lastread.php%'");
 
-	//Liste des catégories.
+	// List categories.
 	$search_category_children_options = new SearchCategoryChildrensOptions();
 	$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 	$categories_tree = CategoriesService::get_categories_manager('forum')->get_select_categories_form_field('cats', '', Category::ROOT_CATEGORY, $search_category_children_options);
 	$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 	if (\PHP_VERSION_ID < 80100)
+    {
         $method->setAccessible(true);
+    }
 	$categories_tree_options = $method->invoke($categories_tree);
 	$cat_list = '';
 	foreach ($categories_tree_options as $option)
@@ -189,7 +203,9 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 		{
 			$cat = CategoriesService::get_categories_manager('forum')->get_categories_cache()->get_category($option->get_raw_value());
 			if (!$cat->get_url())
+            {
 				$cat_list .= $option->display()->render();
+            }
 		}
 	}
 
@@ -209,7 +225,7 @@ if (ForumAuthorizationsService::check_authorizations()->read() && AppContext::ge
 		'MODERATORS_NUMBER'     => $total_modo,
 		'MEMBERS_NUMBER'        => $total_member,
 		'GUESTS_NUMBER'         => $total_visit,
-		'SELECT_CAT'            => $cat_list, //Retourne la liste des catégories, avec les vérifications d'accès qui s'imposent.
+		'SELECT_CAT'            => $cat_list, // Returns the list of categories with the required access checks.
 		'FORUM_NAME'            => $config->get_forum_name(),
 		'PAGINATION'            => $pagination->display(),
 
@@ -241,5 +257,4 @@ else
 }
 
 require_once(PATH_TO_ROOT . '/kernel/footer.php');
-
 ?>

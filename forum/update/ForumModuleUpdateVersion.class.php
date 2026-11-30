@@ -68,7 +68,7 @@ class ForumModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	protected function update_content()
+	protected function update_content(): void
 	{
 		UpdateServices::update_table_content(PREFIX . 'forum_alerts', 'content');
 		UpdateServices::update_table_content(PREFIX . 'forum_msg', 'content');
