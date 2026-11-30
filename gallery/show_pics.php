@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 12
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -22,19 +22,22 @@ $g_idpics = $request->get_getint('id', 0);
 
 if (!empty($g_idpics))
 {
-	//Niveau d'autorisation de la catégorie
+	//Category authorization level.
 	if (!CategoriesAuthorizationsService::check_authorizations($id_category)->read())
 	{
 		$error_controller = PHPBoostErrors::user_not_authorized();
 		DispatchManager::redirect($error_controller);
 	}
 
-	//Mise à jour du nombre de vues.
+	//Update the view count.
 	PersistenceContext::get_querier()->inject("UPDATE " . GallerySetup::$gallery_table . " SET views = views + 1 WHERE id_category = :id_category AND id = :id", ['id_category' => $id_category, 'id' => $g_idpics]);
 
-	try {
+	try
+    {
 		$path = PersistenceContext::get_querier()->get_column_value(GallerySetup::$gallery_table, 'path', 'WHERE id_category = :id_category AND id = :id' . (AppContext::get_current_user()->check_level(User::ADMINISTRATOR_LEVEL) ? '' : ' AND aprob = 1'), ['id_category' => $id_category, 'id' => $g_idpics]);
-	} catch (RowNotFoundException $e) {
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_page();
 		DispatchManager::redirect($error_controller);
 	}
@@ -44,12 +47,14 @@ if (!empty($g_idpics))
 	list($width_s, $height_s, $weight_s, $ext) = $Gallery->Arg_pics('pics/' . $path);
 	$Gallery->Send_header($ext); //Header image.
 	if ($Gallery->get_error() != '')
+    {
 		die($Gallery->get_error());
-	$Gallery->incrust_pics('pics/' . $path); // => logo.
+    }
+	$Gallery->incrust_pics('pics/' . $path); //Apply the logo.
 }
 else
 {
-	die(LangLoader::get_message('gallery.no.random.item', 'common', 'gallery')); //Echec paramètres images incorrects.
+	die(LangLoader::get_message('gallery.no.random.item', 'common', 'gallery')); //Invalid image parameters.
 }
 
 require_once(PATH_TO_ROOT . '/kernel/footer_no_display.php');

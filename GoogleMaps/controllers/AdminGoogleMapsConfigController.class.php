@@ -25,7 +25,9 @@ class AdminGoogleMapsConfigController extends DefaultAdminModuleController
 				$this->form->get_field_by_id('default_position')->enable();
 			}
 			else
+            {
 				$this->form->get_field_by_id('default_position')->set_hidden(true);
+            }
 
 			$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['warning.success.config'], MessageHelper::SUCCESS, 5));
 		}
@@ -43,11 +45,19 @@ class AdminGoogleMapsConfigController extends DefaultAdminModuleController
 		$form->add_fieldset($fieldset);
 
 		$fieldset->add_field(new FormFieldTextEditor('api_key', $this->lang['config.api.key'], $this->config->get_api_key(),
-			['class' => 'half-field top-field', 'description' => $this->lang['config.api.key.desc']]
+			[
+                'class' => 'half-field top-field',
+                'description' => $this->lang['config.api.key.desc']
+            ]
 		));
 
 		$fieldset->add_field(new GoogleMapsFormFieldMapAddress('default_position', $this->lang['config.default_marker.position'], new GoogleMapsMarker($this->config->get_default_marker_address(), $this->config->get_default_marker_latitude(), $this->config->get_default_marker_longitude(), '', $this->config->get_default_zoom()),
-			['class' => 'half-field', 'description' => $this->lang['config.default_marker.position.description'], 'always_display_marker' => true, 'hidden' => !$this->config->get_api_key()]
+			[
+                'class' => 'half-field',
+                'description' => $this->lang['config.default_marker.position.description'],
+                'always_display_marker' => true,
+                'hidden' => !$this->config->get_api_key()
+            ]
 		));
 
 		$this->submit_button = new FormButtonDefaultSubmit();

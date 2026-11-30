@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 08
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 12
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -17,6 +17,7 @@ require_once(PATH_TO_ROOT . '/kernel/begin.php');
 require_once(ModulesManager::get_module_path('gallery') . '/gallery_begin.php');
 require_once(PATH_TO_ROOT . '/kernel/header.php');
 
+$imageup = [];
 $config = GalleryConfig::load();
 
 $request = AppContext::get_request();
@@ -33,18 +34,20 @@ $sort = $request->get_getvalue('sort', '');
 $sort = preg_match('`^(name|date|views|notes|com)_(asc|desc)$`', $sort) ? $sort : '';
 $g_sort = !empty($sort) ? 'sort=' . $sort : '';
 
-//Récupération du mode d'ordonnement.
+//Retrieve the sorting mode.
 if (preg_match('`([a-z]+)_([a-z]+)`u', $g_sort, $array_match))
 {
 	$g_type = $array_match[1];
 	$g_mode = $array_match[2];
 }
 else
+{
 	list($g_type, $g_mode) = ['date', 'desc'];
+}
 
 $Gallery = new Gallery();
 
-if (!empty($g_del)) //Suppression d'une image.
+if (!empty($g_del)) //Delete an image.
 {
 	if (AppContext::get_current_user()->is_readonly())
 	{
@@ -52,17 +55,17 @@ if (!empty($g_del)) //Suppression d'une image.
 		DispatchManager::redirect($controller);
 	}
 
-	AppContext::get_session()->csrf_get_protect(); //Protection csrf
+	AppContext::get_session()->csrf_get_protect(); //CSRF protection
 
 	$Gallery->Del_pics($g_del);
 
-	//Régénération du cache des photos aléatoires.
+	//Regenerate the random picture cache.
 	GalleryMiniMenuCache::invalidate();
 	GalleryCategoriesCache::invalidate();
 
 	AppContext::get_response()->redirect('/gallery/gallery' . url('.php?cat=' . $id_category, '-' . $id_category . '.php', '&'));
 }
-elseif (!empty($g_idpics) && $g_move) //Déplacement d'une image.
+elseif (!empty($g_idpics) && $g_move) //Move an image.
 {
 	if (AppContext::get_current_user()->is_readonly())
 	{
@@ -70,12 +73,12 @@ elseif (!empty($g_idpics) && $g_move) //Déplacement d'une image.
 		DispatchManager::redirect($controller);
 	}
 
-	AppContext::get_session()->csrf_get_protect(); //Protection csrf
+	AppContext::get_session()->csrf_get_protect(); //CSRF protection
 
 	$g_move = max($g_move, 0);
 	$Gallery->Move_pics($g_idpics, $g_move);
 
-	//Régénération du cache des photos aléatoires.
+	//Regenerate the random picture cache.
 	GalleryMiniMenuCache::invalidate();
 	GalleryCategoriesCache::invalidate();
 
@@ -89,16 +92,18 @@ elseif (isset($_FILES['gallery'])) //Upload
 		DispatchManager::redirect($controller);
 	}
 
-	//Niveau d'autorisation de la catégorie, accès en écriture.
+	//Category authorization level: write access.
 	if (!CategoriesAuthorizationsService::check_authorizations($id_category)->write())
 	{
 		$error_controller = PHPBoostErrors::user_not_authorized();
 		DispatchManager::redirect($error_controller);
 	}
 
-	//Niveau d'autorisation de la catégorie, accès en écriture.
+	//Category authorization level: write access.
 	if (!$Gallery->auth_upload_pics(AppContext::get_current_user()->get_id(), AppContext::get_current_user()->get_level()))
+    {
 		AppContext::get_response()->redirect('/gallery/gallery' . url('.php?add=1&cat=' . $id_category . '&error=upload_limit', '-' . $id_category . '.php?add=1&error=upload_limit', '&') . '#message_helper');
+    }
 
 	$dir = 'pics/';
 
@@ -106,19 +111,23 @@ elseif (isset($_FILES['gallery'])) //Upload
 	$error = '';
 	$idpic = 0;
 	$id_category_post = $request->get_postint('_cat', 0);
-	$name_post = $request->get_postvalue('name', '', TSTRING_AS_RECEIVED);
+	$name_post = $request->get_postvalue('name', '');
 
 	if (!empty($authorized_pictures_extensions))
 	{
 		$Upload = new Upload($dir);
 
 		if (!$Upload->file('gallery', '`\.(' . implode('|', array_map('preg_quote', $authorized_pictures_extensions)) . ')+$`iu', Upload::UNIQ_NAME, $config->get_max_weight()))
+        {
 			$error = $Upload->get_error();
+        }
 	}
 	else
+    {
 		$error = 'e_upload_invalid_format';
+    }
 
-	if ($error != '') //Erreur, on arrête ici
+	if ($error != '') //Stop here if an error occurred.
 	{
 		AppContext::get_response()->redirect(GalleryUrlBuilder::get_link_cat_add($id_category, $error) . '#message_helper');
 	}
@@ -126,23 +135,29 @@ elseif (isset($_FILES['gallery'])) //Upload
 	{
 		$path = $dir . $Upload->get_filename();
 		$error = $Upload->check_img($config->get_max_width(), $config->get_max_height(), Upload::DELETE_ON_ERROR);
-		if (!empty($error)) //Erreur, on arrête ici
+		if (!empty($error))
+        { //Stop here if an error occurred.
 			AppContext::get_response()->redirect(GalleryUrlBuilder::get_link_cat_add($id_category,$error) . '#message_helper');
+        }
 		else
 		{
-			//Enregistrement de l'image dans la bdd.
+			//Save the image to the database.
 			$Gallery->Resize_pics($path);
 			if ($Gallery->get_error() != '')
+            {
 				AppContext::get_response()->redirect(GalleryUrlBuilder::get_link_cat_add($id_category,$Gallery->get_error()) . '#message_helper');
+            }
 
 			foreach ($Upload->get_files_parameters() as $parameters)
 			{
 				$idpic = $Gallery->Add_pics($id_category_post, $name_post, $parameters['path'], AppContext::get_current_user()->get_id());
 				if ($Gallery->get_error() != '')
+                {
 					AppContext::get_response()->redirect(GalleryUrlBuilder::get_link_cat_add($id_category,$Gallery->get_error()) . '#message_helper');
+                }
 			}
 
-			//Régénération du cache des photos aléatoires.
+			//Regenerate the random picture cache.
 			GalleryMiniMenuCache::invalidate();
 			GalleryCategoriesCache::invalidate();
 		}
@@ -164,7 +179,7 @@ elseif ($g_add)
 	$view = new FileTemplate('gallery/gallery_add.tpl');
 	$view->add_lang($lang);
 
-	//Niveau d'autorisation de la catégorie, accès en écriture.
+	//Category authorization level: write access.
 	if (!CategoriesAuthorizationsService::check_authorizations($id_category)->write())
 	{
 		$error_controller = PHPBoostErrors::user_not_authorized();
@@ -175,23 +190,30 @@ elseif ($g_add)
 	foreach ($categories as $category)
 	{
 		if ($category->get_id() != Category::ROOT_CATEGORY && $category->get_id_parent() == $categories[$id_category]->get_id_parent())
+        {
 			$cat_links .= ' <a href="' . GalleryUrlBuilder::get_link_cat($category->get_id()) . '" class="offload">' . $category->get_name() . '</a> &raquo;';
+        }
 	}
 
-	//Gestion erreur.
+	//Handle errors.
 	$get_error = $request->get_getvalue('error', '');
 	$array_error = ['e_upload_invalid_format', 'e_upload_max_weight', 'e_upload_max_dimension', 'e_upload_error', 'e_upload_php_code', 'e_upload_failed_unwritable', 'e_upload_already_exist', 'e_unlink_disabled', 'e_unsupported_format', 'e_unabled_create_pics', 'e_error_resize', 'e_no_graphic_support', 'e_unabled_incrust_logo', 'delete_thumbnails', 'upload_limit'];
 	if (in_array($get_error, $array_error))
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message($get_error, 'errors'), MessageHelper::WARNING));
+    }
 
 	$module_data_path = $view->get_pictures_data_path();
 
-	//Aficchage de la photo uploadée.
+	//Display the uploaded picture.
 	if (!empty($g_idpics))
 	{
-		try {
+		try
+        {
 			$imageup = PersistenceContext::get_querier()->select_single_row(GallerySetup::$gallery_table, ['id_category', 'name', 'path'], 'WHERE id = :id', ['id' => $g_idpics]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
@@ -205,7 +227,7 @@ elseif ($g_add)
 		]);
 	}
 
-	//Affichage du quota d'image uploadée.
+	//Display the uploaded picture quota.
 	$category_authorizations = CategoriesService::get_categories_manager('gallery')->get_heritated_authorizations($id_category, Category::WRITE_AUTHORIZATIONS, Authorizations::AUTH_PARENT_PRIORITY);
 	$quota = isset($category_authorizations['r-1']) ? ($category_authorizations['r-1'] != '3') : true;
 	if ($quota)
@@ -214,12 +236,13 @@ elseif ($g_add)
 		{
 			case 2:
 				$l_pics_quota = LangLoader::get_message('common.unlimited', 'common-lang');
-			break;
+                break;
 			case 1:
 				$l_pics_quota = $config->get_moderator_max_pics_number();
-			break;
+                break;
 			default:
 				$l_pics_quota = $config->get_member_max_pics_number();
+                break;
 		}
 		$nbr_upload_pics = $Gallery->get_nbr_upload_pics(AppContext::get_current_user()->get_id());
 

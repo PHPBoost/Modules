@@ -3,13 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 6.0 - 2021 10 22
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class AdminHistoryConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminHistoryDisplayResponse
 	{
 		$title = StringVars::replace_vars($this->lang['form.module.title'], ['module_name' => self::get_module_configuration()->get_name()]);
 		$this->build_form($title);
@@ -25,7 +26,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		return new AdminHistoryDisplayResponse($this->view, $title);
 	}
 
-	private function build_form($title)
+	private function build_form(string $title): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -33,23 +34,18 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		$form->add_fieldset($fieldset);
 
 		$fieldset->add_field(new FormFieldMultipleCheckbox('history_topics_disabled', $this->lang['history.config.topics.disabled'], $this->get_selected_topics_list(), $this->build_available_topics_options(),
-			[
-				'class' => 'top-field third-field mini-checkbox'
-			]
+			['class' => 'top-field third-field mini-checkbox']
 		));
 
 		$fieldset->add_field(new FormFieldMultipleSelectChoice('disabled_modules', $this->lang['history.config.disabled.modules'], $this->config->get_disabled_modules(), $this->generate_disabled_modules_option(),
 			[
-				'class'       => 'top-field third-field',
-				'size'        => 12,
+				'class' => 'top-field third-field', 'size' => 12,
 				'description' => $this->lang['history.config.disabled.modules.clue']
 			]
 		));
 
 		$fieldset->add_field(new FormFieldSimpleSelectChoice('log_retention_period', $this->lang['history.config.log.retention.period'], $this->config->get_log_retention_period(), $this->build_log_retention_period_options(),
-			[
-				'class' => 'top-field third-field'
-			]
+			['class' => 'top-field third-field']
 		));
 
 		$this->submit_button = new FormButtonDefaultSubmit();
@@ -59,7 +55,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function get_selected_topics_list()
+	private function get_selected_topics_list(): array
 	{
 		$history_topics_disabled = $this->config->get_history_topics_disabled();
 		$list = [];
@@ -67,24 +63,28 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		foreach ($this->get_available_topics_list() as $topic)
 		{
 			if (!in_array($topic, $history_topics_disabled))
+            {
 				$list[] = $topic;
+            }
 		}
 
 		foreach (HooksService::get_modules_with_specific_hooks_list() as $module_id)
 		{
 			if (!in_array($module_id, $history_topics_disabled))
+            {
 				$list[] = $module_id;
+            }
 		}
 
 		return $list;
 	}
 
-	private function get_available_topics_list()
+	private function get_available_topics_list(): array
 	{
 		return ['items', 'categories', 'contributions', 'moderation', 'users', 'comments', 'notation', 'config'];
 	}
 
-	private function build_available_topics_options()
+	private function build_available_topics_options(): array
 	{
 		$list = [];
 
@@ -101,7 +101,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		return $list;
 	}
 
-	private function generate_disabled_modules_option()
+	private function generate_disabled_modules_option(): array
 	{
 		$options = [];
 
@@ -112,7 +112,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		return $options;
 	}
 
-	private function build_log_retention_period_options()
+	private function build_log_retention_period_options(): array
 	{
 		$options = [];
 		foreach (self::get_log_retention_periods() as $duration => $label)
@@ -122,7 +122,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		return $options;
 	}
 
-	public static function get_log_retention_periods()
+	public static function get_log_retention_periods(): array
 	{
 		$lang = LangLoader::get_all_langs();
 
@@ -138,7 +138,7 @@ class AdminHistoryConfigController extends DefaultAdminModuleController
 		];
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$history_topics_disabled = array_merge($this->get_available_topics_list(), HooksService::get_modules_with_specific_hooks_list());
 		foreach ($this->form->get_value('history_topics_disabled') as $field => $value)

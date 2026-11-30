@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 5.1 - 2018 01 27
  * @author      xela <xela@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -45,7 +45,7 @@ class GalleryModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	protected function execute_module_specific_changes()
+	protected function execute_module_specific_changes(): void
 	{
 		GalleryMiniMenuCache::invalidate();
 	}

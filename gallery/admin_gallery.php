@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 27
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 17
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -32,25 +32,25 @@ $config = GalleryConfig::load();
 $view = new FileTemplate('gallery/admin_gallery_management.tpl');
 $view->add_lang($lang);
 
-if (!empty($idpics) && $move) //Déplacement d'une image.
+if (!empty($idpics) && $move) //Move an image.
 {
-    AppContext::get_session()->csrf_get_protect(); //Protection csrf
+    AppContext::get_session()->csrf_get_protect(); //CSRF protection
 
     $Gallery->Move_pics($idpics, $move);
 
-    //Régénération du cache des photos aléatoires.
+    //Regenerate the random picture cache.
     GalleryMiniMenuCache::invalidate();
     GalleryCategoriesCache::invalidate();
 
     $view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message('warning.process.success', 'warning-lang'), MessageHelper::SUCCESS, 4));
 }
-elseif (!empty($del)) //Suppression d'une image.
+elseif (!empty($del)) //Delete an image.
 {
-    AppContext::get_session()->csrf_get_protect(); //Protection csrf
+    AppContext::get_session()->csrf_get_protect(); //CSRF protection
 
     $Gallery->Del_pics($del);
 
-    //Régénération du cache des photos aléatoires.
+    //Regenerate the random picture cache.
     GalleryMiniMenuCache::invalidate();
     GalleryCategoriesCache::invalidate();
 
@@ -59,9 +59,12 @@ elseif (!empty($del)) //Suppression d'une image.
 
 if (!empty($id_category))
 {
-    try {
+    try
+    {
         $category = CategoriesService::get_categories_manager('gallery')->get_categories_cache()->get_category($id_category);
-    } catch (CategoryNotFoundException $e) {
+    }
+    catch (CategoryNotFoundException $e)
+    {
         $error_controller = PHPBoostErrors::unexisting_page();
         DispatchManager::redirect($error_controller);
     }
@@ -77,7 +80,7 @@ $elements_number = $category->get_elements_number();
 $nbr_pics = $elements_number['pics_aprob'] + $elements_number['pics_unaprob'];
 $total_cat = count($subcategories);
 
-//On crée une pagination si le nombre de catégories est trop important.
+//Create pagination if there are too many categories.
 $page = AppContext::get_request()->get_getint('p', 1);
 $pagination = new ModulePagination($page, $total_cat, $config->get_categories_number_per_page());
 $pagination->set_url(new Url('/gallery/admin_gallery.php?p=%d'));
@@ -88,14 +91,14 @@ if ($pagination->current_page_is_empty() && $page > 1)
     DispatchManager::redirect($error_controller);
 }
 
-//Colonnes des catégories.
-$nbr_column_cats = ($total_cat > $config->get_columns_number()) ? $config->get_columns_number() : $total_cat;
-$nbr_column_cats = !empty($nbr_column_cats) ? $nbr_column_cats : 1;
+//Category columns.
+$nbr_column_cats  = ($total_cat > $config->get_columns_number()) ? $config->get_columns_number() : $total_cat;
+$nbr_column_cats  = !empty($nbr_column_cats) ? $nbr_column_cats : 1;
 $column_width_cats = floor(100/$nbr_column_cats);
 
-//Colonnes des images.
-$nbr_column_pics = ($nbr_pics > $config->get_columns_number()) ? $config->get_columns_number() : $nbr_pics;
-$nbr_column_pics = !empty($nbr_column_pics) ? $nbr_column_pics : 1;
+//Picture columns.
+$nbr_column_pics   = ($nbr_pics > $config->get_columns_number()) ? $config->get_columns_number() : $nbr_pics;
+$nbr_column_pics   = !empty($nbr_column_pics) ? $nbr_column_pics : 1;
 $column_width_pics = floor(100/$nbr_column_pics);
 
 $view->put_all([
@@ -118,7 +121,7 @@ $view->put_all([
     'U_PARENT_CATEGORY' => $category->get_id_parent(),
 ]);
 
-##### Catégorie disponibles #####
+##### Available categories #####
 $nbr_cat_displayed = 0;
 if ($total_cat > 0)
 {
@@ -132,7 +135,7 @@ if ($total_cat > 0)
 
         if ($nbr_cat_displayed > $pagination->get_display_from() && $nbr_cat_displayed <= ($pagination->get_display_from() + $pagination->get_number_items_per_page()))
         {
-            //On genère le tableau pour $config->get_columns_number() colonnes
+            //Generate the table with $config->get_columns_number() columns.
             $multiple_x = $i / $nbr_column_cats;
             $display_tr_start = is_int($multiple_x);
             $i++;
@@ -155,7 +158,7 @@ if ($total_cat > 0)
         }
     }
 
-    //Création des cellules du tableau si besoin est.
+    //Create table cells as needed.
     while (!is_int($i/$nbr_column_cats))
     {
         $i++;
@@ -171,7 +174,7 @@ if ($nbr_pics > 0 && empty($idpics))
     $nbr_pics_category = PersistenceContext::get_querier()->count(GallerySetup::$gallery_table, 'WHERE id_category = :id_category', ['id_category' => $id_category]);
 }
 
-##### Affichage des photos #####
+##### Display pictures #####
 $view->assign_block_vars('pics', [
     'C_PICS_MAX' => $nbr_pics == 0 || !empty($idpics),
     'C_EDIT'     => !empty($id_category),
@@ -186,7 +189,7 @@ $view->assign_block_vars('pics', [
 
 if ($nbr_pics > 0)
 {
-    //On crée une pagination si le nombre de photos est trop important.
+    //Create pagination if there are too many pictures.
     $page = AppContext::get_request()->get_getint('pp', 1);
     $pagination = new ModulePagination($page, $nbr_pics, $config->get_pics_number_per_page());
     $pagination->set_url(new Url('/gallery/admin_gallery.php?cat=' . $id_category . '&amp;pp=%d'));
@@ -205,41 +208,51 @@ if ($nbr_pics > 0)
     if (!empty($idpics))
     {
         $info_pics = [];
-        try {
-            $info_pics = PersistenceContext::get_querier()->select_single_row_query("SELECT
-                g.id, g.id_category, g.name, g.user_id, g.views, g.width, g.height, g.weight, g.timestamp, g.aprob,
-                m.display_name, m.level, m.user_groups
-            FROM " . GallerySetup::$gallery_table . " g
-            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
-            WHERE g.id_category = :id_category AND g.id = :id", [
-                'id_category' => $id_category,
-                'id' => $idpics
-            ]);
-        } catch (RowNotFoundException $e) {}
+        try
+        {
+            $info_pics = PersistenceContext::get_querier()->select_single_row_query("
+                SELECT
+                    g.id, g.id_category, g.name, g.user_id, g.views, g.width, g.height, g.weight, g.timestamp, g.aprob,
+                    m.display_name, m.level, m.user_groups
+                FROM " . GallerySetup::$gallery_table . " g
+                LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
+                WHERE g.id_category = :id_category AND g.id = :id
+                ", [
+                    'id_category' => $id_category,
+                    'id' => $idpics
+                ]
+            );
+        }
+        catch (RowNotFoundException $e) {}
 
         if ($info_pics && !empty($info_pics['id']))
         {
-            //Affichage miniatures.
+            //Display thumbnails.
             $id_previous = 0;
             $id_next = 0;
-            $nbr_pics_display_before = floor(($nbr_column_pics - 1)/2); //Nombres de photos de chaque côté de la miniature de la photo affichée.
+            $nbr_pics_display_before = floor(($nbr_column_pics - 1)/2); //Number of pictures on each side of the displayed picture's thumbnail.
             $nbr_pics_display_after = ($nbr_column_pics - 1) - floor($nbr_pics_display_before);
             list($i, $reach_pics_pos, $pos_pics, $thumbnails_before, $thumbnails_after, $start_thumbnails, $end_thumbnails) = [0, false, 0, 0, 0, $nbr_pics_display_before, $nbr_pics_display_after];
             $array_pics = [];
             $array_js = 'var array_pics = new Array();';
-            $result = PersistenceContext::get_querier()->select("SELECT g.id, g.name, g.id_category, g.path
-            FROM " . GallerySetup::$gallery_table . " g
-            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
-            WHERE g.id_category = :id_category", [
-                'id_category' => $id_category
-            ]);
+            $result = PersistenceContext::get_querier()->select("
+                SELECT g.id, g.name, g.id_category, g.path
+                FROM " . GallerySetup::$gallery_table . " g
+                LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
+                WHERE g.id_category = :id_category
+                ", [
+                    'id_category' => $id_category
+                ]
+            );
             while ($row = $result->fetch())
             {
-                //Si la miniature n'existe pas (cache vidé) on regénère la miniature à partir de l'image en taille réelle.
+                //If the thumbnail does not exist (cache cleared), regenerate it from the full-size image.
                 if (!file_exists('modules/gallery/pics/thumbnails/' . $row['path']))
-                    $Gallery->Resize_pics('pics/' . $row['path']); //Redimensionnement + création miniature
+                {
+                    $Gallery->Resize_pics('pics/' . $row['path']); //Resize the image and create a thumbnail.
+                }
 
-                //Affichage de la liste des miniatures sous l'image.
+                //Display the thumbnail list below the image.
                 $array_pics[] = [
                     'C_CURRENT_ITEM' => $row['id'] == $idpics,
 
@@ -278,9 +291,13 @@ if ($nbr_pics > 0)
             $result->dispose();
 
             if ($thumbnails_before < $nbr_pics_display_before)
+            {
                 $end_thumbnails += $nbr_pics_display_before - $thumbnails_before;
+            }
             if ($thumbnails_after < $nbr_pics_display_after)
+            {
                 $start_thumbnails += $nbr_pics_display_after - $thumbnails_after;
+            }
 
             $view->put_all([
                 'ARRAY_JS'        => $array_js,
@@ -289,14 +306,16 @@ if ($nbr_pics > 0)
                 'START_THUMB'     => (($pos_pics - $start_thumbnails) > 0) ? ($pos_pics - $start_thumbnails) : 0,
             ]);
 
-            //Liste des catégories.
+            //Category list.
             $search_category_children_options = new SearchCategoryChildrensOptions();
             $search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
             $search_category_children_options->add_authorizations_bits(Category::WRITE_AUTHORIZATIONS);
             $categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field($info_pics['id'] . 'cat', '', $info_pics['id_category'], $search_category_children_options);
             $method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
             if (\PHP_VERSION_ID < 80100)
+            {
                 $method->setAccessible(true);
+            }
             $categories_tree_options = $method->invoke($categories_tree);
             $cat_list = '';
             foreach ($categories_tree_options as $option)
@@ -308,7 +327,7 @@ if ($nbr_pics > 0)
 
             $date = new Date($info_pics['timestamp'], Timezone::SERVER_TIMEZONE);
 
-            //Affichage de l'image et de ses informations.
+            //Display the image and its information.
             $view->assign_block_vars('pics.pics_max', array_merge(Date::get_array_tpl_vars($date, 'date'), [
                 'C_APPROVED'         => $info_pics['aprob'],
                 'C_PREVIOUS'         => ($pos_pics > 0),
@@ -339,7 +358,7 @@ if ($nbr_pics > 0)
                 'U_AUTHOR_PROFILE' => UserUrlBuilder::profile($info_pics['user_id'])->rel(),
             ]));
 
-            //Affichage de la liste des miniatures sous l'image.
+            //Display the thumbnail list below the image.
             $i = 0;
             foreach ($array_pics as $pics)
             {
@@ -354,53 +373,68 @@ if ($nbr_pics > 0)
     else
     {
         $j = 0;
-        $result = PersistenceContext::get_querier()->select("SELECT
-            g.id, g.id_category, g.name, g.path, g.timestamp, g.aprob, g.width, g.height,
-            m.display_name, m.user_id, m.level, m.user_groups
-        FROM " . GallerySetup::$gallery_table . " g
-        LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
-        WHERE g.id_category = :id_category
-        ORDER BY g.timestamp
-        LIMIT :number_items_per_page OFFSET :display_from", [
-            'id_category' => $id_category,
-            'number_items_per_page' => $pagination->get_number_items_per_page(),
-            'display_from' => $pagination->get_display_from()
-        ]);
+        $result = PersistenceContext::get_querier()->select("
+            SELECT
+                g.id, g.id_category, g.name, g.path, g.timestamp, g.aprob, g.width, g.height,
+                m.display_name, m.user_id, m.level, m.user_groups
+            FROM " . GallerySetup::$gallery_table . " g
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
+            WHERE g.id_category = :id_category
+            ORDER BY g.timestamp
+            LIMIT :number_items_per_page OFFSET :display_from
+            ", [
+                'id_category' => $id_category,
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ]
+        );
         while ($row = $result->fetch())
         {
-            //Si la miniature n'existe pas (cache vidé) on regénère la miniature à partir de l'image en taille réelle.
+            //If the thumbnail does not exist (cache cleared), regenerate it from the full-size image.
             if (!file_exists('pics/thumbnails/' . $row['path']))
-                $Gallery->Resize_pics('pics/' . $row['path']); //Redimensionnement + création miniature
+            {
+                $Gallery->Resize_pics('pics/' . $row['path']); //Resize the image and create a thumbnail.
+            }
 
-            //On reccourci le nom s'il est trop long pour éviter de déformer l'administration.
+            //Shorten the name if it is too long to prevent the admin layout from being distorted.
             $name = !empty($row['name']) ? TextHelper::html_entity_decode($row['name']) : $row['path'];
             $name = TextHelper::strlen($name) > 20 ? TextHelper::substr($name, 0, 20) . '...' : $name;
 
             $name_cut = (TextHelper::strlen(TextHelper::html_entity_decode($name)) > 22) ? TextHelper::htmlspecialchars(TextHelper::substr(TextHelper::html_entity_decode($name), 0, 22)) . '...' : $name;
 
-            //On genère le tableau pour x colonnes
+            //Generate the table with x columns.
             $display_tr_start = is_int($j / $nbr_column_pics);
             $j++;
             $display_tr_end = is_int($j / $nbr_column_pics);
 
-            //Affichage de l'image en grand.
-            if ($config->get_pics_enlargement_mode() == GalleryConfig::FULL_SCREEN) //Ouverture en popup plein écran.
+            //Display the enlarged image.
+            if ($config->get_pics_enlargement_mode() == GalleryConfig::FULL_SCREEN)
+            { //Open in a full-screen popup.
                 $display_link = HOST . DIR . '/gallery/show_pics' . url('.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category']);
-            elseif ($config->get_pics_enlargement_mode() == GalleryConfig::POPUP) //Ouverture en popup simple.
+            }
+            elseif ($config->get_pics_enlargement_mode() == GalleryConfig::POPUP)
+            { //Open in a standard popup.
                 $display_link = 'javascript:display_pics_popup(\'' . HOST . DIR . '/gallery/show_pics' . url('.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category']) . '\', \'' . $row['width'] . '\', \'' . $row['height'] . '\')';
-            elseif ($config->get_pics_enlargement_mode() == GalleryConfig::RESIZE) //Ouverture en agrandissement simple.
+            }
+            elseif ($config->get_pics_enlargement_mode() == GalleryConfig::RESIZE)
+            { //Open in a simple enlarged view.
                 $display_link = 'javascript:display_pics(' . $row['id'] . ', \'' . HOST . DIR . '/gallery/show_pics' . url('.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category']) . '\', 0)';
-            else //Ouverture nouvelle page.
+            }
+            else
+            { //Open in a new page.
                 $display_link = 'admin_gallery.php?cat=' . $row['id_category'] . '&amp;id=' . $row['id'] . '#pics_max';
+            }
 
-            //Liste des catégories.
+            //Category list.
             $search_category_children_options = new SearchCategoryChildrensOptions();
             $search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
             $search_category_children_options->add_authorizations_bits(Category::WRITE_AUTHORIZATIONS);
             $categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field($row['id'] . 'cat', '', $row['id_category'], $search_category_children_options);
             $method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
             if (\PHP_VERSION_ID < 80100)
+            {
                 $method->setAccessible(true);
+            }
             $categories_tree_options = $method->invoke($categories_tree);
             $cat_list = '';
             foreach ($categories_tree_options as $option)

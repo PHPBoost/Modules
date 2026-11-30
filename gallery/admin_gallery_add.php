@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 17
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -20,15 +20,17 @@ $lang = LangLoader::get_all_langs('gallery');
 define('TITLE', $lang['gallery.add.items']);
 require_once(PATH_TO_ROOT . '/admin/admin_header.php');
 
+$imageup = [];
+
 $Gallery = new Gallery();
-$config = GalleryConfig::load();
+$config  = GalleryConfig::load();
 
 $request = AppContext::get_request();
 
-$id_category = $request->get_getint('cat', 0);
+$id_category      = $request->get_getint('cat', 0);
 $id_category_post = $request->get_postint('id_category_post', 0);
-$add_pic = $request->get_getint('add', 0);
-$nbr_pics_post = $request->get_postint('nbr_pics', 0);
+$add_pic          = $request->get_getint('add', 0);
+$nbr_pics_post    = $request->get_postint('nbr_pics', 0);
 
 $valid = $request->get_postvalue('valid', false);
 
@@ -48,13 +50,19 @@ if (isset($_FILES['gallery'])) // Upload
 
 		$idpic = 0;
 		if (!$Upload->file('gallery', '`\.(' . implode('|', array_map('preg_quote', $authorized_pictures_extensions)) . ')+$`iu', Upload::UNIQ_NAME, $config->get_max_weight()))
+        {
 			$error = $Upload->get_error();
+        }
 	}
 	else
+    {
 		$error = 'e_upload_invalid_format';
+    }
 
 	if ($error != '') // Error, then stop here
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display($lang[$error], MessageHelper::WARNING));
+    }
 	else
 	{
 		$path = $dir . $Upload->get_filename();
@@ -66,14 +74,18 @@ if (isset($_FILES['gallery'])) // Upload
 			// Saving the picture in database.
 			$Gallery->Resize_pics($path);
 			if ($Gallery->get_error() != '')
+            {
 				$view->put('MESSAGE_HELPER', MessageHelper::display($lang[$Gallery->get_error()], MessageHelper::WARNING));
+            }
 
 			$name = TextHelper::strprotect($request->get_postvalue('name', ''));
 			foreach ($Upload->get_files_parameters() as $parameters)
 			{
 				$idpic = $Gallery->Add_pics($id_category_post, $name, $parameters['path'], AppContext::get_current_user()->get_id());
 				if ($Gallery->get_error() != '')
+                {
 					$view->put('MESSAGE_HELPER', MessageHelper::display($lang[$Gallery->get_error()], MessageHelper::WARNING));
+                }
 			}
 
 			// Regenerate cache of mini module
@@ -83,7 +95,9 @@ if (isset($_FILES['gallery'])) // Upload
 	}
 
 	if (empty($error) && !$Gallery->get_error())
+    {
 		$view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message('warning.process.success', 'warning-lang'), MessageHelper::SUCCESS, 4));
+    }
 }
 elseif ($valid && !empty($nbr_pics_post)) // Massive addition through ftp
 {
@@ -103,7 +117,9 @@ elseif ($valid && !empty($nbr_pics_post)) // Massive addition through ftp
 				$file->delete();
 			}
 			else
+            {
 				$Gallery->Add_pics($cat, $name, $uniq, AppContext::get_current_user()->get_id());
+            }
 
 		}
 	}
@@ -120,9 +136,12 @@ if (!empty($add_pic))
 {
 	$categories = CategoriesService::get_categories_manager('gallery')->get_categories_cache()->get_categories();
 
-	try {
+	try
+    {
 		$imageup = PersistenceContext::get_querier()->select_single_row(GallerySetup::$gallery_table, ['id_category', 'name', 'path'], 'WHERE id = :id', ['id' => $add_pic]);
-	} catch (RowNotFoundException $e) {
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_element();
 		DispatchManager::redirect($error_controller);
 	}
@@ -145,14 +164,16 @@ $view->put_all([
 	'ALLOWED_EXTENSIONS' => implode('", "',FileUploadConfig::load()->get_authorized_picture_extensions()),
 ]);
 
-//Affichage photos
+//Display pictures.
 $dir = 'pics/';
-if (is_dir($dir)) //Si le dossier existe
+if (is_dir($dir)) //If the directory exists.
 {
 	$array_pics = [];
 	$image_folder_path = new Folder('./pics/');
 	foreach ($image_folder_path->get_files('`.*\.(png|webp|jpg|bmp|gif|jpeg|tiff)$`iu') as $image)
+    {
 		$array_pics[] = $image->get_name();
+    }
 
 	if (is_array($array_pics))
 	{
@@ -160,28 +181,32 @@ if (is_dir($dir)) //Si le dossier existe
 		FROM " . GallerySetup::$gallery_table);
 		while ($row = $result->fetch())
 		{
-			//On recherche les clées correspondante à celles trouvée dans la bdd.
+			//Find the keys that correspond to those found in the database.
 			$key = array_search($row['path'], $array_pics);
 			if ($key !== false)
-				unset($array_pics[$key]); //On supprime ces clées du tableau.
+            {
+				unset($array_pics[$key]); //Remove these keys from the array.
+            }
 		}
 		$result->dispose();
 
-		//Colonnes des images.
+		//Picture columns.
 		$nbr_pics = count($array_pics);
 		$nbr_column_pics = ($nbr_pics > $config->get_columns_number()) ? $config->get_columns_number() : $nbr_pics;
 		$nbr_column_pics = !empty($nbr_column_pics) ? $nbr_column_pics : 1;
 		$column_width_pics = floor(100/$nbr_column_pics);
 		$selectbox_width = floor(100-(10*$nbr_column_pics));
 
-		//Liste des catégories.
+		//Category list.
 		$search_category_children_options = new SearchCategoryChildrensOptions();
 		$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 		$search_category_children_options->add_authorizations_bits(Category::WRITE_AUTHORIZATIONS);
 		$categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field('category', '', $id_category, $search_category_children_options);
 		$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 		if (\PHP_VERSION_ID < 80100)
+        {
             $method->setAccessible(true);
+        }
 		$categories_tree_options = $method->invoke($categories_tree);
 		$categories_list = '';
 		foreach ($categories_tree_options as $option)
@@ -208,9 +233,9 @@ if (is_dir($dir)) //Si le dossier existe
 		{
 			$height = 150;
 			$width = 150;
-			if (function_exists('getimagesize')) //On verifie l'existence de la fonction getimagesize.
+			if (function_exists('getimagesize')) //Check whether the getimagesize function exists.
 			{
-				// On recupère la hauteur et la largeur de l'image.
+				//Retrieve the image height and width.
 				list($width_source, $height_source) = @getimagesize($dir . $pics);
 
 				$height_max = 150;
@@ -238,22 +263,26 @@ if (is_dir($dir)) //Si le dossier existe
 				}
 			}
 
-			//On genère le tableau pour x colonnes
+			//Generate the table with x columns.
 			$display_tr_start = is_int($j / $nbr_column_pics);
 			$j++;
 			$display_tr_end = is_int($j / $nbr_column_pics);
 
-			//On raccourci le nom du fichier pour ne pas déformer l'administration.
+			//Shorten the filename to prevent the admin layout from being distorted.
 			$name = TextHelper::strlen($pics) > 20 ? TextHelper::substr($pics, 0, 20) . '...' : $pics;
 
-			//Si la miniature n'existe pas (cache vidé) on regénère la miniature à partir de l'image en taille réelle.
+			//If the thumbnail does not exist (cache cleared), regenerate it from the full-size image.
 			if (!file_exists('pics/thumbnails/' . $pics) && file_exists('pics/' . $pics))
-				$Gallery->Resize_pics('pics/' . $pics); //Redimensionnement + création miniature
+            {
+				$Gallery->Resize_pics('pics/' . $pics); //Resize the image and create a thumbnail.
+            }
 
 			$categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field($j . 'cat', '', Category::ROOT_CATEGORY, $search_category_children_options);
 			$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 			if (\PHP_VERSION_ID < 80100)
+            {
                 $method->setAccessible(true);
+            }
 			$categories_tree_options = $method->invoke($categories_tree);
 			$categories_list = '';
 			foreach ($categories_tree_options as $option)

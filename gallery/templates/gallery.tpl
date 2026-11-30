@@ -41,7 +41,7 @@
 		var name = document.getElementById("fiinput" + id_file).value;
 		var regex = /\/|\\|\||\?|<|>/;
 
-		if( regex.test(name) ) //interdiction des caractères spéciaux dans le nom.
+		if( regex.test(name) ) //Disallow special characters in the name.
 		{
 			alert("${escapejs(@warning.file.forbidden.chars)}");
 			document.getElementById('fi_' + id_file).style.display = 'inline';
@@ -114,13 +114,13 @@
 		xmlhttprequest_sender(xhr_object, data);
 	}
 
-	var delay = 2000; //Délai après lequel le bloc est automatiquement masqué après le départ de la souris.
+	var delay = 2000; //Delay before the block is automatically hidden after the mouse leaves.
 	var timeout;
 	var displayed = false;
 	var previous = '';
 	var started = false;
 
-	//Affiche le bloc.
+	//Display the block.
 	function pics_display_block(divID)
 	{
 		if( timeout )
@@ -140,7 +140,7 @@
 		}
 	}
 
-	//Cache le bloc.
+	//Hide the block.
 	function pics_hide_block(idfield, stop)
 	{
 		if( stop && timeout )
@@ -151,7 +151,7 @@
 
 	{ARRAY_JS}
 	var start_thumb = {START_THUMB};
-	//Miniatures défilantes.
+	//Scrolling thumbnails.
 	function display_thumbnails(direction)
 	{
 		if( direction == 'left' )
@@ -204,7 +204,7 @@
 		}
 	}
 
-	//incrément le nombre de vues d'une image.
+	//Increment the picture view count.
 	var already_view = false;
 	var incr_pics_displayed = 0;
 	function increment_view(idpics)

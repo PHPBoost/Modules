@@ -10,12 +10,12 @@
 
 class AdminLobbyModulesPositionController extends DefaultAdminModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('lobby/AdminLobbyModulesPositionController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request): Response
+	public function execute(HTTPRequestCustom $request): AdminLobbyDisplayResponse
 	{
 		$this->lang   = LangLoader::get_all_langs('lobby');
 		$this->config = LobbyConfig::load();

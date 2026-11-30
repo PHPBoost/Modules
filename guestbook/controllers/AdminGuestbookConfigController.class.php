@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 3.0 - 2012 11 30
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class AdminGuestbookConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -29,7 +29,7 @@ class AdminGuestbookConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -49,9 +49,12 @@ class AdminGuestbookConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'top-field custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("max_links_number_per_message_enabled").getValue()) {
+					if (HTMLForms.getField("max_links_number_per_message_enabled").getValue())
+                    {
 							HTMLForms.getField("max_links_number_per_message").enable();
-					} else {
+					}
+                    else
+                    {
 							HTMLForms.getField("max_links_number_per_message").disable();
 					}'
 				]
@@ -59,7 +62,10 @@ class AdminGuestbookConfigController extends DefaultAdminModuleController
 		));
 
 		$fieldset->add_field(new FormFieldNumberEditor('max_links_number_per_message', $this->lang['guestbook.max.links'], $this->config->get_maximum_links_message(),
-			['class' => 'top-field', 'min' => 1, 'max' => 20, 'required' => true, 'hidden' => !$this->config->is_max_links_number_per_message_enabled()],
+			[
+                'class' => 'top-field', 'min' => 1, 'max' => 20, 'required' => true,
+                'hidden' => !$this->config->is_max_links_number_per_message_enabled()
+            ],
 			[new FormFieldConstraintIntegerRange(1, 20)]
 		));
 
@@ -110,7 +116,9 @@ class AdminGuestbookConfigController extends DefaultAdminModuleController
 			$this->config->set_maximum_links_message($this->form->get_value('max_links_number_per_message'));
 		}
 		else
+        {
 			$this->config->disable_max_links_number_per_message();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 

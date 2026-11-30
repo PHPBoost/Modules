@@ -100,7 +100,7 @@ class AdminLobbyAddModulesController extends DefaultAdminModuleController
                 ['class' => 'full-field']
             ));
 
-            $this->submit_button = '';
+            $this->submit_button = null;
         }
 
         $this->form = $form;
@@ -122,9 +122,13 @@ class AdminLobbyAddModulesController extends DefaultAdminModuleController
         $provider_class = $ucfirst . 'ExtensionPointProvider';
         $file = new File(ModulesManager::get_module_path($module_id) . '/phpboost/' . $provider_class . '.class.php');
         if ($file->exists())
+        {
             $provider = new $provider_class();
+        }
         else
+        {
             $provider = new ItemsModuleExtensionPointProvider();
+        }
 
         $lobbyProviders = $provider->lobby();
 
@@ -171,16 +175,21 @@ class AdminLobbyAddModulesController extends DefaultAdminModuleController
 		foreach ($compatible_modules as $module)
 		{
             $phpboost_id  = $module->get_id();
-            if (in_array($phpboost_id, $existing_module_ids)) {
+            if (in_array($phpboost_id, $existing_module_ids))
+            {
                 continue;
             }
             $provider_class = TextHelper::ucfirst($phpboost_id) . 'ExtensionPointProvider';
             $file = new File(ModulesManager::get_module_path($phpboost_id) . '/phpboost/' . $provider_class . '.class.php');
 
             if ($file->exists())
+            {
                 $provider = new $provider_class();
+            }
             else
+            {
                 $provider = new ItemsModuleExtensionPointProvider($phpboost_id);
+            }
 
             $lobbyProviders = $provider->lobby();
 

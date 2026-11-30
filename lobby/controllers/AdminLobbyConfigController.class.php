@@ -12,7 +12,7 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
     /** @var array<string, LobbyModule> */
     private array $modules;
 
-    public function execute(HTTPRequestCustom $request): Response
+    public function execute(HTTPRequestCustom $request): AdminLobbyDisplayResponse
     {
         $this->lang    = LangLoader::get_all_langs('lobby');
         $this->config  = LobbyConfig::load();
@@ -34,7 +34,7 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         return new AdminLobbyDisplayResponse($view, $this->lang['lobby.config.module.title']);
     }
 
-    private function active_tab($module_id)
+    private function active_tab(string $module_id): string
     {
         return $this->modules[$module_id]->is_displayed() ? 'bgc logo-color' : '';
     }
@@ -67,11 +67,17 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
             $hexa_icon = ModulesManager::get_module($phpboost_id)->get_configuration()->get_hexa_icon();
 
             if (!empty($fa_icon))
+            {
                 $tabs_li[] = new TabsNavElement($name, self::class . '_admin_' . $module_id, $fa_icon, '', $phpboost_id, $this->active_tab($module_id));
+            }
             elseif (!empty($hexa_icon))
+            {
                 $tabs_li[] = new TabsNavElement($name, self::class . '_admin_' . $module_id, $hexa_icon, '', $phpboost_id, $this->active_tab($module_id));
+            }
             else
+            {
                 $tabs_li[] = new TabsNavElement($name, self::class . '_admin_' . $module_id, '', '', $phpboost_id, $this->active_tab($module_id));
+            }
         }
 
         return $tabs_li;
@@ -146,11 +152,11 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
             $field_ids = array_keys($lobby_provider->get_fields_visibility($module));
             $toggle_js = $this->build_toggle_js($module_id . '_enabled', $field_ids);
 
-            $fieldset->add_field(new FormFieldCheckbox(
-                $module_id . '_enabled',
-                $this->lang['lobby.display.module'],
-                $module->is_displayed(),
-                ['class' => 'custom-checkbox', 'events' => ['click' => $toggle_js]]
+            $fieldset->add_field(new FormFieldCheckbox($module_id . '_enabled', $this->lang['lobby.display.module'], $module->is_displayed(),
+                [
+                    'class' => 'custom-checkbox',
+                    'events' => ['click' => $toggle_js]
+                ]
             ));
 
             foreach ($lobby_provider->get_config_fields($module) as $field)
@@ -181,7 +187,10 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         ));
 
         $fieldset->add_field(new FormFieldCheckbox('anchors_menu_enabled', $this->lang['lobby.display.anchors'], $this->config->get_anchors_menu(),
-            ['class' => 'custom-checkbox', 'description' => $this->lang['lobby.display.anchors.clue']]
+            [
+                'class' => 'custom-checkbox',
+                'description' => $this->lang['lobby.display.anchors.clue']
+            ]
         ));
 
 		$fieldset->add_field(new FormFieldSubTitle('columns', $this->lang['lobby.menus.display'], ''));
@@ -237,15 +246,24 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         ));
 
         $fieldset->add_field(new FormFieldNumberEditor('carousel_speed',  $this->lang['lobby.carousel.speed'],  $this->config->get_carousel_speed(),
-            ['min' => 100,  'max' => 2000,  'hidden' => !$carousel_displayed]
+            [
+                'min' => 100,  'max' => 2000,
+                'hidden' => !$carousel_displayed
+            ]
         ));
 
         $fieldset->add_field(new FormFieldNumberEditor('carousel_time',   $this->lang['lobby.carousel.time'],   $this->config->get_carousel_time(),
-            ['min' => 1000, 'max' => 30000, 'hidden' => !$carousel_displayed]
+            [
+                'min' => 1000, 'max' => 30000,
+                'hidden' => !$carousel_displayed
+            ]
         ));
 
         $fieldset->add_field(new FormFieldNumberEditor('carousel_number', $this->lang['lobby.carousel.number'], $this->config->get_carousel_number(),
-            ['min' => 1,    'max' => 10,    'hidden' => !$carousel_displayed]
+            [
+                'min' => 1,    'max' => 10,
+                'hidden' => !$carousel_displayed
+            ]
         ));
 
         $fieldset->add_field(new FormFieldSimpleSelectChoice('carousel_auto', $this->lang['lobby.carousel.auto'], $this->config->get_carousel_auto(),
@@ -265,7 +283,10 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         ));
 
         $fieldset->add_field(new LobbyFormFieldSliderConfig('carousel', $this->lang['lobby.carousel.content'], $this->config->get_carousel(),
-            ['class' => 'full-field', 'hidden' => !$carousel_displayed]
+            [
+                'class' => 'full-field',
+                'hidden' => !$carousel_displayed
+            ]
         ));
     }
 
@@ -283,11 +304,17 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         ));
 
         $fieldset->add_field(new FormFieldNumberEditor('lastcoms_limit', $this->lang['lobby.items.number'], $this->modules[LobbyConfig::MODULE_LASTCOMS]->get_elements_number_displayed(),
-            ['min' => 1, 'max' => 100, 'hidden' => !$lc_displayed]
+            [
+                'min' => 1, 'max' => 100,
+                'hidden' => !$lc_displayed
+            ]
         ));
 
         $fieldset->add_field(new FormFieldNumberEditor('lastcoms_char',  $this->lang['lobby.chars.number'], $this->modules[LobbyConfig::MODULE_LASTCOMS]->get_characters_number_displayed(),
-            ['min' => 1, 'max' => 512, 'hidden' => !$lc_displayed]
+            [
+                'min' => 1, 'max' => 512,
+                'hidden' => !$lc_displayed
+            ]
         ));
     }
 
@@ -441,9 +468,12 @@ class AdminLobbyConfigController extends DefaultAdminModuleController
         $disables = implode(' ', array_map(fn($id) => 'HTMLForms.getField("' . $id . '").disable();', $field_ids));
 
         return '
-            if (HTMLForms.getField("' . $checkbox_id . '").getValue()) {
+            if (HTMLForms.getField("' . $checkbox_id . '").getValue())
+            {
                 ' . $enables . '
-            } else {
+            }
+            else
+            {
                 ' . $disables . '
             }';
     }

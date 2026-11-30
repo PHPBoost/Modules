@@ -9,7 +9,7 @@
 
 class LobbyAjaxChangeModuleDisplayController extends AbstractController
 {
-	public function execute(HTTPRequestCustom $request): Response
+	public function execute(HTTPRequestCustom $request): JSONResponse
 	{
 		$id      = $request->get_int('id', 0);
 		$display = -1;

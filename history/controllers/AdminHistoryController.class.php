@@ -3,26 +3,27 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 6.0 - 2021 10 22
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class AdminHistoryController extends DefaultAdminModuleController
 {
-	private $elements_number = 0;
-	private $ids = [];
+	private int $elements_number = 0;
+	private array $ids = [];
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminHistoryDisplayResponse
 	{
 		$this->build_table();
 
 		return new AdminHistoryDisplayResponse($this->view, ModulesManager::get_module('history')->get_configuration()->get_name());
 	}
 
-	private function build_table()
+	private function build_table(): int
 	{
 		$modules_specific_hooks = HooksService::get_specific_hooks_list_with_localized_names();
-		
+
 		$columns = [
 			new HTMLTableColumn($this->lang['common.creation.date'], 'creation_date'),
 			new HTMLTableColumn($this->lang['common.author'], 'display_name'),
@@ -40,7 +41,7 @@ class AdminHistoryController extends DefaultAdminModuleController
 		$table_model->add_filter(new HTMLTableDateGreaterThanOrEqualsToSQLFilter('creation_date', 'filter1', $this->lang['common.creation.date'] . ' ' . TextHelper::lcfirst($this->lang['common.minimum'])));
 		$table_model->add_filter(new HTMLTableDateLessThanOrEqualsToSQLFilter('creation_date', 'filter2', $this->lang['common.creation.date'] . ' ' . TextHelper::lcfirst($this->lang['common.maximum'])));
 		$table_model->add_filter(new HTMLTableAjaxUserAutoCompleteSQLFilter('display_name', 'filter3', $this->lang['common.author']));
-		
+
 		$result = PersistenceContext::get_querier()->select('SELECT DISTINCT module_id FROM ' . HistorySetup::$history_table);
 		$modules_list = [];
 		while ($row = $result->fetch())
@@ -51,7 +52,7 @@ class AdminHistoryController extends DefaultAdminModuleController
 		$result->dispose();
 		asort($modules_list);
 		$table_model->add_filter(new HTMLTableEqualsFromListSQLFilter('module_id', 'filter4', $this->lang['common.module'], $modules_list));
-		
+
 		$result = PersistenceContext::get_querier()->select('SELECT DISTINCT action FROM ' . HistorySetup::$history_table);
 		$actions_list = [];
 		while ($row = $result->fetch())
@@ -61,7 +62,7 @@ class AdminHistoryController extends DefaultAdminModuleController
 		$result->dispose();
 		asort($actions_list);
 		$table_model->add_filter(new HTMLTableEqualsFromListSQLFilter('action', 'filter5', $this->lang['history.action'], $actions_list, true));
-		
+
 		$table_model->add_filter(new HTMLTableLikeTextSQLFilter('description', 'filter6', $this->lang['common.description']));
 
 		$table = new HTMLTable($table_model);
@@ -76,7 +77,7 @@ class AdminHistoryController extends DefaultAdminModuleController
 		foreach ($result as $row)
 		{
 			$creation_date = new Date($row['creation_date'], Timezone::SERVER_TIMEZONE);
-			
+
 			$user = new User();
 			$user->set_properties($row);
 
@@ -84,10 +85,10 @@ class AdminHistoryController extends DefaultAdminModuleController
 			$this->ids[$this->elements_number] = $row['id'];
 
 			$title = str_replace("\'", "'", $row['title']);
-			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 			$author = $user->get_id() !== User::VISITOR_LEVEL ? new LinkHTMLElement(UserUrlBuilder::profile($user->get_id()), $user->get_display_name(), (!empty($user_group_color) ? ['style' => 'color: ' . $user_group_color] : []), UserService::get_level_class($user->get_level())) : $user->get_display_name();
 			$module = ModulesManager::get_module($row['module_id']);
-			
+
 			$table_row = [
 				new HTMLTableRowCell($creation_date->format(Date::FORMAT_DAY_MONTH_YEAR_HOUR_MINUTE)),
 				new HTMLTableRowCell($author),

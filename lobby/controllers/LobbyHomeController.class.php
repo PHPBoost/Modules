@@ -23,7 +23,7 @@ class LobbyHomeController extends DefaultModuleController
 		$this->view->add_lang($this->lang);
 	}
 
-	public function execute(HTTPRequestCustom $request): Response
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->modules = LobbyModulesList::load();
 
@@ -107,9 +107,9 @@ class LobbyHomeController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(): Response
+	private function generate_response(): SiteDisplayResponse
 	{
-		$response              = new SiteDisplayResponse($this->view);
+		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();
 		$graphical_environment->set_page_title($this->config->get_module_title());
 		$graphical_environment->get_seo_meta_data()->set_description(GeneralConfig::load()->get_site_description());

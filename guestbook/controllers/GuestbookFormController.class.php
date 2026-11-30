@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 4.0 - 2013 06 27
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class GuestbookFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -27,27 +27,12 @@ class GuestbookFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	public static function get_view()
-	{
-		$object = new self();
-		$object->init();
-		$object->check_authorizations();
-		$object->build_form(AppContext::get_request());
-		if ($object->submit_button->has_been_submited() && $object->form->validate())
-		{
-			$id = $object->save();
-			AppContext::get_response()->redirect(GuestbookUrlBuilder::home($object->is_new_item ? 1 : $object->form->get_value('page'), $id));
-		}
-		$object->view->put('FORM', GuestbookAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly() ? $object->form->display() : '');
-		return $object->view;
-	}
-
-	private function init()
+	private function init(): void
 	{
 		$this->view = new StringTemplate('# INCLUDE FORM #');
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$current_user = AppContext::get_current_user();
 
@@ -84,16 +69,19 @@ class GuestbookFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function get_item()
+	private function get_item(): GuestbookItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = GuestbookService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -108,7 +96,7 @@ class GuestbookFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$message = $this->get_item();
 
@@ -135,12 +123,14 @@ class GuestbookFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): int
 	{
 		$message = $this->get_item();
 
 		if ($this->form->has_field('pseudo'))
+        {
 			$message->set_login($this->form->get_value('pseudo'));
+        }
 		$message->set_content($this->form->get_value('content'));
 
 		if ($message->get_id() === null)
@@ -161,7 +151,7 @@ class GuestbookFormController extends DefaultModuleController
 		return $id_message;
 	}
 
-	private function generate_response(View $tpl)
+	private function generate_response(View $tpl): SiteDisplayResponse
 	{
 		$message = $this->get_item();
 		$page = AppContext::get_request()->get_getint('page', 1);
@@ -183,7 +173,9 @@ class GuestbookFormController extends DefaultModuleController
 		else
 		{
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($this->lang['guestbook.edit.item'], $this->lang['guestbook.module.title']);
 			$breadcrumb->add($this->lang['guestbook.edit.item'], GuestbookUrlBuilder::edit($message->get_id(), $page));
@@ -191,6 +183,21 @@ class GuestbookFormController extends DefaultModuleController
 		}
 
 		return $response;
+	}
+
+	public static function get_view(): mixed
+	{
+		$object = new self();
+		$object->init();
+		$object->check_authorizations();
+		$object->build_form(AppContext::get_request());
+		if ($object->submit_button->has_been_submited() && $object->form->validate())
+		{
+			$id = $object->save();
+			AppContext::get_response()->redirect(GuestbookUrlBuilder::home($object->is_new_item ? 1 : $object->form->get_value('page'), $id));
+		}
+		$object->view->put('FORM', GuestbookAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly() ? $object->form->display() : '');
+		return $object->view;
 	}
 }
 ?>

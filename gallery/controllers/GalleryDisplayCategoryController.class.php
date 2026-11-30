@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 08
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 4.1 - 2015 02 04
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -14,18 +14,18 @@
 
 class GalleryDisplayCategoryController extends ModuleController
 {
-	private $lang;
-	private $view;
+	private array $lang;
+	private Template $view;
 
-	private $category;
-	private $db_querier;
+	private mixed $category = null;
+	private DBQuerier $db_querier;
 
 	public function __construct()
 	{
 		$this->db_querier = PersistenceContext::get_querier();
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -36,14 +36,14 @@ class GalleryDisplayCategoryController extends ModuleController
 		return $this->generate_response();
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->lang = LangLoader::get_all_langs('gallery');
 		$this->view = new FileTemplate('gallery/gallery.tpl');
 		$this->view->add_lang($this->lang);
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		global $Bread_crumb;
 
@@ -56,14 +56,16 @@ class GalleryDisplayCategoryController extends ModuleController
 		$sort = preg_match('`^(name|date|views|notes|com)_(asc|desc)$`', $sort) ? $sort : '';
 		$g_sort = !empty($sort) ? 'sort=' . $sort : '';
 
-		//Récupération du mode d'ordonnement.
+		//Retrieve the sorting mode.
 		if (preg_match('`([a-z]+)_([a-z]+)`u', $g_sort, $array_match))
 		{
 			$g_type = $array_match[1];
 			$g_mode = $array_match[2];
 		}
 		else
+        {
 			list($g_type, $g_mode) = ['name', 'asc'];
+        }
 
 		$comments_topic = new GalleryCommentsTopic();
 		$config = GalleryConfig::load();
@@ -101,7 +103,7 @@ class GalleryDisplayCategoryController extends ModuleController
 
 		$total_cat = count($subcategories);
 
-		//On crée une pagination si le nombre de catégories est trop important.
+		//Create pagination if there are too many categories.
 		$page = AppContext::get_request()->get_getint('p', 1);
 		$pagination = new ModulePagination($page, $total_cat, $config->get_categories_number_per_page());
 		$pagination->set_url(new Url('/gallery/gallery.php?p=%d&amp;cat=' . $category->get_id() . '&amp;id=' . $g_idpics . '&amp;' . $g_sort));
@@ -112,12 +114,12 @@ class GalleryDisplayCategoryController extends ModuleController
 			DispatchManager::redirect($error_controller);
 		}
 
-		//Colonnes des catégories.
+		//Category columns.
 		$nbr_column_cats = ($total_cat > $config->get_columns_number()) ? $config->get_columns_number() : $total_cat;
 		$nbr_column_cats = !empty($nbr_column_cats) ? $nbr_column_cats : 1;
 		$column_width_cats = floor(100/$nbr_column_cats);
 
-		//Colonnes des images.
+		//Picture columns.
 		$nbr_column_pics = ($nbr_pics > $config->get_columns_number()) ? $config->get_columns_number() : $nbr_pics;
 		$nbr_column_pics = !empty($nbr_column_pics) ? $nbr_column_pics : 1;
 		$column_width_pics = floor(100/$nbr_column_pics);
@@ -128,7 +130,7 @@ class GalleryDisplayCategoryController extends ModuleController
 		$module_data_path = $this->view->get_pictures_data_path();
 		$rewrite_title = Url::encode_rewrite($category->get_name());
 
-		##### Catégorie disponibles #####
+		##### Available categories #####
 		$nbr_cat_displayed = 0;
 		if ($total_cat > 0 && empty($g_idpics))
 		{
@@ -190,7 +192,7 @@ class GalleryDisplayCategoryController extends ModuleController
 			'U_SORT_BY_COMMENTS' => Url::to_rel('/gallery/gallery' . url('.php?sort=com_desc&amp;cat=' . $category->get_id(), '-' . $category->get_id() . '-' . $rewrite_title . '.php?sort=com_desc')),
 		]);
 
-		##### Affichage des photos #####
+		##### Display pictures #####
 		if ($nbr_pics > 0)
 		{
 			switch ($g_type)
@@ -226,56 +228,68 @@ class GalleryDisplayCategoryController extends ModuleController
 			}
 			$g_sql_sort = ' ORDER BY ' . $sort_type . ' ' . $sort_mode;
 			if ($g_views)
+            {
 				$g_sql_sort = ' ORDER BY g.views DESC';
+            }
 			elseif ($g_notes)
+            {
 				$g_sql_sort = ' ORDER BY notes.average_notes DESC';
+            }
 
 			$this->view->put('C_GALLERY_PICS', true);
 
-			//Affichage d'une photo demandée.
+			//Display the requested picture.
 			if (!empty($g_idpics))
 			{
 				$info_pics = [];
-				try {
-					$info_pics = $this->db_querier->select_single_row_query("SELECT g.*, m.display_name, m.user_groups, m.level, notes.average_notes, notes.notes_number, note.note
-					FROM " . GallerySetup::$gallery_table . " g
-					LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
-					LEFT JOIN " . DB_TABLE_COMMENTS_TOPIC . " com ON com.id_in_module = g.id AND com.module_id = 'gallery'
-					LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = g.id AND notes.module_name = 'gallery'
-					LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = g.id AND note.module_name = 'gallery' AND note.user_id = :user_id
-					WHERE g.id_category = :id_category AND g.id = :id AND g.aprob = 1
-					" . $g_sql_sort, [
-						'user_id' => AppContext::get_current_user()->get_id(),
-						'id_category' => $category->get_id(),
-						'id' => $g_idpics
-					]);
-				} catch (RowNotFoundException $e) {}
+				try
+                {
+					$info_pics = $this->db_querier->select_single_row_query("
+                        SELECT g.*, m.display_name, m.user_groups, m.level, notes.average_notes, notes.notes_number, note.note
+                        FROM " . GallerySetup::$gallery_table . " g
+                        LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
+                        LEFT JOIN " . DB_TABLE_COMMENTS_TOPIC . " com ON com.id_in_module = g.id AND com.module_id = 'gallery'
+                        LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = g.id AND notes.module_name = 'gallery'
+                        LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = g.id AND note.module_name = 'gallery' AND note.user_id = :user_id
+                        WHERE g.id_category = :id_category AND g.id = :id AND g.aprob = 1
+                        " . $g_sql_sort
+                        , [
+                            'user_id' => AppContext::get_current_user()->get_id(),
+                            'id_category' => $category->get_id(),
+                            'id' => $g_idpics
+                        ]
+                    );
+				}
+                catch (RowNotFoundException $e) {}
 
 				if ($info_pics && !empty($info_pics['id']))
 				{
 					$Bread_crumb->add(stripslashes($info_pics['name']), PATH_TO_ROOT . '/gallery/gallery' . url('.php?cat=' . $info_pics['id_category'] . '&amp;id=' . $info_pics['id'], '-' . $info_pics['id_category'] . '-' . $info_pics['id'] . '.php'));
 
-					//Affichage miniatures.
+					//Display thumbnails.
 					$id_previous = 0;
 					$id_next = 0;
-					$nbr_pics_display_before = floor(($nbr_column_pics - 1)/2); //Nombres de photos de chaque côté de la miniature de la photo affichée.
+					$nbr_pics_display_before = floor(($nbr_column_pics - 1)/2); //Number of pictures on each side of the displayed picture's thumbnail.
 					$nbr_pics_display_after = ($nbr_column_pics - 1) - floor($nbr_pics_display_before);
 					list($i, $reach_pics_pos, $pos_pics, $thumbnails_before, $thumbnails_after, $start_thumbnails, $end_thumbnails) = [0, false, 0, 0, 0, $nbr_pics_display_before, $nbr_pics_display_after];
 					$array_pics = [];
 					$array_js = 'var array_pics = new Array();';
-					$result = $this->db_querier->select("SELECT g.id, g.id_category, g.path, g.name
-					FROM " . GallerySetup::$gallery_table . " g
-					WHERE g.id_category = :id_category AND g.aprob = 1
-					" . $g_sql_sort, [
-						'id_category' => $category->get_id()
-					]);
+					$result = $this->db_querier->select("
+                        SELECT g.id, g.id_category, g.path, g.name
+                        FROM " . GallerySetup::$gallery_table . " g
+                        WHERE g.id_category = :id_category AND g.aprob = 1
+                        " . $g_sql_sort
+                        , [
+                            'id_category' => $category->get_id()
+                        ]
+                    );
 					while ($row = $result->fetch())
 					{
-						//Si la miniature n'existe pas (cache vidé) on regénère la miniature à partir de l'image en taille réelle.
+						//If the thumbnail does not exist (cache cleared), regenerate it from the full-size image.
 						if (!file_exists(PATH_TO_ROOT . '/modules/gallery/pics/thumbnails/' . $row['path']))
-							$Gallery->Resize_pics(PATH_TO_ROOT . '/modules/gallery/pics/' . $row['path']); //Redimensionnement + création miniature
+							$Gallery->Resize_pics(PATH_TO_ROOT . '/modules/gallery/pics/' . $row['path']); //Resize the image and create a thumbnail.
 
-						//Affichage de la liste des miniatures sous l'image.
+						//Display the thumbnail list below the image.
 						$array_pics[] = [
 							'C_CURRENT_ITEM' => $row['id'] == $g_idpics,
 							'HEIGHT'         => ($config->get_mini_max_height() + 16),
@@ -301,7 +315,9 @@ class GalleryDisplayCategoryController extends ModuleController
 							{
 								$thumbnails_after++;
 								if (empty($id_next))
+                                {
 									$id_next = $row['id'];
+                                }
 							}
 						}
 						$array_js .= 'array_pics[' . $i . '] = new Array();' . "\n";
@@ -315,7 +331,7 @@ class GalleryDisplayCategoryController extends ModuleController
 					$activ_note = ($content_management_config->module_notation_is_enabled('gallery') && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL) );
 					if ($activ_note)
 					{
-						//Affichage notation.
+						//Display rating.
 						$notation->set_module_name('gallery');
 						$notation->set_id_in_module($info_pics['id']);
 						$notation->set_notes_number($info_pics['notes_number']);
@@ -324,23 +340,29 @@ class GalleryDisplayCategoryController extends ModuleController
 					}
 
 					if ($thumbnails_before < $nbr_pics_display_before)
+                    {
 						$end_thumbnails += $nbr_pics_display_before - $thumbnails_before;
+                    }
 					if ($thumbnails_after < $nbr_pics_display_after)
+                    {
 						$start_thumbnails += $nbr_pics_display_after - $thumbnails_after;
+                    }
 
 					$html_protected_name = $info_pics['name'];
 
 					$comments_topic->set_id_in_module($info_pics['id']);
 					$comments_topic->set_url(new Url('/gallery/gallery.php?cat='. $category->get_id() .'&id=' . $g_idpics . '&com=0'));
 
-					//Liste des catégories.
+					//Category list.
 					$search_category_children_options = new SearchCategoryChildrensOptions();
 					$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 					$search_category_children_options->add_authorizations_bits(Category::WRITE_AUTHORIZATIONS);
 					$categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field($info_pics['id'] . 'cat', '', $info_pics['id_category'], $search_category_children_options);
 					$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 					if (\PHP_VERSION_ID < 80100)
+                    {
                         $method->setAccessible(true);
+                    }
 					$categories_tree_options = $method->invoke($categories_tree);
 					$cat_list = '';
 					foreach ($categories_tree_options as $option)
@@ -355,7 +377,7 @@ class GalleryDisplayCategoryController extends ModuleController
 					$info = new SplFileInfo($info_pics['path']);
 					$extension = $info->getExtension();
 
-					//Affichage de l'image et de ses informations.
+					//Display the image and its information.
 					$this->view->put_all(array_merge(
 						Date::get_array_tpl_vars($date,'date'),
 						[
@@ -403,7 +425,7 @@ class GalleryDisplayCategoryController extends ModuleController
 						]
 					));
 
-					//Affichage de la liste des miniatures sous l'image.
+					//Display the thumbnail list below the image.
 					$i = 0;
 					foreach ($array_pics as $pics)
 					{
@@ -414,7 +436,7 @@ class GalleryDisplayCategoryController extends ModuleController
 						$i++;
 					}
 
-					//Commentaires
+					//Comments.
 					if (AppContext::get_request()->get_getint('com', 0) == 0 && $comments_config->module_comments_is_enabled('gallery'))
 					{
 						$this->view->put_all([
@@ -425,7 +447,7 @@ class GalleryDisplayCategoryController extends ModuleController
 			}
 			else
 			{
-				//On crée une pagination si le nombre de photos est trop important.
+				//Create pagination if there are too many pictures.
 				$page = AppContext::get_request()->get_getint('pp', 1);
 				$pagination = new ModulePagination($page, GalleryService::count('WHERE id_category = :id_category AND aprob = 1', ['id_category' => $category->get_id()]), $config->get_pics_number_per_page());
 				$pagination->set_url(new Url('/gallery/gallery.php?pp=%d' . (!empty($g_sort) ? '&amp;' . $g_sort : '') . '&amp;cat=' . $category->get_id()));
@@ -450,65 +472,72 @@ class GalleryDisplayCategoryController extends ModuleController
 
 				$is_connected = AppContext::get_current_user()->check_level(User::MEMBER_LEVEL);
 				$j = 0;
-				$result = $this->db_querier->select("SELECT
-					g.id, g.id_category, g.name, g.path, g.timestamp, g.aprob, g.width, g.height, g.user_id, g.views, g.aprob,
-					m.display_name, m.user_groups, m.level,
-					notes.average_notes, notes.notes_number, note.note
-				FROM " . GallerySetup::$gallery_table . " g
-				LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
-				LEFT JOIN " . DB_TABLE_COMMENTS_TOPIC . " com ON com.id_in_module = g.id AND com.module_id = 'gallery'
-				LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = g.id AND notes.module_name = 'gallery'
-				LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = g.id AND note.module_name = 'gallery' AND note.user_id = :user_id
-				WHERE g.id_category = :id_category AND g.aprob = 1
-				" . $g_sql_sort . "
-				LIMIT :number_items_per_page OFFSET :display_from", [
-					'user_id' => AppContext::get_current_user()->get_id(),
-					'id_category' => $category->get_id(),
-					'number_items_per_page' => $pagination->get_number_items_per_page(),
-					'display_from' => $pagination->get_display_from()
-				]);
+				$result = $this->db_querier->select("
+                    SELECT
+                        g.id, g.id_category, g.name, g.path, g.timestamp, g.aprob, g.width, g.height, g.user_id, g.views, g.aprob,
+                        m.display_name, m.user_groups, m.level,
+                        notes.average_notes, notes.notes_number, note.note
+                    FROM " . GallerySetup::$gallery_table . " g
+                    LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = g.user_id
+                    LEFT JOIN " . DB_TABLE_COMMENTS_TOPIC . " com ON com.id_in_module = g.id AND com.module_id = 'gallery'
+                    LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = g.id AND notes.module_name = 'gallery'
+                    LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = g.id AND note.module_name = 'gallery' AND note.user_id = :user_id
+                    WHERE g.id_category = :id_category AND g.aprob = 1
+                    " . $g_sql_sort . "
+                    LIMIT :number_items_per_page OFFSET :display_from
+                    ", [
+                        'user_id' => AppContext::get_current_user()->get_id(),
+                        'id_category' => $category->get_id(),
+                        'number_items_per_page' => $pagination->get_number_items_per_page(),
+                        'display_from' => $pagination->get_display_from()
+                    ]
+                );
 
 				$this->view->put('C_ITEMS', $result->get_rows_count() > 0);
 
 				while ($row = $result->fetch())
 				{
-					//Si la miniature n'existe pas (cache vidé) on regénère la miniature à partir de l'image en taille réelle.
+					//If the thumbnail does not exist (cache cleared), regenerate it from the full-size image.
 					if (!file_exists(ModulesManager::get_module_path('gallery') . '/pics/thumbnails/' . $row['path']))
-						$Gallery->Resize_pics(ModulesManager::get_module_path('gallery') . '/pics/' . $row['path']); //Redimensionnement + création miniature
+                    {
+						$Gallery->Resize_pics(ModulesManager::get_module_path('gallery') . '/pics/' . $row['path']); //Resize the image and create a thumbnail.
+                    }
 
 					$info = new SplFileInfo($row['path']);
 					$extension = $info->getExtension();
 
 					$onclick = '';
-					//Affichage de l'image en grand.
-					if ($config->get_pics_enlargement_mode() == GalleryConfig::FULL_SCREEN) //Ouverture en popup plein écran.
+					//Display the enlarged image.
+					if ($config->get_pics_enlargement_mode() == GalleryConfig::FULL_SCREEN) //Open in a full-screen popup.
 					{
 						$display_link = 'show_pics.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category'] . '&amp;ext=.' . $extension;
 					}
-					elseif ($config->get_pics_enlargement_mode() == GalleryConfig::POPUP) //Ouverture en popup simple.
+					elseif ($config->get_pics_enlargement_mode() == GalleryConfig::POPUP) //Open in a standard popup.
 					{
 						$onclick = 'increment_view(' . $row['id'] . ');display_pics_popup(\'' . '../gallery/show_pics' . url('.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category']) . '\', \'' . $row['width'] . '\', \'' . $row['height'] . '\');return false;';
 						$display_link = '';
 					}
-					elseif ($config->get_pics_enlargement_mode() == GalleryConfig::RESIZE) //Ouverture en agrandissement simple.
+					elseif ($config->get_pics_enlargement_mode() == GalleryConfig::RESIZE) //Open in a simple enlarged view.
 					{
 						$onclick = 'increment_view(' . $row['id'] . ');display_pics(' . $row['id'] . ', \'' . '../gallery/show_pics' . url('.php?id=' . $row['id'] . '&amp;cat=' . $row['id_category']) . '\');return false;';
 						$display_link = '';
 					}
-					else //Ouverture nouvelle page.
+					else //Open in a new page.
 					{
 						$onclick = true;
 						$display_link = url('gallery.php?cat=' . $row['id_category'] . '&amp;id=' . $row['id'], 'gallery-' . $row['id_category'] . '-' . $row['id'] . '.php') . '#pics_max';
 					}
 
-					//Liste des catégories.
+					//Category list.
 					$search_category_children_options = new SearchCategoryChildrensOptions();
 					$search_category_children_options->add_authorizations_bits(Category::READ_AUTHORIZATIONS);
 					$search_category_children_options->add_authorizations_bits(Category::WRITE_AUTHORIZATIONS);
 					$categories_tree = CategoriesService::get_categories_manager('gallery')->get_select_categories_form_field($row['id'] . 'cat', '', $row['id_category'], $search_category_children_options);
 					$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 					if (\PHP_VERSION_ID < 80100)
+                    {
                         $method->setAccessible(true);
+                    }
 					$categories_tree_options = $method->invoke($categories_tree);
 					$cat_list = '';
 					foreach ($categories_tree_options as $option)
@@ -560,7 +589,7 @@ class GalleryDisplayCategoryController extends ModuleController
 					]);
 				}
 				$result->dispose();
-				//Création des cellules du tableau si besoin est.
+				//Create table cells as needed.
 				while (!is_int($j/$nbr_column_pics))
 				{
 					$this->view->assign_block_vars('end_table', [
@@ -572,7 +601,6 @@ class GalleryDisplayCategoryController extends ModuleController
 		}
 	}
 
-	
     private function get_category()
 	{
 		if ($this->category === null)
@@ -580,9 +608,12 @@ class GalleryDisplayCategoryController extends ModuleController
 			$id = AppContext::get_request()->get_getint('cat', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->category = CategoriesService::get_categories_manager('gallery')->get_categories_cache()->get_category($id);
-				} catch (CategoryNotFoundException $e) {
+				}
+                catch (CategoryNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -613,13 +644,19 @@ class GalleryDisplayCategoryController extends ModuleController
 		$graphical_environment = $response->get_graphical_environment();
 
 		if ($this->get_category()->get_id() != Category::ROOT_CATEGORY)
+        {
 			$graphical_environment->set_page_title($this->get_category()->get_name(), $this->lang['gallery.module.title'], $page);
+        }
 		else
+        {
 			$graphical_environment->set_page_title($this->lang['gallery.module.title'], '', $page);
+        }
 
 		$description = $this->get_category()->get_description();
 		if (empty($description))
+        {
 			$description = StringVars::replace_vars($this->lang['gallery.seo.description.root'], ['site' => GeneralConfig::load()->get_site_name()]) . ($this->get_category()->get_id() != Category::ROOT_CATEGORY ? ' ' . LangLoader::get_message('category.category', 'category-lang') . ' ' . $this->get_category()->get_name() : '');
+        }
 		$graphical_environment->get_seo_meta_data()->set_description($description, $page);
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(GalleryUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), $page));
 
@@ -630,7 +667,9 @@ class GalleryDisplayCategoryController extends ModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), GalleryUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name(), ($category->get_id() == $this->get_category()->get_id() ? $page : 1)));
+            }
 		}
 
 		return $response;
@@ -638,7 +677,7 @@ class GalleryDisplayCategoryController extends ModuleController
 
 	public static function get_view()
 	{
-		$object = new self('gallery');
+		$object = new self();
 		$object->init();
 		$object->check_authorizations();
 		$object->build_view();

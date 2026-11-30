@@ -1,0 +1,30 @@
+<?php
+/**
+ * @copyright   &copy; 2005-2026 PHPBoost
+ * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
+ * @author      Julien BRISWALTER <j1.seth@phpboost.com>
+ * @version     PHPBoost 6.1 - last update: 2026 10 31
+ * @since       PHPBoost 5.0 - 2017 03 26
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
+*/
+
+class GoogleMapsExtensionPointProvider extends ExtensionPointProvider
+{
+	public function __construct()
+	{
+		parent::__construct('GoogleMaps');
+	}
+
+	public function css_files(): ModuleCssFiles
+	{
+		$module_css_files = new ModuleCssFiles();
+		$module_css_files->adding_always_displayed_file('GoogleMaps.css');
+		return $module_css_files;
+	}
+
+	public function url_mappings(): UrlMappings
+	{
+		return new UrlMappings([new DispatcherUrlMapping('/GoogleMaps/index.php')]);
+	}
+}
+?>

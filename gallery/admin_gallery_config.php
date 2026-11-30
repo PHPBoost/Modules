@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 17
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -28,7 +28,7 @@ $gallery_cache = $request->get_postvalue('gallery_cache', false);
 $view = new FileTemplate('gallery/admin_gallery_config.tpl');
 $view->add_lang($lang);
 
-//Si c'est confirmé on execute
+//Execute if confirmed.
 if ($valid)
 {
 	$config->set_mini_max_width($request->get_postvalue('mini_max_width', 150));
@@ -38,9 +38,13 @@ if ($valid)
 	$config->set_max_weight($request->get_postvalue('max_weight', 1024));
 	$config->set_quality($request->get_postvalue('quality', 80));
 	if ($request->get_postvalue('logo_enabled', ''))
+    {
 		$config->enable_logo();
+    }
 	else
+    {
 		$config->disable_logo();
+    }
 	$config->set_logo(TextHelper::strprotect($request->get_postvalue('logo', ''), TextHelper::HTML_PROTECT, TextHelper::ADDSLASHES_NONE));
 	$config->set_logo_transparency($request->get_postvalue('logo_transparency', 40));
 	$config->set_logo_horizontal_distance($request->get_postvalue('logo_horizontal_distance', 5));
@@ -50,21 +54,37 @@ if ($valid)
 	$config->set_pics_number_per_page($request->get_postvalue('pics_number_per_page', 16));
 
 	if ($request->get_postvalue('title_enabled', ''))
+    {
 		$config->enable_title();
+    }
 	else
+    {
 		$config->disable_title();
+    }
 	if ($request->get_postvalue('notes_number_displayed', ''))
+    {
 		$config->display_notes_number();
+    }
 	else
+    {
 		$config->hide_notes_number();
+    }
 	if ($request->get_postvalue('views_counter_enabled', ''))
+    {
 		$config->enable_views_counter();
+    }
 	else
+    {
 		$config->disable_views_counter();
+    }
 	if ($request->get_postvalue('author_displayed', ''))
+    {
 		$config->enable_author_display();
+    }
 	else
+    {
 		$config->disable_author_display();
+    }
 	$config->set_member_max_pics_number($request->get_postvalue('member_max_pics_number', 0));
 	$config->set_moderator_max_pics_number($request->get_postvalue('moderator_max_pics_number', 0));
 	$config->set_pics_enlargement_mode($request->get_postvalue('pics_enlargement_mode', GalleryConfig::FULL_SCREEN));
@@ -76,16 +96,16 @@ if ($valid)
 	GalleryConfig::save();
 	CategoriesService::get_categories_manager('gallery')->regenerate_cache();
 
-	###### Régénération du cache de la gallery #######
+	###### Regenerate the gallery cache #######
 	GalleryMiniMenuCache::invalidate();
 
 	HooksService::execute_hook_action('edit_config', 'gallery', ['title' => StringVars::replace_vars($lang['form.module.title'], ['module_name' => ModulesManager::get_module('gallery')->get_configuration()->get_name()]), 'url' => GalleryUrlBuilder::configuration()->rel()]);
 
 	$view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message('warning.success.config', 'warning-lang'), MessageHelper::SUCCESS, 4));
 }
-elseif ($gallery_cache) //Suppression des miniatures.
+elseif ($gallery_cache) //Delete the thumbnails.
 {
-	//Recréaction miniatures, et inscrustation du logo sur image.
+	//Recreate thumbnails and overlay the logo on the images.
 	$Gallery = new Gallery();
 	$Gallery->Clear_cache();
 
@@ -94,7 +114,7 @@ elseif ($gallery_cache) //Suppression des miniatures.
 	$view->put('MESSAGE_HELPER', MessageHelper::display(LangLoader::get_message('warning.process.success', 'warning-lang'), MessageHelper::SUCCESS, 4));
 }
 
-//Vitesse de défilement des miniatures.
+//Thumbnail scrolling speed.
 $mini_pics_speed = '';
 for ($i = 1; $i <= 10; $i++)
 {
@@ -102,7 +122,7 @@ for ($i = 1; $i <= 10; $i++)
 	$mini_pics_speed .= '<option value="' . $i . '"' . $selected . '>' . $i . '</option>';
 }
 
-//Type de défilemennt
+//Scrolling type.
 $scroll_types = '';
 $array_scroll = [
 	GalleryConfig::STATIC_SCROLL => $lang['gallery.static.scroll'],

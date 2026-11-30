@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 11 30
  * @since       PHPBoost 1.2 - 2005 08 16
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -13,15 +13,15 @@
 
 class Gallery
 {
-	private $error = ''; //Gestion des erreurs.
+	private string $error = ''; //Error handling.
 
-	//Constructeur
+	//Constructor
 	public function __construct()
 	{
 	}
 
-	//Redimensionnement
-	public function Resize_pics($path, $width_max = 0, $height_max = 0)
+	//Resizing
+	public function Resize_pics(string $path, int $width_max = 0, int $height_max = 0): void
 	{
 		$lang = LangLoader::get_all_langs('gallery');
 		$thumbnail = false;
@@ -29,11 +29,11 @@ class Gallery
 		if (file_exists($path))
 		{
 			list($width_s, $height_s, $weight, $ext) = $this->Arg_pics($path);
-			//Calcul des dimensions avec respect des proportions.
+			//Calculate dimensions while preserving proportions.
 			list($width, $height) = $this->get_resize_properties($width_s, $height_s, $width_max, $height_max);
 
 			$source = false;
-			switch ($ext) //Création de l'image suivant l'extension.
+			switch ($ext) //Create the image according to its extension.
 			{
 				case 'jpg':
 				case 'jpeg':
@@ -61,18 +61,22 @@ class Gallery
 			}
 			else
 			{
-				//Préparation de l'image redimensionnée.
+				//Prepare the resized image.
 				if (!function_exists('imagecreatetruecolor'))
 				{
 					$thumbnail = @imagecreate($width, $height);
 					if ($thumbnail === false)
+                    {
 						$this->error = 'e_unabled_create_pics';
+                    }
 				}
 				else
 				{
 					$thumbnail = @imagecreatetruecolor($width, $height);
 					if ($thumbnail === false)
+                    {
 						$this->error = 'e_unabled_create_pics';
+                    }
 				}
 
 				if ($thumbnail !== false)
@@ -82,23 +86,29 @@ class Gallery
 					imagealphablending($thumbnail, false);
 					imagesavealpha($thumbnail, true);
 
-					//Redimensionnement.
+					//Resize the image.
 					if (!function_exists('imagecopyresampled'))
 					{
 						if (@imagecopyresized($thumbnail, $source, 0, 0, 0, 0, $width, $height, $width_s, $height_s) === false)
+                        {
 							$this->error = 'e_error_resize';
+                        }
 					}
 					else
 					{
 						if (@imagecopyresampled($thumbnail, $source, 0, 0, 0, 0, $width, $height, $width_s, $height_s) === false)
+                        {
 							$this->error = 'e_error_resize';
+                        }
 					}
 				}
 			}
 
-			//Création de l'image.
+			//Create the image.
 			if (empty($this->error))
+            {
 				$this->create_pics($thumbnail, $source, $path, $ext);
+            }
 		}
 		else
 		{
@@ -108,8 +118,8 @@ class Gallery
 		}
 	}
 
-	//Création de l'image.
-	public function Create_pics($thumbnail, $source, $path, $ext)
+	//Create the image.
+	public function Create_pics(GdImage $thumbnail, GdImage $source, string $path, string $ext): void
 	{
 		// Make the background transparent
 		imagecolortransparent($source, imagecolorallocate($source, 0, 0, 0));
@@ -118,17 +128,27 @@ class Gallery
 
 		$path_mini = str_replace('pics', 'pics/thumbnails', $path);
 		if (function_exists('imagegif') && $ext === 'gif')
+        {
 			imagegif ($thumbnail, $path_mini);
+        }
 		elseif (function_exists('imagejpeg') && ($ext === 'jpg' || $ext === 'jpeg'))
+        {
 			imagejpeg($thumbnail, $path_mini, GalleryConfig::load()->get_quality());
+        }
 		elseif (function_exists('imagepng')  && $ext === 'png')
+        {
 			imagepng($thumbnail, $path_mini);
+        }
 		elseif (function_exists('imagewebp')  && $ext === 'webp')
+        {
 			imagewebp($thumbnail, $path_mini);
+        }
 		else
+        {
 			$this->error = 'e_no_graphic_support';
+        }
 
-		switch ($ext) //Création de l'image suivant l'extension.
+		switch ($ext) //Create the image according to its extension.
 		{
 			case 'jpg':
 			case 'jpeg':
@@ -148,19 +168,19 @@ class Gallery
 		}
 	}
 
-	//Incrustation du logo (possible en transparent si jpg).
-	public function Incrust_pics($path)
+	//Overlay the logo (transparency is possible for JPEG images).
+	public function Incrust_pics(string $path): void
 	{
 		$config = GalleryConfig::load();
 
-		if ($config->is_logo_enabled() && is_file($config->get_logo())) //Incrustation du logo.
+		if ($config->is_logo_enabled() && is_file($config->get_logo())) //Overlay the logo.
 		{
 			list($width_s, $height_s, $weight_s, $ext_s) = $this->Arg_pics($config->get_logo());
 			list($width, $height, $weight, $ext) = $this->Arg_pics($path);
 
 			if ($width_s <= $width && $height_s <= $height)
 			{
-				switch ($ext_s) //Création de l'image suivant l'extension.
+				switch ($ext_s) //Create the image according to its extension.
 				{
 					case 'jpg':
 					case 'jpeg':
@@ -190,7 +210,7 @@ class Gallery
 				else
 				{
 					$destination = false;
-					switch ($ext) //Création de l'image suivant l'extension.
+					switch ($ext) //Create the image according to its extension.
 					{
 						case 'jpg':
 						case 'jpeg':
@@ -215,39 +235,43 @@ class Gallery
 					}
 					else
 					{
-						// On veut placer le logo en bas à droite, on calcule les coordonnées où on doit placer le logo sur la photo
+						// Place the logo in the bottom-right corner by calculating its coordinates on the image.
 						$destination_x = $width - $width_s - $config->get_logo_horizontal_distance();
 						$destination_y =  $height - $height_s - $config->get_logo_vertical_distance();
 
-						// Création d'une nouvelle image
+						// Create a new image.
 						$image_with_logo = imagecreatetruecolor($width, $height);
 
-						//Sauvegarde des informations de transparences
+						//Save transparency information.
 						imagesavealpha($image_with_logo, true);
 
-						//Création d'un background transparent
+						//Create a transparent background.
 						$trans_background = imagecolorallocatealpha($image_with_logo, 0, 0, 0, 127);
 
-						//On ajoute le background sur l'image final
+						//Add the background to the final image.
 						imagefill($image_with_logo, 0, 0, $trans_background);
 
-						//On ajoute l'image souhaité sur l'image final
+						//Add the source image to the final image.
 						imagecopy($image_with_logo, $destination, 0, 0, 0, 0, $width, $height);
 
-						//On ajoute le logo sur l'image final
-						//Si le logo est au format png, webp ou gif, la gestion de transparence est faite dans le logo lui meme. Sinon elle est fait selon la configuration du module.
+						//Add the logo to the final image.
+						//For PNG, WebP, or GIF logos, transparency is handled by the logo itself; otherwise, it follows the module configuration.
 						if ($ext_s == 'png' || $ext_s == 'gif' || $ext_s == 'webp')
 						{
 							if (@imagecopy($image_with_logo, $source, $destination_x, $destination_y, 0, 0, $width_s, $height_s) === false)
+                            {
 								$this->error = 'e_unabled_incrust_logo';
+                            }
 						}
 						else
 						{
 							if (@imagecopymerge($image_with_logo, $source, $destination_x, $destination_y, 0, 0, $width_s, $height_s, (100 - $config->get_logo_transparency())) === false)
+                            {
 								$this->error = 'e_unabled_incrust_logo';
+                            }
 						}
 
-						switch ($ext) //Création de l'image suivant l'extension.
+						switch ($ext) //Create the image according to its extension.
 						{
 							case 'jpg':
 							case 'jpeg':
@@ -270,14 +294,18 @@ class Gallery
 				}
 			}
 			else
-				readfile($path); //On affiche simplement.
+            {
+				readfile($path); //Display the image as is.
+            }
 		}
 		else
-			readfile($path); //On affiche simplement.
+        {
+			readfile($path); //Display the image as is.
+        }
 	}
 
-	//Insertion base de donnée
-	public function Add_pics($id_category, $name, $path, $user_id)
+	//Insert the image into the database.
+	public function Add_pics(int $id_category, string $name, string $path, int $user_id): int
 	{
 		list($width, $height, $weight, $ext) = $this->Arg_pics('pics/' . $path);
 		$result = PersistenceContext::get_querier()->insert(GallerySetup::$gallery_table, ['id_category' => $id_category, 'name' => $name, 'path' => $path, 'width' => $width, 'height' => $height, 'weight' => $weight, 'user_id' => $user_id, 'aprob' => 1, 'views' => 0, 'timestamp' => time()]);
@@ -285,12 +313,15 @@ class Gallery
 		return $result->get_last_inserted_id();
 	}
 
-	//Supprime une image
-	public function Del_pics($id_pics)
+	//Delete an image.
+	public function Del_pics(int $id_pics): void
 	{
-		try {
+		try
+        {
 			$info_pics = PersistenceContext::get_querier()->select_single_row(GallerySetup::$gallery_table, ['name', 'path', 'id_category', 'aprob'], "WHERE id = :id", ['id' => $id_pics]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
@@ -299,7 +330,7 @@ class Gallery
 		{
 			PersistenceContext::get_querier()->delete(PREFIX . 'gallery', 'WHERE id=:id', ['id' => $id_pics]);
 
-			//Suppression physique.
+			//Delete the files from disk.
 			$file = new File(ModulesManager::get_module_path('gallery') . '/pics/' . $info_pics['path']);
 			$file->delete();
 
@@ -313,19 +344,22 @@ class Gallery
 		}
 	}
 
-	//Renomme une image.
-	public function Rename_pics($id_pics, $name, $previous_name)
+	//Rename an image.
+	public function Rename_pics(int $id_pics, string $name, string $previous_name): string
 	{
 		PersistenceContext::get_querier()->update(GallerySetup::$gallery_table, ['name' => $name], 'WHERE id = :id', ['id' => $id_pics]);
 		return stripslashes((TextHelper::strlen(TextHelper::html_entity_decode($name)) > 22) ? TextHelper::htmlspecialchars(TextHelper::substr(TextHelper::html_entity_decode($name), 0, 22)) . PATH_TO_ROOT . '.' : $name);
 	}
 
-	//Approuve une image.
-	public function Aprob_pics($id_pics)
+	//Approve an image.
+	public function Aprob_pics(int $id_pics): bool
 	{
-		try {
+		try
+        {
 			$aprob = PersistenceContext::get_querier()->get_column_value(GallerySetup::$gallery_table, 'aprob', "WHERE id = :id", ['id' => $id_pics]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_element();
 			DispatchManager::redirect($error_controller);
 		}
@@ -342,41 +376,43 @@ class Gallery
 		return $aprob;
 	}
 
-	//Déplacement d'une image.
-	public function Move_pics($id_pics, $id_move)
+	//Move an image.
+	public function Move_pics(int $id_pics, int $id_move): void
 	{
 		PersistenceContext::get_querier()->update(GallerySetup::$gallery_table, ['id_category' => $id_move], 'WHERE id = :id', ['id' => $id_pics]);
 	}
 
-	//Vérifie si le membre peut uploader une image
-	public function Auth_upload_pics($user_id, $level)
+	//Check whether the member can upload an image.
+	public function Auth_upload_pics(int $user_id, int $level): bool
 	{
 		$config = GalleryConfig::load();
 
 		switch ($level)
 		{
 			case 2:
-			$pics_quota = 10000;
-			break;
+                $pics_quota = 10000;
+                break;
 			case 1:
-			$pics_quota = $config->get_moderator_max_pics_number();
-			break;
+                $pics_quota = $config->get_moderator_max_pics_number();
+                break;
 			default:
-			$pics_quota = $config->get_member_max_pics_number();
+                $pics_quota = $config->get_member_max_pics_number();
 		}
 
 		if ($this->get_nbr_upload_pics($user_id) >= $pics_quota)
+        {
 			return false;
+        }
 
 		return true;
 	}
 
-	//Arguments de l'image, hauteur, largeur, extension.
-	public function Arg_pics($path)
+	//Image arguments: height, width, and extension.
+	public function Arg_pics(string $path): ?array
 	{
 		$lang = LangLoader::get_all_langs('gallery');
 
-		//Vérification du chargement de la librairie GD.
+		//Check that the GD library is loaded.
 		if (!@extension_loaded('gd'))
 		{
 			$controller = new UserErrorController($lang['warning.error'], $lang['e_no_gd'], UserErrorController::FATAL);
@@ -389,28 +425,33 @@ class Gallery
 			$weight = @filesize($path);
 			$weight = !empty($weight) ? $weight : 0;
 
-			//On prepare les valeurs de remplacement, pour détérminer le type de l'image.
+			//Prepare the values used to determine the image type.
 			$array_type = [ 1 => 'gif', 2 => 'jpg', 3 => 'png', 4 => 'jpeg', 18 => 'webp'];
 			if (isset($array_type[$type]))
+            {
 				return [$width, $height, $weight, $array_type[$type]];
+            }
 			else
+            {
 				$this->error = 'e_unsupported_format';
+            }
 		}
 		else
 		{
 			$controller = new UserErrorController($lang['warning.error'], $lang['e_no_getimagesize'], UserErrorController::FATAL);
 			DispatchManager::redirect($controller);
 		}
+        return null;
 	}
 
-	//Compte le nombre d'images uploadée par un membre.
-	public function get_nbr_upload_pics($user_id)
+	//Count the number of images uploaded by a member.
+	public function get_nbr_upload_pics(int $user_id): int
 	{
 		return PersistenceContext::get_querier()->count(GallerySetup::$gallery_table, 'WHERE user_id=:user_id', ['user_id' => $user_id]);
 	}
 
-	//Calcul des dimensions avec respect des proportions.
-	public function get_resize_properties($width_s, $height_s, $width_max = 0, $height_max = 0)
+	//Calculate dimensions while preserving proportions.
+	public function get_resize_properties(int $width_s, int $height_s, int $width_max = 0, int $height_max = 0): array
 	{
 		$config = GalleryConfig::load();
 
@@ -441,55 +482,57 @@ class Gallery
 	}
 
 	//Header image.
-	public function Send_header($ext)
+	public function Send_header(string $ext): void
 	{
 		$lang = LangLoader::get_all_langs('gallery');
 
 		switch ($ext)
 		{
 			case 'png':
-				$header = header('Content-type: image/png');
+				header('Content-type: image/png');
 				break;
 			case 'webp':
-				$header = header('Content-type: image/webp');
+				header('Content-type: image/webp');
 				break;
 			case 'gif':
-				$header = header('Content-type: image/gif');
+				header('Content-type: image/gif');
 				break;
 			case 'jpg':
 			case 'jpeg':
-				$header = header('Content-type: image/jpeg');
+				header('Content-type: image/jpeg');
 				break;
 			default:
-				$header = '';
 				$this->error = $lang['e_unable_display_pics'];
 		}
-		return $header;
 	}
 
-	//Vidange des miniatures du FTP et de la bdd => régénérée plus tard lors des affichages..
-	public function Clear_cache()
+	//Clear thumbnails from the server and database; they will be regenerated when displayed.
+	public function Clear_cache(): void
 	{
-		//On recupère les dossier des thèmes contenu dans le dossier images/smiley.
+		//Retrieve the theme folders contained in the images/smiley directory.
 		$thumb_folder_path = new Folder('./pics/thumbnails/');
 		foreach ($thumb_folder_path->get_files('`\.(png|webp|jpg|jpeg|bmp|gif)$`iu') as $thumbs)
+        {
 			$this->delete_file('./pics/thumbnails/' . $thumbs->get_name());
+        }
 	}
 
-	//Suppression d'une image.
-	public function delete_file($path)
+	//Delete an image.
+	public function delete_file(string $path): bool
 	{
 		if (function_exists('unlink'))
-			return @unlink($path); //On supprime le fichier.
-		else //Fonction désactivée.
-		{
+        {
+			return @unlink($path); //Delete the file.
+        }
+		else
+        { //The function is disabled.
 			$this->error = 'e_delete_thumbnails';
 			return false;
 		}
 	}
 
-	//Création de l'image d'erreur
-	private function _create_pics_error($path, $width, $height)
+	//Create the error image.
+	private function _create_pics_error(string $path, int $width, int $height): void
 	{
 		$lang = LangLoader::get_all_langs('gallery');
 		$config = GalleryConfig::load();
@@ -502,18 +545,20 @@ class Gallery
 
 		$thumbnail = @imagecreate($width, $height);
 		if ($thumbnail === false)
+        {
 			$this->error = 'e_unabled_create_pics';
+        }
 		$background = @imagecolorallocate($thumbnail, 255, 255, 255);
 		$text_color = @imagecolorallocate($thumbnail, 0, 0, 0);
 
-		//Centrage du texte.
+		//Center the text.
 		$array_size_ttf = imagettfbbox($font_size, 0, $font, $lang['e_error_img']);
 		$text_width = abs($array_size_ttf[2] - $array_size_ttf[0]);
 		$text_height = abs($array_size_ttf[7] - $array_size_ttf[1]);
 		$text_x = ($width/2) - ($text_width/2);
 		$text_y = ($height/2) + ($text_height/2);
 
-		//Ecriture du code.
+		//Write the code.
 		imagettftext($thumbnail, (float)$font_size, (float)0, (int)$text_x, (int)$text_y, (int)$text_color, $font, $lang['e_error_img']);
 		@imagejpeg($thumbnail, $path, 75);
 	}
