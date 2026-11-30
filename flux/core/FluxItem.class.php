@@ -9,7 +9,7 @@
 
 class FluxItem
 {
-	private int $id;
+	private int $id = 0;
 	private int $id_category;
 	private string $title;
 	private string $rewrited_title;

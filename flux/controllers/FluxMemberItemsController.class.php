@@ -9,7 +9,7 @@
 
 class FluxMemberItemsController extends DefaultModuleController
 {
-	private User $member;
+	private User|false|null $member = null;
 	private array $authorized_categories;
 
 	protected function get_template_to_use(): FileTemplate
