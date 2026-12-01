@@ -12,7 +12,7 @@
 class NewsletterAuthorizationsService
 {
 	private ?int $id_stream = null;
-	private array $stream_authorizations;
+	private array $stream_authorizations = [];
 	private bool $is_error = false;
 
 	const AUTH_READ                   = 1;
