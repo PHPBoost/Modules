@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 09 07
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 5.0 - 2017 03 09
  * @author      xela <xela@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -51,7 +51,7 @@ class NewsletterModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	public function execute()
+	public function execute(): void
 	{
 		parent::execute();
 		if (ModulesManager::is_module_installed('newsletter'))
@@ -61,7 +61,7 @@ class NewsletterModuleUpdateVersion extends ModuleUpdateVersion
 		}
 	}
 
-	private function update_member_subscription_date_field()
+	private function update_member_subscription_date_field(): void
 	{
 		$result = PersistenceContext::get_querier()->select_rows(PREFIX . 'member', ['user_id', 'registration_date']);
 		while ($row = $result->fetch())
@@ -74,16 +74,14 @@ class NewsletterModuleUpdateVersion extends ModuleUpdateVersion
 		$result->dispose();
 	}
 
-	private function update_visitor_subscription_date_field()
+	private function update_visitor_subscription_date_field(): void
 	{
 		$now = new Date();
-		$result = PersistenceContext::get_querier()->update(
+		PersistenceContext::get_querier()->update(
 			PREFIX . 'newsletter_subscribers', 
 			['subscription_date' => $now->get_timestamp()], 
 			'WHERE user_id = :user_id', ['user_id' => -1]
 		);
-
-		$result->dispose();
 	}
 
 }

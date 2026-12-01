@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 16
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class NewsletterDeleteSubscriberController extends ModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		$id = $request->get_int('id', 0);
 		$id_stream = $request->get_int('id_stream', 0);
@@ -24,9 +24,13 @@ class NewsletterDeleteSubscriberController extends ModuleController
 				NewsletterAuthorizationsService::get_errors()->moderation_subscribers();
 			}
 
-			$condition = "WHERE subscriber_id = :id AND stream_id = :id_stream";
+			$condition = "
+                WHERE subscriber_id = :id
+                AND stream_id = :id_stream
+                "
+            ;
 			$parameters = [
-				'id' => $id,
+				'id'        => $id,
 				'id_stream' => $id_stream
 			];
 			$db_querier->delete(NewsletterSetup::$newsletter_table_subscriptions, $condition, $parameters);
@@ -56,9 +60,10 @@ class NewsletterDeleteSubscriberController extends ModuleController
 			$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'), LangLoader::get_message('newsletter.subscriber.not.exists', 'common', 'newsletter'));
 			DispatchManager::redirect($controller);
 		}
+        return null;
 	}
 
-	private static function subscriber_exist($id)
+	private static function subscriber_exist(int $id): bool
 	{
 		return PersistenceContext::get_querier()->count(NewsletterSetup::$newsletter_table_subscribers, "WHERE id = '" . $id . "'") > 0;
 	}

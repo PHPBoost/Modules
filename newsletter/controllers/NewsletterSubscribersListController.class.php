@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 11
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -13,12 +13,12 @@
 
 class NewsletterSubscribersListController extends DefaultModuleController
 {
-	private $stream;
+	private mixed $stream = null;
 
-	private $elements_number = 0;
-	private $ids = [];
+	private int $elements_number = 0;
+	private array $ids = [];
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->stream = NewsletterStreamsCache::load()->get_stream($request->get_int('id_stream', 0));
 
@@ -36,7 +36,7 @@ class NewsletterSubscribersListController extends DefaultModuleController
 		return $this->generate_response($current_page);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!NewsletterAuthorizationsService::id_stream($this->stream->get_id())->read_subscribers())
 		{
@@ -44,7 +44,7 @@ class NewsletterSubscribersListController extends DefaultModuleController
 		}
 	}
 
-	private function build_table()
+	private function build_table(): int
 	{
 		$moderation_authorization = NewsletterAuthorizationsService::id_stream($this->stream->get_id())->moderation_subscribers();
 
@@ -55,15 +55,21 @@ class NewsletterSubscribersListController extends DefaultModuleController
 		];
 
 		if ($moderation_authorization)
+        {
 			$columns[] = new HTMLTableColumn($this->lang['common.moderation'], '', ['sr-only' => true]);
+        }
 
 		$table_model = new SQLHTMLTableModel(NewsletterSetup::$newsletter_table_subscribers, 'subscribers-list', $columns, new HTMLTableSortingRule('name', HTMLTableSortingRule::ASC));
 
 		$subscribers_ids_list = array_keys(NewsletterService::list_subscribers_by_stream($this->stream->get_id()));
 		if ($subscribers_ids_list)
+        {
 			$table_model->add_permanent_filter('id IN (' . implode(',', $subscribers_ids_list) . ')');
+        }
 		else
+        {
 			$table_model->add_permanent_filter('id = 0');
+        }
 
 		$table = new HTMLTable($table_model);
 
@@ -75,14 +81,18 @@ class NewsletterSubscribersListController extends DefaultModuleController
 			{
 				$user = new User();
 				if (!empty($row['user_id']))
+                {
 					$user->set_properties($row);
+                }
 				else
+                {
 					$user->init_visitor_user();
+                }
 
 				$this->elements_number++;
 				$this->ids[$this->elements_number] = $row['id'];
 
-				$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+				$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 				$author = $user->get_id() !== User::VISITOR_LEVEL ? new LinkHTMLElement(UserUrlBuilder::profile($user->get_id()), $user->get_display_name(), (!empty($user_group_color) ? ['style' => 'color: ' . $user_group_color] : []), UserService::get_level_class($user->get_level())) : $row['name'];
 
 				$table_row = [
@@ -108,7 +118,7 @@ class NewsletterSubscribersListController extends DefaultModuleController
 		return $table->get_page_number();
 	}
 
-	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request)
+	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request): void
 	{
 		if ($request->get_string('delete-selected-elements', false))
 		{
@@ -138,18 +148,18 @@ class NewsletterSubscribersListController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response($page = 1)
+	private function generate_response(int|string $page = 1): SiteDisplayResponse
 	{
 		$body_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$body_view->add_lang($this->lang);
 		$body_view->put_all([
-			'C_SUBTITLE' => true,
+			'C_SUBTITLE'     => true,
 			'C_STREAM_TITLE' => $this->stream->get_id() != Category::ROOT_CATEGORY,
 
-			'L_SUBTITLE' => $this->lang['newsletter.subscribers.list'],
-			'STREAM_TITLE' => $this->stream->get_name(),
+			'L_SUBTITLE'     => $this->lang['newsletter.subscribers.list'],
+			'STREAM_TITLE'   => $this->stream->get_name(),
 
-			'TEMPLATE'   => $this->view
+			'TEMPLATE'       => $this->view
 		]);
 		$response = new SiteDisplayResponse($body_view);
 

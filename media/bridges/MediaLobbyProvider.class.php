@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.1 - 2026 03 21
 */
 
@@ -29,22 +29,22 @@ class MediaLobbyProvider extends DefaultModuleLobbyProvider
 		$view = $this->get_lobby_template('MediaLobbyProvider.tpl');
 		$view->add_lang(array_merge(LangLoader::get_all_langs(), LangLoader::get_all_langs('lobby'), LangLoader::get_all_langs($module_id)));
 
-		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, true, $module_id, 'id_category');
+		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, true, $module_id);
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT
-                    media.*,
-                    mb.display_name, mb.user_groups, mb.level,
-                    notes.average_notes, notes.notes_number,
-                    note.note
-                FROM ' . PREFIX . 'media AS media
-                LEFT JOIN ' . PREFIX . "media_cats cat ON cat.id = media.id_category
-                LEFT JOIN " . DB_TABLE_MEMBER . ' AS mb ON media.author_user_id = mb.user_id
-                LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = media.id AND notes.module_name = 'media'
-                LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = media.id AND note.module_name = 'media' AND note.user_id = :user_id
-                WHERE id_category IN :authorized_categories AND published = 2
-                ORDER BY media.creation_date DESC
-                LIMIT :limit
+            SELECT
+                media.*,
+                mb.display_name, mb.user_groups, mb.level,
+                notes.average_notes, notes.notes_number,
+                note.note
+            FROM ' . PREFIX . 'media AS media
+            LEFT JOIN ' . PREFIX . "media_cats cat ON cat.id = media.id_category
+            LEFT JOIN " . DB_TABLE_MEMBER . ' AS mb ON media.author_user_id = mb.user_id
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = media.id AND notes.module_name = 'media'
+            LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = media.id AND note.module_name = 'media' AND note.user_id = :user_id
+            WHERE id_category IN :authorized_categories AND published = 2
+            ORDER BY media.creation_date DESC
+            LIMIT :limit
             ", [
 				'authorized_categories' => $authorized_categories,
 				'user_id'               => AppContext::get_current_user()->get_id(),

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 08
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -12,18 +12,18 @@
 
 class NewsletterService
 {
-	private static $lang;
-	public static $errors;
+	private static array $lang;
+	public static string $errors;
 
-	private static $streams_manager;
+	private static CategoriesManager $streams_manager;
 
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$lang = LangLoader::get_all_langs('newsletter');
 		self::$errors = '';
 	}
 
-	public static function add_newsletter(array $streams, $subject, $content, $language_type)
+	public static function add_newsletter(array $streams, string $subject, string $content, string $language_type): void
 	{
 		Environment::try_to_increase_max_execution_time();
 
@@ -49,19 +49,19 @@ class NewsletterService
 		}
 	}
 
-	public static function delete_archive($id)
+	public static function delete_archive(int $id): void
 	{
 		NewsletterDAO::delete_archive($id);
 	}
 
-	public static function display_newsletter($id_archive)
+	public static function display_newsletter(int $id_archive): string
 	{
 		$row = PersistenceContext::get_querier()->select_single_row(NewsletterSetup::$newsletter_table_archives, ['*'], "WHERE id = '". $id_archive ."'");
 
 		return NewsletterMailFactory::display_mail($row['language_type'], $row['subject'], $row['content']);
 	}
 
-	public static function update_subscriptions_member_registered(Array $streams, $user_id)
+	public static function update_subscriptions_member_registered(array $streams, int $user_id): void
 	{
 		if (NewsletterDAO::user_id_existed($user_id))
 		{
@@ -73,7 +73,7 @@ class NewsletterService
 		}
 	}
 
-	public static function update_subscriptions_visitor(Array $streams, $mail)
+	public static function update_subscriptions_visitor(array $streams, string $mail): void
 	{
 		if (NewsletterDAO::mail_existed($mail))
 		{
@@ -85,7 +85,7 @@ class NewsletterService
 		}
 	}
 
-	public static function unsubscriber_all_streams_member($user_id)
+	public static function unsubscriber_all_streams_member(int $user_id): void
 	{
 		if (NewsletterDAO::user_id_existed($user_id))
 		{
@@ -93,7 +93,7 @@ class NewsletterService
 		}
 	}
 
-	public static function unsubscriber_all_streams_visitor($mail)
+	public static function unsubscriber_all_streams_visitor(string $mail): void
 	{
 		if (NewsletterDAO::mail_existed($mail))
 		{
@@ -101,16 +101,19 @@ class NewsletterService
 		}
 	}
 
-	public static function get_member_id_streams($user_id)
+	public static function get_member_id_streams(int $user_id): array
 	{
 		$id_streams = [];
 
-		$result = PersistenceContext::get_querier()->select("SELECT stream_id
-		FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscriptions
-		LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscribers ON subscribers.id = subscriptions.subscriber_id
-		WHERE user_id = :user_id", [
-			'user_id' => $user_id
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT stream_id
+            FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscriptions
+            LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscribers ON subscribers.id = subscriptions.subscriber_id
+            WHERE user_id = :user_id
+            ", [
+                'user_id' => $user_id
+            ]
+        );
 
 		while ($row = $result->fetch())
 		{
@@ -121,16 +124,19 @@ class NewsletterService
 		return $id_streams;
 	}
 
-	public static function get_visitor_id_streams($mail)
+	public static function get_visitor_id_streams(string $mail): array
 	{
 		$id_streams = [];
 
-		$result = PersistenceContext::get_querier()->select("SELECT stream_id
-		FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscriptions
-		LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscribers ON subscribers.id = subscriptions.subscriber_id
-		WHERE mail = :mail", [
-			'mail' => $mail
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT stream_id
+            FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscriptions
+            LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscribers ON subscribers.id = subscriptions.subscriber_id
+            WHERE mail = :mail
+            ", [
+                'mail' => $mail
+            ]
+        );
 
 		while ($row = $result->fetch())
 		{
@@ -141,19 +147,21 @@ class NewsletterService
 		return $id_streams;
 	}
 
-	public static function list_subscribers_by_stream($stream_id)
+	public static function list_subscribers_by_stream(int $stream_id): array
 	{
 		$list_subscribers = [];
 
-		$result = PersistenceContext::get_querier()->select("SELECT subscription.stream_id, subscription.subscriber_id, subscriber.id, subscriber.user_id, subscriber.mail, member.display_name
-		FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscription
-		LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscriber ON subscription.subscriber_id = subscriber.id
-		LEFT JOIN " . DB_TABLE_MEMBER . " member ON member.user_id = subscriber.user_id
-		WHERE subscription.stream_id = :stream_id
-		",
-			[
-				'stream_id' => $stream_id
-		]);
+		$result = PersistenceContext::get_querier()->select("
+            SELECT subscription.stream_id, subscription.subscriber_id, subscriber.id, subscriber.user_id, subscriber.mail, member.display_name
+            FROM " . NewsletterSetup::$newsletter_table_subscriptions . " subscription
+            LEFT JOIN " . NewsletterSetup::$newsletter_table_subscribers . " subscriber ON subscription.subscriber_id = subscriber.id
+            LEFT JOIN " . DB_TABLE_MEMBER . " member ON member.user_id = subscriber.user_id
+            WHERE subscription.stream_id = :stream_id
+            ",
+                [
+                    'stream_id' => $stream_id
+            ]
+        );
 
 		while ($row = $result->fetch())
 		{
@@ -169,7 +177,7 @@ class NewsletterService
 		return $list_subscribers;
 	}
 
-	public static function get_errors()
+	public static function get_errors(): string
 	{
 		if (!empty(self::$errors))
 		{
@@ -181,7 +189,7 @@ class NewsletterService
 		}
 	}
 
-	public static function get_streams_manager()
+	public static function get_streams_manager(): CategoriesManager
 	{
 		if (self::$streams_manager === null)
 		{

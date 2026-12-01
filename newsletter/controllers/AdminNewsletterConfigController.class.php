@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 01
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      xela <xela@phpboost.com>
@@ -12,7 +12,7 @@
 
 class AdminNewsletterConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -27,7 +27,7 @@ class AdminNewsletterConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -35,11 +35,17 @@ class AdminNewsletterConfigController extends DefaultAdminModuleController
 		$form->add_fieldset($fieldset_config);
 
 		$fieldset_config->add_field(new FormFieldMailEditor('mail_sender', $this->lang['newsletter.email.sender'], $this->config->get_mail_sender(),
-			['class' => 'third-field', 'description' => $this->lang['newsletter.email.sender.clue'], 'required' => true]
+			[
+                'class' => 'third-field', 'required' => true,
+                'description' => $this->lang['newsletter.email.sender.clue']
+            ]
 		));
 
 		$fieldset_config->add_field(new FormFieldTextEditor('newsletter_name', $this->lang['newsletter.name'], $this->config->get_newsletter_name(),
-			['class' => 'third-field', 'maxlength' => 255, 'description' => $this->lang['newsletter.name.clue'], 'required' => true]
+			[
+                'class' => 'third-field', 'maxlength' => 255, 'required' => true,
+                'description' => $this->lang['newsletter.name.clue']
+            ]
 		));
 
 		$fieldset_config->add_field(new FormFieldNumberEditor('streams_number', $this->lang['newsletter.streams.per.page'], $this->config->get_streams_number_per_page(),
@@ -47,7 +53,10 @@ class AdminNewsletterConfigController extends DefaultAdminModuleController
 		));
 
 		$fieldset_config->add_field(new FormFieldRichTextEditor('default_content', $this->lang['newsletter.default.content'], $this->config->get_default_content(),
-			['rows' => 8, 'cols' => 47, 'description' => $this->lang['newsletter.content.clue']]
+			[
+                'rows' => 8, 'cols' => 47,
+                'description' => $this->lang['newsletter.content.clue']
+            ]
 		));
 
 		$fieldset_authorizations = new FormFieldsetHTML('authorizations', $this->lang['form.authorizations']);
@@ -75,7 +84,7 @@ class AdminNewsletterConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_mail_sender($this->form->get_value('mail_sender'));
 		$this->config->set_newsletter_name($this->form->get_value('newsletter_name'));

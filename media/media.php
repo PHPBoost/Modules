@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Geoffrey ROGUELON <liaght@gmail.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 08
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 2.0 - 2008 10 20
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -42,21 +42,27 @@ elseif ($id_media > 0)
 	$view = new FileTemplate('media/MediaItemController.tpl');
 	$lang = LangLoader::get_all_langs('media');
 	$view->add_lang($lang);
-	$config = MediaConfig::load();
+	$config          = MediaConfig::load();
 	$comments_config = CommentsConfig::load();
 	$content_management_config = ContentManagementConfig::load();
 
-	try {
-		$media = PersistenceContext::get_querier()->select_single_row_query("SELECT v.*, mb.user_id, mb.display_name, mb.user_groups, mb.level, notes.average_notes, notes.notes_number, note.note
-		FROM " . PREFIX . "media AS v
-		LEFT JOIN " . DB_TABLE_MEMBER . " AS mb ON v.author_user_id = mb.user_id
-		LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = v.id AND notes.module_name = 'media'
-		LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = v.id AND note.module_name = 'media' AND note.user_id = :user_id
-		WHERE v.id = :id", [
-			'user_id' => AppContext::get_current_user()->get_id(),
-			'id' => $id_media
-		]);
-	} catch (RowNotFoundException $e) {
+	try
+    {
+		$media = PersistenceContext::get_querier()->select_single_row_query("
+            SELECT v.*, mb.user_id, mb.display_name, mb.user_groups, mb.level, notes.average_notes, notes.notes_number, note.note
+            FROM " . PREFIX . "media AS v
+            LEFT JOIN " . DB_TABLE_MEMBER . " AS mb ON v.author_user_id = mb.user_id
+            LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON notes.id_in_module = v.id AND notes.module_name = 'media'
+            LEFT JOIN " . DB_TABLE_NOTE . " note ON note.id_in_module = v.id AND note.module_name = 'media' AND note.user_id = :user_id
+            WHERE v.id = :id
+            ", [
+                'user_id' => AppContext::get_current_user()->get_id(),
+                'id' => $id_media
+            ]
+        );
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_page();
 		DispatchManager::redirect($error_controller);
 	}
@@ -147,14 +153,14 @@ elseif ($id_media > 0)
 
 		$media_tpl->put_all([
 			'C_POSTER' => $poster_type->is_picture(),
-			'POSTER' => $picture_url->rel()
+			'POSTER'   => $picture_url->rel()
 		]);
 	}
 
 	// Media from websites
 	$pathinfo = pathinfo($media['file_url']);
 	$media_id = $pathinfo['basename'];
-	$dirname = $pathinfo['dirname'];
+	$dirname  = $pathinfo['dirname'];
 
 	foreach($host_players as $domain => $player)
 	{
@@ -162,39 +168,44 @@ elseif ($id_media > 0)
 		{
 			// Youtube
 			$watch = 'watch?v=';
-			if(strpos($media_id, $watch) !== false) {
-				$media_id = substr_replace($media_id, '', 0, 8);
+			if(strpos($media_id, $watch) !== false)
+            {
+				$media_id       = substr_replace($media_id, '', 0, 8);
 				list($media_id) = explode('&', $media_id);
 			}
 
 			// Odysee
-			$odysee_player =  strpos($dirname, 'odysee') !== false;
-			$odysee_dl_link = strpos($dirname, 'download') !== false;
+			$odysee_player     =  strpos($dirname, 'odysee') !== false;
+			$odysee_dl_link    = strpos($dirname, 'download') !== false;
 			$odysee_embed_link = strpos($dirname, 'embed') !== false;
-			if($odysee_player) {
-				if($odysee_dl_link || $odysee_embed_link) {
-					$explode = explode('/', $dirname);
+			if($odysee_player)
+            {
+				if($odysee_dl_link || $odysee_embed_link)
+                {
+					$explode  = explode('/', $dirname);
 			        $media_id = $explode[5] . '/' . $media_id; // add video title in final url
 				}
-				else {
-					$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'),
-					$lang['e_bad_url_odysee']);
+				else
+                {
+					$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'), $lang['e_bad_url_odysee']);
 					DispatchManager::redirect($controller);
 				}
 			}
 
 			// Peertube
-			$peertube_link = $config->get_peertube_constant();
-			$peertube_host = explode('/', $peertube_link);
+			$peertube_link        = $config->get_peertube_constant();
+			$peertube_host        = explode('/', $peertube_link);
 			$peertube_host_player = explode('.', $peertube_host[2]);
-			$sliced_name = array_slice($peertube_host_player, 0, -1);
-			$peertube_player = implode('.', $sliced_name);
-			$player_is_peertube =  strpos($dirname, $peertube_player) !== false;
-			$peertube_watch_link = strpos($dirname, '/w') !== false;
-			$peertube_embed_link = strpos($dirname, 'embed') !== false;
-			
-			if($player_is_peertube) {
-				if(!$peertube_embed_link && !$peertube_watch_link) {
+			$sliced_name          = array_slice($peertube_host_player, 0, -1);
+			$peertube_player      = implode('.', $sliced_name);
+			$player_is_peertube   =  strpos($dirname, $peertube_player) !== false;
+			$peertube_watch_link  = strpos($dirname, '/w') !== false;
+			$peertube_embed_link  = strpos($dirname, 'embed') !== false;
+
+			if($player_is_peertube)
+            {
+				if(!$peertube_embed_link && !$peertube_watch_link)
+                {
 					$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'),
 					$lang['e_bad_url_peertube']);
 					DispatchManager::redirect($controller);
@@ -203,18 +214,20 @@ elseif ($id_media > 0)
 
 			// Twitch
 			$twitch_player = strpos($dirname, 'twitch') !== false;
-			$parent = pathinfo(GeneralConfig::load()->get_site_url());
-			$parent = $parent['basename'];
-			if($twitch_player) {
+			$parent        = pathinfo(GeneralConfig::load()->get_site_url());
+			$parent        = $parent['basename'];
+			if($twitch_player)
+            {
 				$media_tpl->put_all([
 					'C_TWITCH' => true,
-					'PARENT' => $parent
+					'PARENT'   => $parent
 				]);
 			}
 
 			// Soundcloud
 			$soundcloud_player = strpos($dirname, 'soundcloud') !== false;
-			if($soundcloud_player) {
+			if($soundcloud_player)
+            {
 				$explode = explode('/', $dirname);
 				$soundcloud_type = end($explode);
 
@@ -234,9 +247,9 @@ elseif ($id_media > 0)
 
 	$media_tpl->put_all([
 		'FILE_URL' => Url::to_rel($media['file_url']),
-		'MIME' => $media['mime_type'],
-		'WIDTH' => $media['width'],
-		'HEIGHT' => $media['height'],
+		'MIME'     => $media['mime_type'],
+		'WIDTH'    => $media['width'],
+		'HEIGHT'   => $media['height'],
 		'MEDIA_ID' => $media_id
 	]);
 

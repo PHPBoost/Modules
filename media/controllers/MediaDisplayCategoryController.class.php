@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 4.1 - 2015 02 04
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,14 +12,14 @@
 
 class MediaDisplayCategoryController extends DefaultModuleController
 {
-	private $category;
+	private mixed $category = null;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('media/MediaSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -28,7 +28,7 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		require_once(ModulesManager::get_module_path('media') . '/media_constant.php');
 		$comments_config = CommentsConfig::load();
@@ -129,9 +129,13 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		}
 
 		if ($mode == 'DESC')
+        {
 			$selected_fields['desc'] = ' selected="selected"';
+        }
 		else
+        {
 			$selected_fields['asc'] = ' selected="selected"';
+        }
 
 		$this->view->put_all([
 			'C_ENABLED_NOTATION' => $content_management_config->module_notation_is_enabled('media'),
@@ -163,21 +167,24 @@ class MediaDisplayCategoryController extends DefaultModuleController
 			DispatchManager::redirect($error_controller);
 		}
 
-		$result = PersistenceContext::get_querier()->select("SELECT
-			v.id, v.author_user_id, v.title, v.creation_date, v.views_number, v.published, v.thumbnail, v.content,
-			mb.display_name, mb.user_groups, mb.level, mb.user_id,
-			notes.notes_number, notes.average_notes,
-			com.comments_number
+		$result = PersistenceContext::get_querier()->select("
+            SELECT
+                v.id, v.author_user_id, v.title, v.creation_date, v.views_number, v.published, v.thumbnail, v.content,
+                mb.display_name, mb.user_groups, mb.level, mb.user_id,
+                notes.notes_number, notes.average_notes,
+                com.comments_number
 			FROM " . PREFIX . "media AS v
 			LEFT JOIN " . DB_TABLE_MEMBER . " AS mb ON v.author_user_id = mb.user_id
 			LEFT JOIN " . DB_TABLE_AVERAGE_NOTES . " notes ON v.id = notes.id_in_module AND notes.module_name = 'media'
 			LEFT JOIN " . DB_TABLE_COMMENTS_TOPIC . " com ON v.id = com.id_in_module AND com.module_id = 'media'
 			" . $condition . "
 			ORDER BY " . $sort . " " . $mode . "
-			LIMIT :number_items_per_page OFFSET :display_from", array_merge($parameters, [
+			LIMIT :number_items_per_page OFFSET :display_from
+            ", array_merge($parameters, [
 				'number_items_per_page' => $pagination->get_number_items_per_page(),
 				'display_from' => $pagination->get_display_from()
-		]));
+            ])
+        );
 
 		$this->view->put_all([
 			'C_ITEMS'         => $result->get_rows_count() > 0,
@@ -248,16 +255,19 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function get_category()
+	private function get_category(): mixed
 	{
 		if ($this->category === null)
 		{
 			$id = AppContext::get_request()->get_getint('cat', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->category = CategoriesService::get_categories_manager('media')->get_categories_cache()->get_category($id);
-				} catch (CategoryNotFoundException $e) {
+				}
+                catch (CategoryNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -280,7 +290,7 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$page = AppContext::get_request()->get_getint('p', 1);
 		$response = new SiteDisplayResponse($this->view);
@@ -288,13 +298,19 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		$graphical_environment = $response->get_graphical_environment();
 
 		if ($this->get_category()->get_id() != Category::ROOT_CATEGORY)
+        {
 			$graphical_environment->set_page_title($this->get_category()->get_name(), $this->lang['media.module.title'], $page);
+        }
 		else
+        {
 			$graphical_environment->set_page_title($this->lang['media.module.title'], '', $page);
+        }
 
 		$description = $this->get_category()->get_description();
 		if (empty($description))
+        {
 			$description = StringVars::replace_vars($this->lang['media.seo.description.root'], ['site' => GeneralConfig::load()->get_site_name()]) . ($this->get_category()->get_id() != Category::ROOT_CATEGORY ? ' ' . LangLoader::get_message('category.category', 'category-lang') . ' ' . $this->get_category()->get_name() : '');
+        }
 		$graphical_environment->get_seo_meta_data()->set_description($description, $page);
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(MediaUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), $page));
 
@@ -305,13 +321,15 @@ class MediaDisplayCategoryController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), MediaUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name(), ($category->get_id() == $this->get_category()->get_id() ? $page : 1)));
+            }
 		}
 
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('media');
 		$object->check_authorizations();

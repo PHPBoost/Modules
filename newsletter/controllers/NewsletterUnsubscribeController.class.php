@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 13
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,16 +11,16 @@
 
 class NewsletterUnsubscribeController extends DefaultModuleController
 {
-	private $current_user;
+	private CurrentUser $current_user;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->build_form();
 
 		if ($this->submit_button->has_been_submited() && $this->form->validate())
 		{
-			$this->save($view);
+			$this->save();
 		}
 
 		$this->view->put('CONTENT', $this->form->display());
@@ -28,12 +28,12 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 		return $this->build_response($this->view);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->current_user = AppContext::get_current_user();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$mail_request = AppContext::get_request()->get_string('mail_newsletter', '');
 		if ($this->current_user->check_level(User::MEMBER_LEVEL) && empty($mail_request))
@@ -58,9 +58,12 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 		$fieldset->add_field(new FormFieldCheckbox('delete_all_streams', $this->lang['newsletter.delete.all.streams'], FormFieldCheckbox::UNCHECKED,
 			[
 				'events' => ['click' => '
-					if (HTMLForms.getField("delete_all_streams").getValue()) {
+					if (HTMLForms.getField("delete_all_streams").getValue())
+                    {
 						HTMLForms.getField("choice").disable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("choice").enable();
 					}'
 				]
@@ -71,15 +74,21 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 		{
 			$newsletter_subscribe = NewsletterService::get_member_id_streams($this->current_user->get_id());
 		}
-		else if ($this->current_user->is_admin())
+		elseif ($this->current_user->is_admin())
 		{
 			if ($user = UserService::get_user_by_email($email))
+            {
 				$newsletter_subscribe = NewsletterService::get_member_id_streams($user->get_id());
+            }
 			else
+            {
 				$newsletter_subscribe = NewsletterService::get_visitor_id_streams($email);
+            }
 		}
 		else
+        {
 			$newsletter_subscribe = [];
+        }
 
 		$fieldset->add_field(new FormFieldMultipleCheckbox('choice', $this->lang['newsletter.unsubscribe.item.clue'], $newsletter_subscribe, $this->get_streams()));
 
@@ -90,7 +99,7 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_response(View $view)
+	private function build_response(View $view): SiteDisplayResponse
 	{
 		$body_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$body_view->add_lang($this->lang);
@@ -108,19 +117,21 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 		return $response;
 	}
 
-	private function get_streams()
+	private function get_streams(): array
 	{
 		$streams = [];
 		$newsletter_streams = NewsletterStreamsCache::load()->get_streams();
 		foreach ($newsletter_streams as $id => $stream)
 		{
 			if ($id != Category::ROOT_CATEGORY && NewsletterAuthorizationsService::id_stream($id)->subscribe())
+            {
 				$streams[] = new FormFieldMultipleCheckboxOption($id, $stream->get_name());
+            }
 		}
 		return $streams;
 	}
 
-	private function save(&$view)
+	private function save(): void
 	{
 		$delete_all_streams = $this->form->get_value('delete_all_streams');
 		if ($delete_all_streams)
@@ -140,7 +151,7 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 						$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['warning.process.success'], MessageHelper::SUCCESS, 4));
 					}
 				}
-				else if ($this->current_user->is_admin())
+				elseif ($this->current_user->is_admin())
 				{
 					if ($user = UserService::get_user_by_email($this->form->get_value('mail')))
 					{
@@ -150,7 +161,9 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 							$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['warning.process.success'], MessageHelper::SUCCESS, 4));
 						}
 						else
+                        {
 							$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['newsletter.subscriber.not.exists'], MessageHelper::ERROR));
+                        }
 					}
 					else
 					{
@@ -160,11 +173,15 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 							$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['warning.process.success'], MessageHelper::SUCCESS, 4));
 						}
 						else
+                        {
 							$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['newsletter.subscriber.not.exists'], MessageHelper::ERROR));
+                        }
 					}
 				}
 				else
+                {
 					$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['newsletter.subscriber.not.exists'], MessageHelper::ERROR));
+                }
 			}
 		}
 		else
@@ -190,7 +207,7 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 						$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['warning.process.success'], MessageHelper::SUCCESS, 4));
 					}
 				}
-				else if ($this->current_user->is_admin())
+				elseif ($this->current_user->is_admin())
 				{
 					if ($user = UserService::get_user_by_email($this->form->get_value('mail')))
 					{
@@ -211,7 +228,6 @@ class NewsletterUnsubscribeController extends DefaultModuleController
 				}
 			}
 		}
-
 		NewsletterStreamsCache::invalidate();
 	}
 }

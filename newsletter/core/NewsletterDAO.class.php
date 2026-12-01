@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 21
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -12,14 +12,14 @@
 
 class NewsletterDAO
 {
-	public static $db_querier;
+	public static DBQuerier $db_querier;
 
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$db_querier = PersistenceContext::get_querier();
 	}
 
-	public static function add_archive($stream_id, $subject, $content, $language_type)
+	public static function add_archive(int $stream_id, string $subject, string $content, string $language_type): int
 	{
 		$columns = [
 			'stream_id' => $stream_id,
@@ -32,20 +32,20 @@ class NewsletterDAO
 		$result = self::$db_querier->insert(NewsletterSetup::$newsletter_table_archives, $columns);
 
 		NewsletterStreamsCache::invalidate();
-		
+
 		return $result->get_last_inserted_id();
 	}
 
-	public static function delete_archive($id)
+	public static function delete_archive(int $id): void
 	{
 		self::$db_querier->delete(NewsletterSetup::$newsletter_table_archives, 'WHERE id = :id', ['id' => $id]);
 	}
 
-	public static function insert_subscriptions_member_registered($user_id, Array $streams)
+	public static function insert_subscriptions_member_registered(int $user_id, array $streams): void
 	{
 		$streams_list = NewsletterStreamsCache::load()->get_streams();
 		$subscribed_streams_list = [];
-		
+
 		//Inject user in subscribers table
 		$now = new Date();
 		$columns = [
@@ -70,7 +70,9 @@ class NewsletterDAO
 			];
 			self::$db_querier->insert(NewsletterSetup::$newsletter_table_subscriptions, $columns);
 			if (isset($streams_list[$value]))
+            {
 				$subscribed_streams_list[] = $streams_list[$value]->get_name();
+            }
 		}
 		NewsletterStreamsCache::invalidate();
 
@@ -83,13 +85,12 @@ class NewsletterDAO
 		}
 	}
 
-	public static function update_subscriptions_member_registered($user_id, Array $streams)
+	public static function update_subscriptions_member_registered(int $user_id, array $streams): void
 	{
 		$previous_streams_ids_list = NewsletterService::get_member_id_streams($user_id);
 		$new_streams_ids_list = $added_streams_list = $removed_streams_list = [];
 		$streams_list = NewsletterStreamsCache::load()->get_streams();
-		$subscribed_streams_list = [];
-		
+
 		$subscriber_id = self::$db_querier->get_column_value(NewsletterSetup::$newsletter_table_subscribers, 'id', "WHERE user_id = '". $user_id ."'");
 
 		//Delete all entries in subscriber id
@@ -106,12 +107,16 @@ class NewsletterDAO
 			self::$db_querier->insert(NewsletterSetup::$newsletter_table_subscriptions, $columns);
 			$new_streams_ids_list[] = $value;
 			if (isset($streams_list[$value]) && !in_array($value, $previous_streams_ids_list))
+            {
 				$added_streams_list[] = $streams_list[$value]->get_name();
+            }
 		}
 		foreach ($streams_list as $id => $stream)
 		{
 			if (in_array($id, $previous_streams_ids_list) && !in_array($id, $new_streams_ids_list))
+            {
 				$removed_streams_list[] = $stream->get_name();
+            }
 		}
 		NewsletterStreamsCache::invalidate();
 
@@ -129,7 +134,7 @@ class NewsletterDAO
 		}
 	}
 
-	public static function insert_subscriptions_visitor($mail, Array $streams)
+	public static function insert_subscriptions_visitor(string $mail, array $streams): void
 	{
 		//Inject user in subscribers table
 		$now = new Date();
@@ -158,7 +163,7 @@ class NewsletterDAO
 		NewsletterStreamsCache::invalidate();
 	}
 
-	public static function update_subscriptions_visitor($mail, Array $streams)
+	public static function update_subscriptions_visitor(string $mail, array $streams): void
 	{
 		$subscriber_id = self::$db_querier->get_column_value(NewsletterSetup::$newsletter_table_subscribers, 'id', "WHERE mail = '". $mail ."'");
 
@@ -179,17 +184,17 @@ class NewsletterDAO
 		NewsletterStreamsCache::invalidate();
 	}
 
-	public static function user_id_existed($user_id)
+	public static function user_id_existed(int $user_id): bool
 	{
 		return self::$db_querier->count(NewsletterSetup::$newsletter_table_subscribers, "WHERE user_id = '" . $user_id . "'") > 0;
 	}
 
-	public static function mail_existed($mail)
+	public static function mail_existed(string $mail): bool
 	{
 		return self::$db_querier->count(NewsletterSetup::$newsletter_table_subscribers, "WHERE mail = '" . $mail . "'") + self::$db_querier->count(DB_TABLE_MEMBER, "WHERE email = '" . $mail . "'") > 0;
 	}
 
-	public static function unsubscriber_all_streams_member($user_id)
+	public static function unsubscriber_all_streams_member(int $user_id): void
 	{
 		$subscriber_id = self::$db_querier->get_column_value(NewsletterSetup::$newsletter_table_subscribers, 'id', "WHERE user_id = '". $user_id ."'");
 		$condition = "WHERE subscriber_id = :subscriber_id";
@@ -214,7 +219,7 @@ class NewsletterDAO
 		}
 	}
 
-	public static function unsubscriber_all_streams_visitor($mail)
+	public static function unsubscriber_all_streams_visitor(string $mail): void
 	{
 		$subscriber_id = self::$db_querier->get_column_value(NewsletterSetup::$newsletter_table_subscribers, 'id', "WHERE mail = '". $mail ."'");
 		$condition = "WHERE subscriber_id = :subscriber_id";
@@ -230,13 +235,15 @@ class NewsletterDAO
 		self::$db_querier->delete(NewsletterSetup::$newsletter_table_subscribers, $condition, $parameters);
 	}
 
-	public static function get_mail_for_member($user_id)
+	public static function get_mail_for_member(int $user_id): string
 	{
 		$mail = '';
 
-		try {
+		try
+        {
 			$mail = self::$db_querier->get_column_value(DB_TABLE_MEMBER, 'email', "WHERE user_id = '". $user_id ."'");
-		} catch (Exception $e) { }
+		}
+        catch (Exception $e) {}
 
 		return $mail;
 	}

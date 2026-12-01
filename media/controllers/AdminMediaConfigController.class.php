@@ -12,7 +12,7 @@
 
 class AdminMediaConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -28,7 +28,7 @@ class AdminMediaConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -84,9 +84,12 @@ class AdminMediaConfigController extends DefaultAdminModuleController
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-					if (HTMLForms.getField("display_type").getValue() == \'' . MediaConfig::GRID_VIEW . '\') {
+					if (HTMLForms.getField("display_type").getValue() == \'' . MediaConfig::GRID_VIEW . '\')
+                    {
 						HTMLForms.getField("items_per_row").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("items_per_row").disable();
 					}'
 				]
@@ -129,7 +132,7 @@ class AdminMediaConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_categories_per_page($this->form->get_value('categories_per_page'));
 		$this->config->set_categories_per_row($this->form->get_value('categories_per_row'));
@@ -139,9 +142,13 @@ class AdminMediaConfigController extends DefaultAdminModuleController
 		$this->config->set_characters_number_to_cut($this->form->get_value('characters_number_to_cut'));
 
 		if ($this->form->get_value('author_displayed'))
+        {
 			$this->config->display_author();
+        }
 		else
+        {
 			$this->config->hide_author();
+        }
 
 		$this->config->set_max_video_width($this->form->get_value('max_video_width'));
 		$this->config->set_max_video_height($this->form->get_value('max_video_height'));

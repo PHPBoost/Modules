@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 13
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,14 +12,14 @@
 
 class NewsletterHomeController extends DefaultModuleController
 {
-	private $full_view;
+	private Template $full_view;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('newsletter/NewsletterHomeController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -30,29 +30,32 @@ class NewsletterHomeController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->full_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$this->full_view->add_lang($this->lang);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$pagination = $this->get_pagination();
 
-		$result = PersistenceContext::get_querier()->select('SELECT @id_stream:= id, newsletter_streams.*,
-			(SELECT COUNT(*)
-			FROM ' . NewsletterSetup::$newsletter_table_subscriptions . ' subscriptions
-			LEFT JOIN ' . NewsletterSetup::$newsletter_table_subscribers . ' subscribers ON subscriptions.subscriber_id = subscribers.id
-			LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON subscribers.user_id = member.user_id
-			WHERE (subscribers.mail <> \'\' OR member.email <> \'\') AND subscriptions.stream_id = @id_stream
-			) AS subscribers_number
-		FROM ' . NewsletterSetup::$newsletter_table_streams . ' newsletter_streams
-		LIMIT :number_items_per_page OFFSET :display_from',
-			[
-				'number_items_per_page' => $pagination->get_number_items_per_page(),
-				'display_from' => $pagination->get_display_from()
-		]);
+		$result = PersistenceContext::get_querier()->select('
+            SELECT
+                @id_stream:= id, newsletter_streams.*,
+                (SELECT COUNT(*)
+                FROM ' . NewsletterSetup::$newsletter_table_subscriptions . ' subscriptions
+                LEFT JOIN ' . NewsletterSetup::$newsletter_table_subscribers . ' subscribers ON subscriptions.subscriber_id = subscribers.id
+                LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON subscribers.user_id = member.user_id
+                WHERE (subscribers.mail <> \'\' OR member.email <> \'\') AND subscriptions.stream_id = @id_stream
+                ) AS subscribers_number
+            FROM ' . NewsletterSetup::$newsletter_table_streams . ' newsletter_streams
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ]
+        );
 
 		while ($row = $result->fetch())
 		{
@@ -63,24 +66,24 @@ class NewsletterHomeController extends DefaultModuleController
 				$category_thumbnail = $category->get_thumbnail()->rel();
 
 				$this->view->assign_block_vars('streams_list', [
-					'C_THUMBNAIL' => !empty($category_thumbnail),
-					'C_VIEW_ARCHIVES' => NewsletterAuthorizationsService::id_stream($row['id'])->read_archives(),
+					'C_THUMBNAIL'        => !empty($category_thumbnail),
+					'C_VIEW_ARCHIVES'    => NewsletterAuthorizationsService::id_stream($row['id'])->read_archives(),
 					'C_VIEW_SUBSCRIBERS' => NewsletterAuthorizationsService::id_stream($row['id'])->read_subscribers(),
-					'U_THUMBNAIL' => $category_thumbnail,
-					'NAME' => $category->get_name(),
-					'DESCRIPTION' => $category->get_description(),
+					'U_THUMBNAIL'        => $category_thumbnail,
+					'NAME'               => $category->get_name(),
+					'DESCRIPTION'        => $category->get_description(),
 					'SUBSCRIBERS_NUMBER' => $row['subscribers_number'],
-					'U_VIEW_ARCHIVES' => NewsletterUrlBuilder::archives($row['id'], $row['rewrited_name'])->absolute(),
+					'U_VIEW_ARCHIVES'    => NewsletterUrlBuilder::archives($row['id'], $row['rewrited_name'])->absolute(),
 					'U_VIEW_SUBSCRIBERS' => NewsletterUrlBuilder::subscribers($row['id'], $row['rewrited_name'])->absolute(),
 				]);
 			}
 		}
 
 		$this->view->put_all([
-			'C_SUSCRIBE' => NewsletterAuthorizationsService::check_authorizations()->subscribe(),
-			'C_STREAMS' => $result->get_rows_count() != 0,
+			'C_SUSCRIBE'   => NewsletterAuthorizationsService::check_authorizations()->subscribe(),
+			'C_STREAMS'    => $result->get_rows_count() != 0,
 			'C_PAGINATION' => $pagination->has_several_pages(),
-			'PAGINATION' => $pagination->display()
+			'PAGINATION'   => $pagination->display()
 		]);
 
 		$result->dispose();
@@ -88,7 +91,7 @@ class NewsletterHomeController extends DefaultModuleController
 		$this->full_view->put('TEMPLATE', $this->view);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->read())
 		{
@@ -96,7 +99,7 @@ class NewsletterHomeController extends DefaultModuleController
 		}
 	}
 
-	private function get_pagination()
+	private function get_pagination(): ModulePagination
 	{
 		$nbr_streams = PersistenceContext::get_querier()->count(NewsletterSetup::$newsletter_table_streams);
 
@@ -113,7 +116,7 @@ class NewsletterHomeController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = $request->get_getint('page', 1);
 
@@ -130,7 +133,7 @@ class NewsletterHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): Template
 	{
 		$object = new self('newsletter');
 		$object->check_authorizations();

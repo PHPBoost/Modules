@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 16
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class NewsletterEditSubscriberController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->moderation_subscribers())
 		{
@@ -42,7 +42,7 @@ class NewsletterEditSubscriberController extends DefaultModuleController
 		return $this->build_response($view, $id);
 	}
 
-	private function build_form($id)
+	private function build_form(int $id): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->lang['newsletter.subscriber.edit']);
@@ -65,7 +65,7 @@ class NewsletterEditSubscriberController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function save($id)
+	private function save(int $id): void
 	{
 		$condition = "WHERE id = :id";
 		$columns = ['mail' => $this->form->get_value('mail')];
@@ -75,7 +75,7 @@ class NewsletterEditSubscriberController extends DefaultModuleController
 		NewsletterStreamsCache::invalidate();
 	}
 
-	private function build_response(View $view, $id)
+	private function build_response(View $view, int $id): SiteDisplayResponse
 	{
 		$body_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$body_view->add_lang($this->lang);
@@ -92,7 +92,7 @@ class NewsletterEditSubscriberController extends DefaultModuleController
 		return $response;
 	}
 
-	private static function subscriber_exist($id)
+	private static function subscriber_exist(int $id): bool
 	{
 		return PersistenceContext::get_querier()->count(NewsletterSetup::$newsletter_table_subscribers, "WHERE id = '" . $id . "'") > 0;
 	}

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Geoffrey ROGUELON <liaght@gmail.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 08
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 2.0 - 2008 10 20
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      mipel <mipel@phpboost.com>
@@ -14,6 +14,8 @@ define('PATH_TO_ROOT', '../..');
 
 require_once(PATH_TO_ROOT . '/kernel/begin.php');
 require_once(ModulesManager::get_module_path('media') . '/media_begin.php');
+
+$media = [];
 
 /** @var array $mime_type */
 /** @var array $host_ok */
@@ -32,19 +34,22 @@ $request = AppContext::get_request();
 
 $submit = $request->get_postvalue('submit', false);
 
-$invisible = $request->get_getint('invisible', 0, TINTEGER);
-$add       = $request->get_getint('add', 0, TINTEGER);
-$edit      = $request->get_getint('edit', 0, TINTEGER);
-$delete    = $request->get_getint('del', 0, TINTEGER);
+$invisible = $request->get_getint('invisible', 0);
+$add       = $request->get_getint('add', 0);
+$edit      = $request->get_getint('edit', 0);
+$delete    = $request->get_getint('del', 0);
 
 // File status modification
 if ($invisible > 0)
 {
 	AppContext::get_session()->csrf_get_protect();
 
-	try {
+	try
+    {
 		$media = PersistenceContext::get_querier()->select_single_row(PREFIX . 'media', ['*'], 'WHERE id=:id', ['id' => $invisible]);
-	} catch (RowNotFoundException $e) {
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_page();
 		DispatchManager::redirect($error_controller);
 	}
@@ -55,7 +60,7 @@ if ($invisible > 0)
 		$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'), $lang['e_unexist_media']);
 		DispatchManager::redirect($controller);
 	}
-	else if (!CategoriesAuthorizationsService::check_authorizations($media['id_category'])->moderation())
+	elseif (!CategoriesAuthorizationsService::check_authorizations($media['id_category'])->moderation())
 	{
 		$error_controller = PHPBoostErrors::user_not_authorized();
 		DispatchManager::redirect($error_controller);
@@ -74,13 +79,16 @@ if ($invisible > 0)
 	AppContext::get_response()->redirect(PATH_TO_ROOT . '/media/media' . url('.php?cat=' . $media['id_category'], '-0-' . $media['id_category'] . '.php'));
 }
 // Delete a file
-else if ($delete > 0)
+elseif ($delete > 0)
 {
 	AppContext::get_session()->csrf_get_protect();
 
-	try {
+	try
+    {
 		$media = PersistenceContext::get_querier()->select_single_row(PREFIX . 'media', ['*'], 'WHERE id=:id', ['id' => $delete]);
-	} catch (RowNotFoundException $e) {
+	}
+    catch (RowNotFoundException $e)
+    {
 		$error_controller = PHPBoostErrors::unexisting_page();
 		DispatchManager::redirect($error_controller);
 	}
@@ -90,7 +98,7 @@ else if ($delete > 0)
 		$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'), $lang['e_unexist_media']);
 		DispatchManager::redirect($controller);
 	}
-	else if (!CategoriesAuthorizationsService::check_authorizations($media['id_category'])->moderation())
+	elseif (!CategoriesAuthorizationsService::check_authorizations($media['id_category'])->moderation())
 	{
 		$error_controller = PHPBoostErrors::user_not_authorized();
 		DispatchManager::redirect($error_controller);
@@ -118,15 +126,15 @@ else if ($delete > 0)
 	AppContext::get_response()->redirect(PATH_TO_ROOT . '/media/media' . url('.php?cat=' . $media['id_category'], '-0-' . $media['id_category'] . '.php'));
 }
 // Add/edit form
-else if ($add >= 0 && !$submit || $edit > 0)
+elseif ($add >= 0 && !$submit || $edit > 0)
 {
 	$editor = AppContext::get_content_formatting_service()->get_default_editor();
 	$editor->set_identifier('content');
 
 	$view->put_all([
-		'C_ADD_MEDIA' => true,
+		'C_ADD_MEDIA'   => true,
 		'C_AUTH_UPLOAD' => FileUploadConfig::load()->is_authorized_to_access_interface_files(),
-		'U_TARGET' => url('media_action.php'),
+		'U_TARGET'      => url('media_action.php'),
 		'KERNEL_EDITOR' => $editor->display(),
 	]);
 
@@ -136,7 +144,9 @@ else if ($add >= 0 && !$submit || $edit > 0)
 	foreach ($categories as $cat)
 	{
 		if ($cat->get_content_type() == MediaConfig::CONTENT_TYPE_MUSIC)
+        {
 			$js_id_music[] = $cat->get_id();
+        }
 	}
 
 	$search_category_children_options = new SearchCategoryChildrensOptions();
@@ -148,9 +158,12 @@ else if ($add >= 0 && !$submit || $edit > 0)
 	// Edit
 	if ($edit > 0)
 	{
-		try {
+		try
+        {
 			$media = PersistenceContext::get_querier()->select_single_row(PREFIX . 'media', ['*'], 'WHERE id=:id', ['id' => $edit]);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_page();
 			DispatchManager::redirect($error_controller);
 		}
@@ -166,7 +179,9 @@ else if ($add >= 0 && !$submit || $edit > 0)
 		$categories_tree = CategoriesService::get_categories_manager('media')->get_select_categories_form_field('id_category', '', $media['id_category'], $search_category_children_options);
 		$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 		if (\PHP_VERSION_ID < 80100)
+        {
             $method->setAccessible(true);
+        }
 		$categories_tree_options = $method->invoke($categories_tree);
 		$categories_list = '';
 		foreach ($categories_tree_options as $option)
@@ -175,27 +190,27 @@ else if ($add >= 0 && !$submit || $edit > 0)
 		}
 
 		$view->put_all([
-			'C_EDIT' => true,
-			'C_MUSIC' => in_array($media['mime_type'], $mime_type['audio']),
-			'C_APPROVAL' => ($media['published'] & MEDIA_STATUS_APPROVED) === 0,
+			'C_EDIT'         => true,
+			'C_MUSIC'        => in_array($media['mime_type'], $mime_type['audio']),
+			'C_APPROVAL'     => ($media['published'] & MEDIA_STATUS_APPROVED) === 0,
 			'C_CONTRIBUTION' => 0,
-			'ITEM_ID' => $media['id'],
-			'TITLE' => $media['title'],
-			'C_CATEGORIES' => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories(),
-			'CATEGORIES' => $categories_list,
-			'WIDTH' => $media['width'],
-			'HEIGHT' => $media['height'],
-			'U_MEDIA' => $media['file_url'],
-			'POSTER' => $media['thumbnail'],
-			'CONTENT' => FormatingHelper::unparse(stripslashes($media['content'])),
-			'APPROVED' => ($media['published'] & MEDIA_STATUS_APPROVED) !== 0 ? ' checked="checked"' : '',
-			'JS_ID_MUSIC' => '"' . implode('", "', $js_id_music) . '"',
+			'ITEM_ID'        => $media['id'],
+			'TITLE'          => $media['title'],
+			'C_CATEGORIES'   => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories(),
+			'CATEGORIES'     => $categories_list,
+			'WIDTH'          => $media['width'],
+			'HEIGHT'         => $media['height'],
+			'U_MEDIA'        => $media['file_url'],
+			'POSTER'         => $media['thumbnail'],
+			'CONTENT'        => FormatingHelper::unparse(stripslashes($media['content'])),
+			'APPROVED'       => ($media['published'] & MEDIA_STATUS_APPROVED) !== 0 ? ' checked="checked"' : '',
+			'JS_ID_MUSIC'    => '"' . implode('", "', $js_id_music) . '"',
 		]);
 
 		$location_id = 'media-edit-'. $edit;
 	}
 	// Add
-	else if (($write = CategoriesAuthorizationsService::check_authorizations()->write()) || CategoriesAuthorizationsService::check_authorizations()->contribution())
+	elseif (($write = CategoriesAuthorizationsService::check_authorizations()->write()) || CategoriesAuthorizationsService::check_authorizations()->contribution())
 	{
 		bread_crumb($add);
 
@@ -205,7 +220,9 @@ else if ($add >= 0 && !$submit || $edit > 0)
 		$categories_tree = CategoriesService::get_categories_manager('media')->get_select_categories_form_field('id_category', '', Category::ROOT_CATEGORY, $search_category_children_options);
 		$method = new ReflectionMethod('AbstractFormFieldChoice', 'get_options');
 		if (\PHP_VERSION_ID < 80100)
+        {
             $method->setAccessible(true);
+        }
 		$categories_tree_options = $method->invoke($categories_tree);
 		$categories_list = '';
 		foreach ($categories_tree_options as $option)
@@ -214,21 +231,21 @@ else if ($add >= 0 && !$submit || $edit > 0)
 		}
 
 		$view->put_all([
-			'C_CONTRIBUTION' => !$write,
+			'C_CONTRIBUTION'      => !$write,
 			'CONTRIBUTION_EDITOR' => $editor->display(),
-			'IDEDIT' => 0,
-			'TITLE' => '',
-			'C_CATEGORIES' => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories(),
-			'CATEGORIES' => $categories_list,
-			'WIDTH' => '800',
-			'HEIGHT' => '450',
-			'U_MEDIA' => '',
-			'POSTER' => '',
-			'CONTENT' => '',
-			'APPROVED' => 'checked="checked"',
-			'C_APPROVAL' => false,
-			'JS_ID_MUSIC' => '"' . implode('", "', $js_id_music) . '"',
-			'C_MUSIC' => $config->is_root_category_content_type_music()
+			'IDEDIT'              => 0,
+			'TITLE'               => '',
+			'C_CATEGORIES'        => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories(),
+			'CATEGORIES'          => $categories_list,
+			'WIDTH'               => '800',
+			'HEIGHT'              => '450',
+			'U_MEDIA'             => '',
+			'POSTER'              => '',
+			'CONTENT'             => '',
+			'APPROVED'            => 'checked="checked"',
+			'C_APPROVAL'          => false,
+			'JS_ID_MUSIC'         => '"' . implode('", "', $js_id_music) . '"',
+			'C_MUSIC'             => $config->is_root_category_content_type_music()
 		]);
 	}
 	else
@@ -257,17 +274,17 @@ elseif ($submit)
 	AppContext::get_session()->csrf_get_protect();
 
 	$media = [
-		'idedit'      => $request->get_postint('idedit', 0, TINTEGER),
-		'title'       => stripslashes($request->get_postvalue('title', '', TSTRING)),
-		'id_category' => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories() ? $request->get_postvalue('id_category', 0, TINTEGER) : Category::ROOT_CATEGORY,
-		'width'       => min($request->get_postvalue('width', $config->get_max_video_width(), TINTEGER), $config->get_max_video_width()),
-		'height'      => min($request->get_postvalue('height', $config->get_max_video_height(), TINTEGER), $config->get_max_video_height()),
-		'file_url'    => new Url($request->get_postvalue('u_media', '', TSTRING)),
-		'thumbnail'   => new Url($request->get_postvalue('thumbnail', '', TSTRING)),
-		'content'     => $request->get_postvalue('content', '', TSTRING_PARSE),
-		'approved'    => $request->get_postbool('approved', false, TBOOL),
-		'contrib'     => $request->get_postbool('contrib', false, TBOOL),
-		'counterpart' => $request->get_postvalue('counterpart', '', TSTRING_PARSE)
+		'idedit'      => $request->get_postint('idedit', 0),
+		'title'       => stripslashes($request->get_postvalue('title', '')),
+		'id_category' => CategoriesService::get_categories_manager('media')->get_categories_cache()->has_categories() ? $request->get_postvalue('id_category', 0) : Category::ROOT_CATEGORY,
+		'width'       => min($request->get_postvalue('width', $config->get_max_video_width()), $config->get_max_video_width()),
+		'height'      => min($request->get_postvalue('height', $config->get_max_video_height()), $config->get_max_video_height()),
+		'file_url'    => new Url($request->get_postvalue('u_media', '')),
+		'thumbnail'   => new Url($request->get_postvalue('thumbnail', '')),
+		'content'     => $request->get_postvalue('content', ''),
+		'approved'    => $request->get_postbool('approved', false),
+		'contrib'     => $request->get_postbool('contrib', false),
+		'counterpart' => $request->get_postvalue('counterpart', '')
 	];
 
 	$category = CategoriesService::get_categories_manager('media')->get_categories_cache()->get_category($media['id_category']);
@@ -292,7 +309,7 @@ elseif ($submit)
 		$mime_type = $mime_type['audio'];
 		$host_ok = $host_ok['audio'];
 	}
-	else if ($category->get_content_type() == MediaConfig::CONTENT_TYPE_VIDEO)
+	elseif ($category->get_content_type() == MediaConfig::CONTENT_TYPE_VIDEO)
 	{
 		$mime_type = $mime_type['video'];
 		$host_ok = $host_ok['video'];
@@ -313,7 +330,7 @@ elseif ($submit)
 		{
 			$media['mime_type'] = 'audio/host';
 		}
-		else if ($media['file_url']->relative())
+		elseif ($media['file_url']->relative())
 		{
 			if (!empty($pathinfo['extension']))
 			{
@@ -327,17 +344,17 @@ elseif ($submit)
 					DispatchManager::redirect($controller);
 				}
 			}
-			else if (isset($url_parsed['host']) && in_array($url_parsed['host'], $host_ok) && in_array('video/host', $mime_type))
+			elseif (isset($url_parsed['host']) && in_array($url_parsed['host'], $host_ok) && in_array('video/host', $mime_type))
 			{
 				$media['mime_type'] = 'video/host';
 			}
-			else if (function_exists('get_headers') && ($headers = get_headers($media['file_url']->relative(), 1)) && !empty($headers['Content-Type']))
+			elseif (function_exists('get_headers') && ($headers = get_headers($media['file_url']->relative(), 1)) && !empty($headers['Content-Type']))
 			{
 				if (!is_array($headers['Content-Type']) && in_array($headers['Content-Type'], $mime_type))
 				{
 					$media['mime_type'] = $headers['Content-Type'];
 				}
-				else if (is_array($headers['Content-Type']))
+				elseif (is_array($headers['Content-Type']))
 				{
 					foreach ($headers['Content-Type'] as $type)
 					{
@@ -381,15 +398,15 @@ elseif ($submit)
 	if ($media['idedit'] && CategoriesAuthorizationsService::check_authorizations($media['id_category'])->moderation())
 	{
 		$properties = [
-			'id_category'    => $media['id_category'],
-			'title'          => $media['title'],
-			'content'        => $media['content'],
-			'file_url'       => $media['file_url']->relative(),
-			'thumbnail'      => $media['thumbnail']->relative(),
-			'mime_type'      => $media['mime_type'],
-			'published'      => (CategoriesAuthorizationsService::check_authorizations($media['id_category'])->write() ? MEDIA_STATUS_APPROVED : 0),
-			'width'          => $media['width'],
-			'height'         => $media['height']
+			'id_category' => $media['id_category'],
+			'title'       => $media['title'],
+			'content'     => $media['content'],
+			'file_url'    => $media['file_url']->relative(),
+			'thumbnail'   => $media['thumbnail']->relative(),
+			'mime_type'   => $media['mime_type'],
+			'published'   => (CategoriesAuthorizationsService::check_authorizations($media['id_category'])->write() ? MEDIA_STATUS_APPROVED : 0),
+			'width'       => $media['width'],
+			'height'      => $media['height']
 		];
 
 		PersistenceContext::get_querier()->update(PREFIX . "media", $properties, 'WHERE id = :id', ['id' => $media['idedit']]);
@@ -421,7 +438,7 @@ elseif ($submit)
 		AppContext::get_response()->redirect(PATH_TO_ROOT . '/media/media' . url('.php?id=' . $media['idedit']));
 	}
 	// Add
-	else if (!$media['idedit'] && (($auth_write = CategoriesAuthorizationsService::check_authorizations($media['id_category'])->write()) || CategoriesAuthorizationsService::check_authorizations($media['id_category'])->contribution()))
+	elseif (!$media['idedit'] && (($auth_write = CategoriesAuthorizationsService::check_authorizations($media['id_category'])->write()) || CategoriesAuthorizationsService::check_authorizations($media['id_category'])->contribution()))
 	{
 		$properties = [
 			'id_category'    => $media['id_category'],

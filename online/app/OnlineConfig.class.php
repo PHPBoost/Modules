@@ -11,13 +11,13 @@
 
 class OnlineConfig extends AbstractConfigData
 {
-	const DISPLAY_ORDER = 'display_order';
+	const DISPLAY_ORDER           = 'display_order';
 	const NUMBER_MEMBER_DISPLAYED = 'number_member_displayed';
 	const NUMBER_MEMBERS_PER_PAGE = 'number_members_per_page';
-	const ROBOTS_DISPLAYED = 'robots_displayed';
+	const ROBOTS_DISPLAYED        = 'robots_displayed';
 
-	const LEVEL_DISPLAY_ORDER = 'level_display_order';
-	const SESSION_TIME_DISPLAY_ORDER = 'session_time_display_order';
+	const LEVEL_DISPLAY_ORDER                  = 'level_display_order';
+	const SESSION_TIME_DISPLAY_ORDER           = 'session_time_display_order';
 	const LEVEL_AND_SESSION_TIME_DISPLAY_ORDER = 'level_and_session_time_display_order';
 
 	const AUTHORIZATIONS = 'authorizations';
@@ -32,16 +32,14 @@ class OnlineConfig extends AbstractConfigData
 		$this->set_property(self::DISPLAY_ORDER, $value);
 	}
 
-	public function get_display_order_request()
+	public function get_display_order_request(): string
 	{
 		switch (self::DISPLAY_ORDER)
 		{
 			case self::LEVEL_DISPLAY_ORDER:
 				return 'm.level DESC';
-			break;
 			case self::SESSION_TIME_DISPLAY_ORDER:
 				return 's.timestamp DESC';
-			break;
 			case self::LEVEL_AND_SESSION_TIME_DISPLAY_ORDER:
 			default:
 				return 'm.level DESC, s.timestamp DESC';

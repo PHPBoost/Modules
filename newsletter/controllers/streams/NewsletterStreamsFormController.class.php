@@ -3,67 +3,64 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 4.0 - 2014 05 21
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class NewsletterStreamsFormController extends AbstractCategoriesFormController
 {
-	protected function get_id_category()
+	protected function get_id_category(): int
 	{
 		return AppContext::get_request()->get_getint('id', 0);
 	}
 
-	protected static function get_categories_manager()
+	protected static function get_categories_manager(): CategoriesManager
 	{
 		return NewsletterService::get_streams_manager();
 	}
 
-	protected function get_categories_management_url()
+	protected function get_categories_management_url(): Url
 	{
 		return NewsletterUrlBuilder::manage_streams();
 	}
 
-	protected function get_add_category_url()
+	protected function get_add_category_url(): Url
 	{
 		return NewsletterUrlBuilder::add_stream();
 	}
 
-	protected function get_edit_category_url(Category $category)
+	protected function get_edit_category_url(Category $category): Url
 	{
 		return NewsletterUrlBuilder::edit_stream($category->get_id());
 	}
 
-	protected function get_module_home_page_url()
+	protected function get_module_home_page_url(): Url
 	{
 		return NewsletterUrlBuilder::home();
 	}
 
-	protected function get_module_home_page_title()
+	protected function get_module_home_page_title(): string
 	{
 		return LangLoader::get_message('newsletter.module.title', 'common', 'newsletter');
 	}
 
-	protected function get_categories_management_title()
+	protected function get_categories_management_title(): string
 	{
 		return LangLoader::get_message('newsletter.streams.management', 'common', 'newsletter');
 	}
 
-	protected function get_title()
+	protected function get_title(): string
 	{
 		return $this->get_id_category() == 0 ? LangLoader::get_message('newsletter.stream.add', 'common', 'newsletter') : LangLoader::get_message('newsletter.stream.edit', 'common', 'newsletter');
 	}
 
-	protected function get_success_message()
+	protected function get_success_message(): string
 	{
 		return $this->is_new_category ? LangLoader::get_message('newsletter.stream.success.add', 'common', 'newsletter') : LangLoader::get_message('newsletter.stream.success.edit', 'common', 'newsletter');
 	}
 
-	/**
-	 * @return AuthorizationsSettings
-	 */
-	public static function get_authorizations_settings($module_id = 'newsletter')
+	public static function get_authorizations_settings($module_id = 'newsletter'): array
 	{
 		$lang = LangLoader::get_all_langs('newsletter');
 
@@ -77,7 +74,7 @@ class NewsletterStreamsFormController extends AbstractCategoriesFormController
 		];
 	}
 
-	protected function check_authorizations()
+	protected function check_authorizations(): void
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->manage_streams())
 		{

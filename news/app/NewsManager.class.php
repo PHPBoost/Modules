@@ -34,7 +34,8 @@ class NewsManager extends ItemsManager
             WHERE (FT_SEARCH(title, :search_content) OR FT_SEARCH(content, :search_content)) AND id <> :excluded_id
             AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
             ORDER BY relevance DESC
-            LIMIT 0, 10', [
+            LIMIT 0, 10
+            ', [
                 'excluded_id' => $item->get_id(),
                 'search_content' => $item->get_title() . ',' . $item->get_content(),
                 'timestamp_now' => $now->get_timestamp()
@@ -72,7 +73,8 @@ class NewsManager extends ItemsManager
             WHERE (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0))) AND update_date > :timestamp AND id_category IN :authorized_categories
             ORDER BY update_date ASC, top_list_enabled ASC
             LIMIT 1
-            OFFSET 0)', [
+            OFFSET 0)
+            ', [
                 'timestamp_now' => $now->get_timestamp(),
                 'timestamp' => $item->has_update_date() ? $item->get_update_date()->get_timestamp() : $item->get_creation_date()->get_timestamp(),
                 'authorized_categories' => [$item->get_id_category()]

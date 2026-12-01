@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Geoffrey ROGUELON <liaght@gmail.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 2.0 - 2008 10 20
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -49,13 +49,21 @@ if ($submit)
 		foreach ($action as $key => $value)
 		{
 			if ($value == 'visible')
+            {
 				$show[] = $key;
+            }
 			elseif ($value == 'invisible')
+            {
 				$hide[] = $key;
+            }
 			elseif ($value == 'disapproved')
+            {
 				$disapproved[] = $key;
+            }
 			elseif ($value == 'delete')
+            {
 				$delete[] = $key;
+            }
 		}
 
 		if (!empty($show))
@@ -100,7 +108,9 @@ if ($submit)
 		AppContext::get_response()->redirect(url('moderation_media.php'));
 	}
 	else
+    {
 		AppContext::get_response()->redirect(url('moderation_media.php'));
+    }
 }
 else
 {
@@ -110,18 +120,26 @@ else
 
 	if ($filter)
 	{
-		$state = $request->get_postvalue('state', 'all', TSTRING);
-		$id_category = (int)$request->get_postvalue('id_category', 0, TINTEGER);
-		$sub_cats = (bool)$request->get_postvalue('sub_cats', false, TBOOL);
+		$state = $request->get_postvalue('state', 'all');
+		$id_category = (int)$request->get_postvalue('id_category', 0);
+		$sub_cats = (bool)$request->get_postvalue('sub_cats', false);
 
 		if ($state == "visible")
+        {
 			$db_where = MEDIA_STATUS_APPROVED;
+        }
 		elseif ($state == 'invisible')
+        {
 			$db_where = MEDIA_STATUS_INVISIBLE;
+        }
 		elseif ($state == 'disapproved')
+        {
 			$db_where = MEDIA_STATUS_DISAPPROVED;
+        }
 		else
+        {
 			$db_where = null;
+        }
 	}
 	else
 	{
@@ -145,18 +163,21 @@ else
 		DispatchManager::redirect($error_controller);
 	}
 
-	$result = PersistenceContext::get_querier()->select("SELECT media.*, media_cats.name AS name
+	$result = PersistenceContext::get_querier()->select("
+        SELECT media.*, media_cats.name AS name
 		FROM " . MediaSetup::$media_table . " media
 		LEFT JOIN " . MediaSetup::$media_cats_table . " media_cats ON media_cats.id = media.id_category
 		WHERE " . ($sub_cats && !empty($authorized_categories) ? 'id_category IN :authorized_categories' : 'id_category = :id_category') . (is_null($db_where) ? '' : ' AND published = :published') . "
 		ORDER BY :published ASC, creation_date DESC
-		LIMIT :items_per_page OFFSET :display_from", [
+		LIMIT :items_per_page OFFSET :display_from
+        ", [
 			'authorized_categories' => $authorized_categories,
 			'id_category' => (!empty($id_category) ? $id_category : 0),
 			'published' => $db_where,
 			'items_per_page' => $pagination->get_number_items_per_page(),
 			'display_from' => $pagination->get_display_from()
-	]);
+        ]
+    );
 
 	while ($row = $result->fetch())
 	{

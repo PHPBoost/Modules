@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 01
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 abstract class AbstractNewsletterMail implements NewsletterMailType
 {
-	private $lang;
+	private array $lang;
 
 	public function __construct()
 	{
@@ -21,7 +21,7 @@ abstract class AbstractNewsletterMail implements NewsletterMailType
 	/**
 	 * {@inheritdoc}
 	 */
-	public function send_mail($subscribers, $sender, $subject, $content)
+	public function send_mail(array $subscribers, string $sender, string $subject, string $content): void
 	{
 		foreach ($subscribers as $properties)
 		{
@@ -42,23 +42,17 @@ abstract class AbstractNewsletterMail implements NewsletterMailType
 		}
 	}
 
-	/**
-	 * {@inheritdoc}
-	 */
-	public function parse_content($content){}
+	public function parse_content(string $content): mixed
+    {
+        return null;
+    }
 
-	/**
-	 * {@inheritdoc}
-	 */
-	public function display_mail($subject, $content)
+	public function display_mail(string $subject, string $content): string
 	{
 		return $content;
 	}
 
-	/**
-	 * {@inheritdoc}
-	 */
-	public function add_unsubscribe_link()
+	public function add_unsubscribe_link(): string
 	{
 		return '<br /><br /><a href="' . NewsletterUrlBuilder::unsubscribe()->absolute() . '">' . $this->lang['newsletter.unsubscribe.item'] . '</a><br /><br />';
 	}

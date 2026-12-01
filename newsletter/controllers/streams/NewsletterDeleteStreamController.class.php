@@ -10,59 +10,59 @@
 
 class NewsletterDeleteStreamController extends AbstractDeleteCategoryController
 {
-	protected function get_id_category()
+	protected function get_id_category(): int
 	{
 		return AppContext::get_request()->get_getint('id', 0);
 	}
 
-	protected static function get_categories_manager()
+	protected static function get_categories_manager(): CategoriesManager
 	{
 		return NewsletterService::get_streams_manager();
 	}
 
-	protected function get_categories_management_url()
+	protected function get_categories_management_url(): Url
 	{
 		return NewsletterUrlBuilder::manage_streams();
 	}
 
-	protected function get_delete_category_url(Category $category)
+	protected function get_delete_category_url(Category $category): Url
 	{
 		/** @var NewsletterStream $stream */
 		$stream = $category;
 		return NewsletterUrlBuilder::delete_stream($stream->get_id());
 	}
 
-	protected function get_module_home_page_url()
+	protected function get_module_home_page_url(): Url
 	{
 		return NewsletterUrlBuilder::home();
 	}
 
-	protected function get_module_home_page_title()
+	protected function get_module_home_page_title(): string
 	{
 		return LangLoader::get_message('newsletter.module.title', 'common', 'newsletter');
 	}
 
-	protected function get_categories_management_title()
+	protected function get_categories_management_title(): string
 	{
 		return LangLoader::get_message('newsletter.streams.management', 'common', 'newsletter');
 	}
 
-	protected function get_title()
+	protected function get_title(): string
 	{
 		return LangLoader::get_message('newsletter.stream.delete', 'common', 'newsletter');
 	}
 
-	protected function get_description()
+	protected function get_description(): string
 	{
 		return LangLoader::get_message('newsletter.stream.delete.clue', 'common', 'newsletter');
 	}
 
-	protected function get_success_message()
+	protected function get_success_message(): string
 	{
 		return LangLoader::get_message('newsletter.stream.success.delete', 'common', 'newsletter');
 	}
 
-	protected function check_authorizations()
+	protected function check_authorizations(): void
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->manage_streams())
 		{

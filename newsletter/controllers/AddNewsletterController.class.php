@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 08
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,9 +11,9 @@
 
 class AddNewsletterController extends DefaultModuleController
 {
-	private $send_test_button;
+	private FormButtonSubmit $send_test_button;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->create_newsletters())
 		{
@@ -29,7 +29,7 @@ class AddNewsletterController extends DefaultModuleController
 			$this->send_mail($type);
 			$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['newsletter.item.success.add'], MessageHelper::SUCCESS, 5));
 		}
-		else if ($this->send_test_button->has_been_submited() && $this->form->validate())
+		elseif ($this->send_test_button->has_been_submited() && $this->form->validate())
 		{
 			$this->send_test($type);
 			$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['newsletter.success.send.test'], MessageHelper::SUCCESS, 5));
@@ -40,7 +40,7 @@ class AddNewsletterController extends DefaultModuleController
 		return $this->build_response($this->view, $type);
 	}
 
-	private function build_form($type)
+	private function build_form(string $type): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->lang['newsletter.add.item']);
@@ -77,7 +77,7 @@ class AddNewsletterController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function send_mail($type)
+	private function send_mail(string $type): void
 	{
 		$streams = [];
 		foreach ($this->form->get_value('newsletter_choice') as $field => $option)
@@ -93,7 +93,7 @@ class AddNewsletterController extends DefaultModuleController
 		);
 	}
 
-	private function send_test($type)
+	private function send_test(string $type): void
 	{
 		$subscribers[] = ['user_id' => AppContext::get_current_user()->get_id(), 'display_name' => AppContext::get_current_user()->get_display_name()];
 		NewsletterMailFactory::send_mail(
@@ -105,7 +105,7 @@ class AddNewsletterController extends DefaultModuleController
 		);
 	}
 
-	private function build_response(View $view, $type)
+	private function build_response(View $view, string $type): SiteDisplayResponse
 	{
 		$body_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$body_view->add_lang($this->lang);
@@ -119,7 +119,7 @@ class AddNewsletterController extends DefaultModuleController
 		return $response;
 	}
 
-	private function get_streams()
+	private function get_streams(): array
 	{
 		$streams = [];
 		$newsletter_streams = NewsletterStreamsCache::load()->get_streams();
@@ -131,7 +131,7 @@ class AddNewsletterController extends DefaultModuleController
 		return $streams;
 	}
 
-	public function return_editor($type)
+	public function return_editor(string $type): mixed
 	{
 		if ($type == 'bbcode')
 		{

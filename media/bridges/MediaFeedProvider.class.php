@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2010 02 07
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -46,10 +46,12 @@ class MediaFeedProvider implements FeedProvider
 				LEFT JOIN '. MediaSetup::$media_cats_table .' cat ON cat.id = media.id_category
 				WHERE media.id_category IN :ids_categories
 				AND published = :status_approved
-				ORDER BY creation_date DESC', [
+				ORDER BY creation_date DESC
+                ', [
 					'ids_categories' => $ids_categories,
 					'status_approved' => MEDIA_STATUS_APPROVED
-			]);
+                ]
+            );
 
 			foreach ($results as $row)
 			{

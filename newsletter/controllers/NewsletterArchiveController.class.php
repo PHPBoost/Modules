@@ -3,23 +3,23 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 03 21
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class NewsletterArchiveController extends DefaultModuleController
 {
-	private $content;
+	private string $content;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteNodisplayResponse
 	{
 		$this->build_form($request);
 		$this->view = new StringTemplate($this->content);
 		return $this->build_response($this->view);
 	}
 
-	private function build_form($request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$id = $request->get_int('id', 0);
 
@@ -39,7 +39,7 @@ class NewsletterArchiveController extends DefaultModuleController
 		$this->content = NewsletterService::display_newsletter($id);
 	}
 
-	private function build_response(View $view)
+	private function build_response(View $view): SiteNodisplayResponse
 	{
 		return new SiteNodisplayResponse($view);
 	}

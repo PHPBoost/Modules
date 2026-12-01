@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 02 08
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class HomeAddNewsletterController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -32,7 +32,7 @@ class HomeAddNewsletterController extends DefaultModuleController
 		return $this->build_response($this->view);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!NewsletterAuthorizationsService::default_authorizations()->create_newsletters())
 		{
@@ -40,7 +40,7 @@ class HomeAddNewsletterController extends DefaultModuleController
 		}
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -64,7 +64,7 @@ class HomeAddNewsletterController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_choices_table()
+	private function build_choices_table(): FileTemplate
 	{
 		$choices_table = new FileTemplate('newsletter/HomeAddNewsletterController.tpl');
 		$choices_table->add_lang($this->lang);
@@ -72,7 +72,7 @@ class HomeAddNewsletterController extends DefaultModuleController
 		return $choices_table;
 	}
 
-	private function build_response(View $view)
+	private function build_response(View $view): SiteDisplayResponse
 	{
 		$body_view = new FileTemplate('newsletter/NewsletterBody.tpl');
 		$body_view->add_lang($this->lang);
