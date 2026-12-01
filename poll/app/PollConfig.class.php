@@ -6,15 +6,16 @@
  * @version     PHPBoost 6.1 - last update: 2026 11 23
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class PollConfig extends DefaultRichModuleConfig
 {
 	const MINI_MODULE_SELECTED_ITEMS = 'mini_module_selected_items';
-	const COOKIE_NAME = 'cookie_name';
-	const COOKIE_LENGHT = 'cookie_lenght';
-	
-	const VOTE_AUTHORIZATIONS = 64;
+	const COOKIE_NAME                = 'cookie_name';
+	const COOKIE_LENGHT              = 'cookie_lenght';
+
+	const VOTE_AUTHORIZATIONS                 = 64;
 	const DISPLAY_VOTES_RESULT_AUTHORIZATIONS = 128;
 
 	public function get_additional_default_values(): array
@@ -52,7 +53,7 @@ class PollConfig extends DefaultRichModuleConfig
 
 		if ($install_item_title)
 		{
-			try 
+			try
 			{
 				$item = $db_querier->select_single_row(PREFIX . self::$module_id, ['id', 'title'], 'WHERE title =:title', ['title' => $install_item_title]);
 				$selected_id = $item['id'];

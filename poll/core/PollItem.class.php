@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 10
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -97,7 +97,8 @@ class PollItem extends RichItem
 
 	public function get_answers(): array
 	{
-		return $this->get_additional_property('answers');
+		$answers = $this->get_additional_property('answers');
+		return is_string($answers) ? TextHelper::unserialize($answers) : $answers;
 	}
 
 	public function get_answers_list(): array
@@ -148,7 +149,7 @@ class PollItem extends RichItem
 
 	public function set_close_poll(bool $value): void
 	{
-		$this->set_additional_property('close_poll', $value);
+		$this->set_additional_property('close_poll', $value ? '1' : '0');
 	}
 
 	public function get_mini_module_map(): mixed

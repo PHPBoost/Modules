@@ -3,18 +3,19 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 1201
  * @since       PHPBoost 6.0 - 2020 05 14
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class FormFieldCategoriesMapAndItemsSelect extends FormFieldMultipleSelectChoice
 {
-	private $categories_cache;
-	private $search_category_children_options;
-	private $options = [];
-	private $selected_options;
+	private CategoriesCache $categories_cache;
+	private SearchCategoryChildrensOptions $search_category_children_options;
+	private array $options = [];
+	private array $selected_options;
 
-    public function __construct($id, $label, $value, SearchCategoryChildrensOptions $search_category_children_options, array $selected_options, array $field_options, CategoriesCache $categories_cache)
+    public function __construct(int $id, string $label, mixed $value, SearchCategoryChildrensOptions $search_category_children_options, array $selected_options, array $field_options, CategoriesCache $categories_cache)
     {
 		$this->categories_cache = $categories_cache;
 		$this->search_category_children_options = $search_category_children_options;
@@ -22,7 +23,7 @@ class FormFieldCategoriesMapAndItemsSelect extends FormFieldMultipleSelectChoice
         parent::__construct($id, $label, $selected_options, $this->generate_options($value), $field_options, $constraints = []);
     }
 
-    private function generate_options($id_category)
+    private function generate_options(int $id_category): array
 	{
 		$categories = $this->categories_cache->get_categories();
 		$root_category = $categories[Category::ROOT_CATEGORY];
@@ -40,7 +41,7 @@ class FormFieldCategoriesMapAndItemsSelect extends FormFieldMultipleSelectChoice
 		return $this->build_children_map($id_category, $categories, Category::ROOT_CATEGORY);
 	}
 
-	private function build_children_map($id_category, $categories, $id_parent, $node = 1)
+	private function build_children_map(int $id_category, mixed $categories, int $id_parent, int $node = 1): array
 	{
 		foreach ($categories as $id => $category)
 		{
@@ -50,25 +51,27 @@ class FormFieldCategoriesMapAndItemsSelect extends FormFieldMultipleSelectChoice
 				{
 					$this->options[] = new FormFieldSelectChoiceGroupOption(str_repeat('--', $node) . ' &#128194; ' . $category->get_name(), $this->get_items_from_category_form_field($category->get_id()));
 				}
-				
+
 				if ($this->search_category_children_options->check_authorizations($category) && ($this->search_category_children_options->is_excluded_categories_recursive() ? !$this->search_category_children_options->category_is_excluded($category) : true) && $this->search_category_children_options->is_enabled_recursive_exploration())
+                {
 					$this->build_children_map($id_category, $categories, $id, ($node+1));
+                }
 			}
 		}
 		return $this->options;
 	}
-	
-	protected function get_items_from_category_form_field(int $id_category)
+
+	protected function get_items_from_category_form_field(int $id_category): array
 	{
 		$items = ItemsService::get_items_manager('poll')->get_items('WHERE id_category =:id_category', ['id_category' => $id_category]);
-	
+
 		$form_field = [];
 		foreach ($items as $item)
 		{
 			$selected = in_array($item->get_id(), $this->selected_options);
 			$form_field[] = new FormFieldSelectChoiceOption('&#128202; ' . $item->get_title(), $item->get_id(), ['selected' => $selected]);
 		}
-	
+
 		return $form_field;
 	}
 }

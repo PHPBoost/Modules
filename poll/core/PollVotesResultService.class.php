@@ -3,13 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.0 - 2021 01 08
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class PollVotesResultService
 {
-	public static function display(Item $item)
+	public static function display(PollItem $item): ?FileTemplate
 	{
 		if (PollAuthorizationsService::check_authorizations()->display_votes_result())
 		{
@@ -36,6 +37,7 @@ class PollVotesResultService
 
 			return $tpl;
 		}
+        return null;
 	}
 }
 ?>

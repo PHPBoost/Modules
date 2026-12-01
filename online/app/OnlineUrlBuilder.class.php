@@ -5,24 +5,19 @@
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @version     PHPBoost 6.1 - last update: 2026 05 19
  * @since       PHPBoost 3.0 - 2012 01 30
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class OnlineUrlBuilder
 {
-	private static $dispatcher = '/online';
+	private static string $dispatcher = '/online';
 
-	/**
-	 * @return Url
-	 */
-	public static function configuration()
+	public static function configuration(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/config/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function home($page = '')
+	public static function home(int|string $page = ''): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $page);
 	}

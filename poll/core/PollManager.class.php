@@ -17,7 +17,7 @@ class PollManager extends ItemsManager
 		parent::delete($item);
 	}
 
-	public function update_votes(array $vote, int $current_votes_number, int $item_id)
+	public function update_votes(array $vote, int $current_votes_number, int $item_id): void
 	{
 		self::$db_querier->update(
 			self::$items_table,

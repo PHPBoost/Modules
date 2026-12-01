@@ -3,15 +3,16 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2012 02 01
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class OnlineService
 {
-	private static $querier;
+	private static DBQuerier $querier;
 
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$querier = PersistenceContext::get_querier();
 	}
@@ -22,10 +23,13 @@ class OnlineService
 		{
 			$number_users = 0;
 
-			$result = self::$querier->select("SELECT s.user_id, s.cached_data, m.level
-			FROM " . DB_TABLE_SESSIONS . " s
-			LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id "
-			. $condition, $parameters);
+			$result = self::$querier->select("
+                SELECT s.user_id, s.cached_data, m.level
+                FROM " . DB_TABLE_SESSIONS . " s
+                LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id "
+                . $condition
+                , $parameters
+            );
 
 			while ($row = $result->fetch())
 			{
@@ -36,27 +40,34 @@ class OnlineService
 				}
 
 				if ($row['level'] != User::VISITOR_LEVEL)
+                {
 					$number_users++;
+                }
 			}
 
 			return $number_users;
 		}
 		else
+        {
 			return self::$querier->count(DB_TABLE_SESSIONS, $condition, $parameters);
+        }
 	}
 
 	public static function get_online_users($condition, $parameters, $hide_visitors = false)
 	{
 		$users = [];
 
-		$result = self::$querier->select("SELECT
-		s.user_id, s.timestamp, s.location_script, s.location_title, s.cached_data,
-		m.display_name, m.level, m.user_groups,
-		f.user_avatar
-		FROM " . DB_TABLE_SESSIONS . " s
-		LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id
-		LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " f ON f.user_id = s.user_id "
-		. $condition, $parameters);
+		$result = self::$querier->select("
+            SELECT
+                s.user_id, s.timestamp, s.location_script, s.location_title, s.cached_data,
+                m.display_name, m.level, m.user_groups,
+                f.user_avatar
+            FROM " . DB_TABLE_SESSIONS . " s
+            LEFT JOIN " . DB_TABLE_MEMBER . " m ON m.user_id = s.user_id
+            LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " f ON f.user_id = s.user_id "
+            . $condition
+            , $parameters
+        );
 
 		while ($row = $result->fetch())
 		{

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -11,18 +11,24 @@
 
 class AdminPollConfigController extends DefaultConfigurationController
 {
-	protected function add_additional_fieldsets(&$form)
+	protected function add_additional_fieldsets(mixed &$form): void
 	{
 		$fieldset = new FormFieldsetHTML('advanced_config', $this->lang['poll.config.advanced.configuration']);
 		$form->add_fieldset($fieldset);
 
 		$fieldset->add_field(new FormFieldTextEditor('cookie_name', $this->lang['poll.config.cookie.name'], $this->config->get_cookie_name(),
-			['maxlength' => 25, 'required' => true, 'class' => 'top-field', 'description' => $this->lang['poll.config.cookie.name.clue']],
+			[
+                'class' => 'top-field', 'maxlength' => 25, 'required' => true,
+                'description' => $this->lang['poll.config.cookie.name.clue']
+            ],
 			[new FormFieldConstraintRegex('`^[a-z0-9_-]+$`iu')]
 		));
 
 		$fieldset->add_field(new FormFieldNumberEditor('cookie_lenght', $this->lang['poll.config.cookie.lenght'], $this->config->get_cookie_lenght(),
-			['min' => 1, 'required' => true, 'class' => 'top-field', 'description' => $this->lang['poll.config.cookie.lenght.clue']],
+			[
+                'class' => 'top-field', 'min' => 1, 'required' => true,
+                'description' => $this->lang['poll.config.cookie.lenght.clue']
+            ],
 			[new FormFieldConstraintRegex('`^[0-9]+$`iu')]
 		));
 
@@ -42,7 +48,7 @@ class AdminPollConfigController extends DefaultConfigurationController
 		));
 	}
 
-	protected function add_additional_actions_authorization()
+	protected function add_additional_actions_authorization(): array
 	{
 		return [
 			new ActionAuthorization($this->lang['poll.config.vote.authorization'], PollConfig::VOTE_AUTHORIZATIONS),
@@ -50,7 +56,7 @@ class AdminPollConfigController extends DefaultConfigurationController
 		)];
 	}
 
-	protected function save_additional_fields()
+	protected function save_additional_fields(): void
 	{
 		$this->config->set_mini_module_selected_items($this->get_selected_items());
 		$this->config->set_cookie_name($this->form->get_value('cookie_name'));
@@ -58,7 +64,7 @@ class AdminPollConfigController extends DefaultConfigurationController
 		PollMiniMenuCache::invalidate();
 	}
 
-	protected function get_selected_items()
+	protected function get_selected_items(): array
 	{
 		$request = AppContext::get_request();
 		if ($request->has_postparameter('poll_config_form_cookie_name'))

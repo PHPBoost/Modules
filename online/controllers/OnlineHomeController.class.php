@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2012 01 29
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,12 +11,12 @@
 
 class OnlineHomeController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('online/OnlineHomeController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -25,16 +25,17 @@ class OnlineHomeController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	public function build_view()
+	public function build_view(): Template
 	{
 		$active_sessions_start_time = time() - SessionsConfig::load()->get_active_session_duration();
 		$number_users_online = OnlineService::get_number_users_connected('WHERE timestamp > :time', ['time' => $active_sessions_start_time], true);
 		$pagination = $this->get_pagination($number_users_online);
 
-		$users = OnlineService::get_online_users('WHERE s.timestamp > :time
-		ORDER BY '. $this->config->get_display_order_request() .'
-		LIMIT :number_items_per_page OFFSET :display_from',
-			[
+		$users = OnlineService::get_online_users('
+            WHERE s.timestamp > :time
+            ORDER BY ' . $this->config->get_display_order_request() . '
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', [
 				'number_items_per_page' => $pagination->get_number_items_per_page(),
 				'display_from' => $pagination->get_display_from(),
 				'time' => $active_sessions_start_time
@@ -53,7 +54,7 @@ class OnlineHomeController extends DefaultModuleController
 					$user->set_last_update(new Date());
 				}
 
-				$group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+				$group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 				$this->view->assign_block_vars('items', array_merge(
 					Date::get_array_tpl_vars($user->get_last_update(), 'date'),
@@ -94,7 +95,7 @@ class OnlineHomeController extends DefaultModuleController
 		}
 	}
 
-	private function get_pagination($number_users_online)
+	private function get_pagination(int $number_users_online): ModulePagination
 	{
 		$page = AppContext::get_request()->get_getint('page', 1);
 		$pagination = new ModulePagination($page, $number_users_online, (int)$this->config->get_number_members_per_page());
@@ -109,7 +110,7 @@ class OnlineHomeController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$page = AppContext::get_request()->get_getint('page', 1);
 
@@ -125,7 +126,7 @@ class OnlineHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('online');
 		$object->check_authorizations();

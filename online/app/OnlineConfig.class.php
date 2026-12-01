@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 11
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2011 09 19
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -22,12 +22,12 @@ class OnlineConfig extends AbstractConfigData
 
 	const AUTHORIZATIONS = 'authorizations';
 
-	public function get_display_order()
+	public function get_display_order(): string
 	{
 		return $this->get_property(self::DISPLAY_ORDER);
 	}
 
-	public function set_display_order($value)
+	public function set_display_order(string $value): void
 	{
 		$this->set_property(self::DISPLAY_ORDER, $value);
 	}
@@ -46,46 +46,47 @@ class OnlineConfig extends AbstractConfigData
 		}
 	}
 
-	public function get_members_number_displayed()
+	public function get_members_number_displayed(): int
 	{
 		return $this->get_property(self::NUMBER_MEMBER_DISPLAYED);
 	}
 
-	public function set_number_member_displayed($number)
+	public function set_number_member_displayed(int $number): void
 	{
 		$this->set_property(self::NUMBER_MEMBER_DISPLAYED, $number);
 	}
 
-	public function get_number_members_per_page()
+	public function get_number_members_per_page(): int
 	{
 		return $this->get_property(self::NUMBER_MEMBERS_PER_PAGE);
 	}
 
-	public function set_number_members_per_page($number)
+	public function set_number_members_per_page(int $number): void
 	{
 		$this->set_property(self::NUMBER_MEMBERS_PER_PAGE, $number);
 	}
 
-	public function display_robots()
+	public function display_robots(): void
 	{
 		$this->set_property(self::ROBOTS_DISPLAYED, true);
 	}
 
-	public function hide_robots() {
+	public function hide_robots(): void
+    {
 		$this->set_property(self::ROBOTS_DISPLAYED, false);
 	}
 
-	public function are_robots_displayed()
+	public function are_robots_displayed(): bool
 	{
 		return $this->get_property(self::ROBOTS_DISPLAYED);
 	}
 
-	public function get_authorizations()
+	public function get_authorizations(): array
 	{
 		return $this->get_property(self::AUTHORIZATIONS);
 	}
 
-	public function set_authorizations(Array $array)
+	public function set_authorizations(array $array): void
 	{
 		$this->set_property(self::AUTHORIZATIONS, $array);
 	}
@@ -105,7 +106,7 @@ class OnlineConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return OnlineConfig
 	 */
-	public static function load()
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'online', 'config');
 	}
@@ -113,7 +114,7 @@ class OnlineConfig extends AbstractConfigData
 	/**
 	 * Saves the configuration in the database. Has it become persistent.
 	 */
-	public static function save()
+	public static function save(): void
 	{
 		ConfigManager::save('online', self::load(), 'config');
 	}

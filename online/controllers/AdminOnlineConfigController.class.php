@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 3.0 - 2012 01 29
  * @author      xela <xela@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminOnlineConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -43,7 +43,8 @@ class AdminOnlineConfigController extends DefaultAdminModuleController
 			[new FormFieldConstraintIntegerRange(1, 50)]
 		));
 
-		$fieldset_config->add_field(new FormFieldSimpleSelectChoice('display_order', $this->lang['form.items.default.sort'], $this->config->get_display_order(), [
+		$fieldset_config->add_field(new FormFieldSimpleSelectChoice('display_order', $this->lang['form.items.default.sort'], $this->config->get_display_order(),
+            [
 				new FormFieldSelectChoiceOption($this->lang['user.ranks'], OnlineConfig::LEVEL_DISPLAY_ORDER),
 				new FormFieldSelectChoiceOption($this->lang['user.last.connection'], OnlineConfig::SESSION_TIME_DISPLAY_ORDER),
 				new FormFieldSelectChoiceOption($this->lang['user.ranks'] . ' + ' . $this->lang['user.last.connection'], OnlineConfig::LEVEL_AND_SESSION_TIME_DISPLAY_ORDER)
@@ -72,16 +73,20 @@ class AdminOnlineConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_number_member_displayed($this->form->get_value('number_member_displayed'));
 		$this->config->set_number_members_per_page($this->form->get_value('number_members_per_page'));
 		$this->config->set_display_order($this->form->get_value('display_order')->get_raw_value());
 
 		if ($this->form->get_value('display_robots'))
+        {
 			$this->config->display_robots();
+        }
 		else
+        {
 			$this->config->hide_robots();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 		OnlineConfig::save();

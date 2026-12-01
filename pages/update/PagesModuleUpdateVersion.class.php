@@ -154,7 +154,8 @@ class PagesModuleUpdateVersion extends ModuleUpdateVersion
                 SELECT page.id, page.title, page.rewrited_title, page.auth, page.is_cat, page.content, cat.id as cat_id
 				FROM ' . PREFIX . 'pages page
 				LEFT JOIN ' . PREFIX . 'pages_cats cat ON cat.id_page = page.id
-				WHERE page.is_cat = 1'
+				WHERE page.is_cat = 1
+                '
 			);
 
 			while ($row = $result->fetch())
@@ -172,8 +173,10 @@ class PagesModuleUpdateVersion extends ModuleUpdateVersion
 			$this->querier->update(PREFIX . 'pages_cats', ['special_authorizations' => 1], 'WHERE auth != ""');
 
 			// Set update_date to creation_date if update_date = 0
-			$new_date = $this->querier->select('SELECT id, update_date, creation_date
-				FROM ' . PREFIX . 'pages'
+			$new_date = $this->querier->select('
+                SELECT id, update_date, creation_date
+				FROM ' . PREFIX . 'pages
+                '
 			);
 
 			while ($row = $new_date->fetch())
@@ -190,7 +193,8 @@ class PagesModuleUpdateVersion extends ModuleUpdateVersion
                 cat.id AS cat_id, cat.rewrited_name
             FROM ' . PREFIX . 'pages pages
             LEFT JOIN ' . PREFIX . 'pages_cats cat ON cat.id = pages.id_category
-            ORDER BY pages.id'
+            ORDER BY pages.id
+            '
 		);
 
 		while($page = $result_in_pages->fetch())
@@ -204,7 +208,8 @@ class PagesModuleUpdateVersion extends ModuleUpdateVersion
                 FROM " . DB_TABLE_COMMENTS_TOPIC . " topic
                 WHERE topic.module_id = :module_id
                 AND topic.id_in_module = :page_id
-                ORDER BY topic.path ", [
+                ORDER BY topic.path
+                ", [
                     'module_id' => 'pages',
                     'page_id' => $page['id']
                 ]

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -11,16 +11,16 @@
 
 class AjaxPollMiniController extends AbstractController
 {
-	const MODULE_ID = 'poll';
+	const MODULE_ID    = 'poll';
 	const FORM_HTML_ID = self::MODULE_ID . '_vote_form';
 
-	protected $request;
-	protected $item;
-	protected $answers_type;
-	protected $answers_list;
-	protected $vote = [];
+	protected HTTPRequestCustom $request;
+	protected PollItem $item;
+	protected string $answers_type;
+	protected array $answers_list;
+	protected array $vote = [];
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): JSONResponse
 	{
 		$this->init($request);
 		$data = $this->request->get_string('sendFormData', '');
@@ -83,7 +83,7 @@ class AjaxPollMiniController extends AbstractController
 		$this->request = $request;
 	}
 
-	private function save_vote()
+	private function save_vote(): void
 	{
 		if ($this->answers_type == 1)
 		{
@@ -94,7 +94,7 @@ class AjaxPollMiniController extends AbstractController
 			$this->vote = $this->get_sended_multiple_vote();
 		}
 
-		$items_manager = ItemsService::get_items_manager('poll');
+		$items_manager = new PollManager();
 		$items_manager->update_votes($this->retrieve_vote(), $this->item->get_votes_number(), $this->item->get_id());
 		$items_manager->insert_voter($this->item->get_id());
 		$items_manager->set_cookie($this->item->get_id());
@@ -102,7 +102,7 @@ class AjaxPollMiniController extends AbstractController
 	}
 
 	//Si pas encore de vote, retourne un tableau avec pour clés les réponses et pour valeurs 0
-	private function init_vote()
+	private function init_vote(): array
 	{
 		if (!$this->item->has_votes())
 		{
@@ -114,7 +114,7 @@ class AjaxPollMiniController extends AbstractController
 		}
 	}
 
-	private function retrieve_vote()
+	private function retrieve_vote(): array
 	{
 		$result_vote = $this->init_vote();
 		foreach ($this->vote as $answer)
@@ -127,24 +127,24 @@ class AjaxPollMiniController extends AbstractController
 		return $result_vote;
 	}
 
-	protected function get_sended_data()
+	protected function get_sended_data(): array
 	{
 		parse_str($this->request->get_string('sendFormData', ''), $parse);
 		return $parse;
 	}
 
-	protected function get_sended_item_id()
+	protected function get_sended_item_id(): int
 	{
 		//TODO : Verif de lid à faire
-		return $this->get_sended_data()[self::FORM_HTML_ID . '_item_id'];
+		return (int)$this->get_sended_data()[self::FORM_HTML_ID . '_item_id'];
 	}
 
-	protected function form_has_been_submited()
+	protected function form_has_been_submited(): bool
 	{
 		return $this->get_sended_data()[self::FORM_HTML_ID . '_submit'] == 'on';
 	}
 
-	protected function form_is_validated()
+	protected function form_is_validated(): bool
 	{
 		if ($this->answers_type == 1)
 		{
@@ -171,13 +171,13 @@ class AjaxPollMiniController extends AbstractController
 		}
 	}
 
-	protected function get_sended_single_vote()
+	protected function get_sended_single_vote(): array
 	{
 		$single_vote = $this->get_sended_data()[self::FORM_HTML_ID . '_single_vote'];
 		return $this->answers_list[$single_vote-1];
 	}
 
-	protected function get_sended_multiple_vote()
+	protected function get_sended_multiple_vote(): array
 	{
 		$count_answers_list = count($this->answers_list);
 
@@ -199,12 +199,12 @@ class AjaxPollMiniController extends AbstractController
 		return $multiple_vote;
 	}
 
-	protected function set_view(ModuleMiniMenu $moduleminimenu, $item_id, $msg_return = [])
+	protected function set_view(PollModuleMiniMenu $moduleminimenu, int $item_id, array $msg_return = []): string
 	{
 		return $moduleminimenu->get_menu_content((int)$item_id, $msg_return);
 	}
 
-	protected function get_pollminimenu()
+	protected function get_pollminimenu(): PollModuleMiniMenu
 	{
 		return new PollModuleMiniMenu();
 	}

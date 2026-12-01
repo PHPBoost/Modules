@@ -5,24 +5,25 @@
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @version     PHPBoost 6.1 - last update: 2026 05 19
  * @since       PHPBoost 4.0 - 2013 06 26
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class OnlineAuthorizationsService
 {
 	const READ_AUTHORIZATIONS = 1;
 
-	public static function check_authorizations()
+	public static function check_authorizations(): self
 	{
 		$instance = new self();
 		return $instance;
 	}
 
-	public function read()
+	public function read(): int
 	{
 		return $this->get_authorizations(self::READ_AUTHORIZATIONS);
 	}
 
-	private function get_authorizations($bit)
+	private function get_authorizations(int $bit): int
 	{
 		return AppContext::get_current_user()->check_auth(OnlineConfig::load()->get_authorizations(), $bit);
 	}

@@ -3,17 +3,17 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 01
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class PollItemController extends DefaultDisplayItemController
 {
-	private $vote_form;
-	private $vote = [];
+	private HTMLForm $vote_form;
+	private array $vote = [];
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -43,7 +43,7 @@ class PollItemController extends DefaultDisplayItemController
 		return $this->generate_response();
 	}
 
-	private function build_vote_form()
+	private function build_vote_form(): void
 	{
 		$vote_form = new HTMLForm(self::$module_id . '_vote_form', '', $this->get_item()->user_has_vote_authorization() && AppContext::get_current_user()->is_guest() && !$this->get_item()->user_has_voted());
 
@@ -95,20 +95,26 @@ class PollItemController extends DefaultDisplayItemController
 						$vote_form->add_button($this->submit_button);
 					}
 					else
+                    {
 						$fieldset->set_description(MessageHelper::display($this->lang['poll.message.already.voted'], MessageHelper::SUCCESS)->render());
+                    }
 				}
 				else
+                {
 					$fieldset->set_description(MessageHelper::display($this->lang['poll.message.not.allowed'], MessageHelper::WARNING)->render());
+                }
 			}
 		}
 
 		$this->vote_form = $vote_form;
 	}
 
-	private function save_vote()
+	private function save_vote(): void
 	{
 		if ($this->get_item()->get_answers_type() == 1)
+        {
 			$this->vote[] = $this->vote_form->get_value('single_vote')->get_label();
+        }
 		elseif ($this->get_item()->get_answers_type() == 2)
 		{
 			foreach ($this->vote_form->get_value('multiple_vote') as $object)
@@ -123,7 +129,7 @@ class PollItemController extends DefaultDisplayItemController
 	}
 
 	//Si pas encore de vote, retourne un tableau avec pour clés les réponses et pour valeurs 0
-	private function init_vote()
+	private function init_vote(): array
 	{
 		if (!$this->get_item()->has_votes())
 		{
@@ -135,7 +141,7 @@ class PollItemController extends DefaultDisplayItemController
 		}
 	}
 
-	private function retrieve_vote()
+	private function retrieve_vote(): array
 	{
 		$result_vote = $this->init_vote();
 		foreach ($this->vote as $answer)
@@ -148,7 +154,7 @@ class PollItemController extends DefaultDisplayItemController
 		return $result_vote;
 	}
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('poll/PollItemController.tpl');
 	}

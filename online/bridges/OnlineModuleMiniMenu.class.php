@@ -12,12 +12,12 @@
 
 class OnlineModuleMiniMenu extends ModuleMiniMenu
 {
-	private $robot_number = 0;
-	private $visitor_number = 0;
-	private $member_number = 0;
-	private $moderator_number = 0;
+	private $robot_number         = 0;
+	private $visitor_number       = 0;
+	private $member_number        = 0;
+	private $moderator_number     = 0;
 	private $administrator_number = 0;
-	private $total_users = 0;
+	private $total_users          = 0;
 
 	public function get_default_block(): int
 	{
@@ -99,55 +99,55 @@ class OnlineModuleMiniMenu extends ModuleMiniMenu
 		return $view->render();
 	}
 
-	private function increment_level(User $user)
+	private function increment_level(User $user): void
 	{
 		$this->increment_user();
 		switch ($user->get_level())
 		{
 			case User::ROBOT_LEVEL:
 				$this->increment_robot();
-			break;
+                break;
 			case User::VISITOR_LEVEL:
 				$this->increment_visitor();
-			break;
+                break;
 			case User::MEMBER_LEVEL:
 				$this->increment_member();
-			break;
+                break;
 			case User::MODERATOR_LEVEL:
 				$this->increment_moderator();
-			break;
+                break;
 			case User::ADMINISTRATOR_LEVEL:
 				$this->increment_administrator();
-			break;
+                break;
 		}
 	}
 
-	private function increment_user()
+	private function increment_user(): void
 	{
 		$this->total_users++;
 	}
 
-	private function increment_robot()
+	private function increment_robot(): void
 	{
 		$this->robot_number++;
 	}
 
-	private function increment_visitor()
+	private function increment_visitor(): void
 	{
 		$this->visitor_number++;
 	}
 
-	private function increment_member()
+	private function increment_member(): void
 	{
 		$this->member_number++;
 	}
 
-	private function increment_moderator()
+	private function increment_moderator(): void
 	{
 		$this->moderator_number++;
 	}
 
-	private function increment_administrator()
+	private function increment_administrator(): void
 	{
 		$this->administrator_number++;
 	}
