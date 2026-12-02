@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
 class RecipeItemController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('recipe/RecipeItemController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->build_view();
 		$this->count_views_number($request);
@@ -23,27 +23,32 @@ class RecipeItemController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function get_item()
+	private function get_item(): RecipeItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = RecipeService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
 			}
 			else
+            {
 				$this->item = new RecipeItem();
+            }
 		}
 		return $this->item;
 	}
 
-	private function count_views_number(HTTPRequestCustom $request)
+	private function count_views_number(HTTPRequestCustom $request): void
 	{
 		if (!$this->item->is_published())
 		{
@@ -59,7 +64,7 @@ class RecipeItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$config = RecipeConfig::load();
 		$comments_config = CommentsConfig::load();
@@ -91,10 +96,12 @@ class RecipeItemController extends DefaultModuleController
 		}
 
 		if ($has_keywords)
+        {
 			$this->build_keywords_view($keywords);
+        }
 	}
 
-	private function build_keywords_view($keywords)
+	private function build_keywords_view(array $keywords): void
 	{
 		$keywords_nb = count($keywords);
 
@@ -110,7 +117,7 @@ class RecipeItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_ingredients_view()
+	private function build_ingredients_view(): void
 	{
 		$ingredients = $this->item->get_ingredients();
 		$ingredients_nb = count($ingredients);
@@ -126,7 +133,7 @@ class RecipeItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_steps_view()
+	private function build_steps_view(): void
 	{
 		$steps = $this->item->get_steps();
 		$steps_nb = count($steps);
@@ -143,7 +150,7 @@ class RecipeItemController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -157,29 +164,29 @@ class RecipeItemController extends DefaultModuleController
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case RecipeItem::NOT_PUBLISHED:
 				if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case RecipeItem::DEFERRED_PUBLICATION:
 				if (!$item->is_published() && ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL)))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			default:
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
-			break;
+                break;
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();

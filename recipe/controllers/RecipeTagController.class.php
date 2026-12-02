@@ -3,22 +3,22 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
 class RecipeTagController extends DefaultModuleController
 {
-	private $keyword;
-	private $comments_config;
-	private $content_management_config;
+	private Keyword $keyword;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('recipe/RecipeSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -29,13 +29,13 @@ class RecipeTagController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	public function init()
+	public function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 
@@ -43,9 +43,11 @@ class RecipeTagController extends DefaultModuleController
 		$mode = $request->get_getstring('sort', $this->config->get_items_default_sort_mode());
 		$field = $request->get_getstring('field', RecipeItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
 
-		$condition = 'WHERE relation.id_keyword = :id_keyword
-		AND id_category IN :authorized_categories
-		AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))';
+		$condition = '
+            WHERE relation.id_keyword = :id_keyword
+            AND id_category IN :authorized_categories
+            AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
+        ';
 		$parameters = [
 			'id_keyword' => $this->get_keyword()->get_id(),
 			'authorized_categories' => $authorized_categories,
@@ -63,20 +65,23 @@ class RecipeTagController extends DefaultModuleController
 		else
 			$sort_field = $this->config->get_items_default_sort_field();
 
-		$result = PersistenceContext::get_querier()->select('SELECT recipe.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
-		FROM ' . RecipeSetup::$recipe_table . ' recipe
-		LEFT JOIN ' . DB_TABLE_KEYWORDS_RELATIONS . ' relation ON relation.module_id = \'recipe\' AND relation.id_in_module = recipe.id
-		LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = recipe.author_user_id
-		LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = recipe.id AND com.module_id = \'recipe\'
-		LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = recipe.id AND notes.module_name = \'recipe\'
-		LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = recipe.id AND note.module_name = \'recipe\' AND note.user_id = :user_id
-		' . $condition . '
-		ORDER BY ' . $sort_field . ' ' . $sort_mode . '
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'user_id' => AppContext::get_current_user()->get_id(),
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT recipe.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+            FROM ' . RecipeSetup::$recipe_table . ' recipe
+            LEFT JOIN ' . DB_TABLE_KEYWORDS_RELATIONS . ' relation ON relation.module_id = \'recipe\' AND relation.id_in_module = recipe.id
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = recipe.author_user_id
+            LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = recipe.id AND com.module_id = \'recipe\'
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = recipe.id AND notes.module_name = \'recipe\'
+            LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = recipe.id AND note.module_name = \'recipe\' AND note.user_id = :user_id
+            ' . $condition . '
+            ORDER BY ' . $sort_field . ' ' . $sort_mode . '
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'user_id' => AppContext::get_current_user()->get_id(),
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$this->view->put_all([
 			'C_TAG_ITEMS'         => true,
@@ -110,13 +115,15 @@ class RecipeTagController extends DefaultModuleController
 			]));
 
 			if ($has_keywords)
+            {
 				$this->build_keywords_view($keywords);
+            }
 		}
 		$result->dispose();
 		$this->build_sorting_form($field, TextHelper::strtolower($sort_mode));
 	}
 
-	private function build_sorting_form($field, $mode)
+	private function build_sorting_form(string $field, string $mode): void
 	{
 		$form = new HTMLForm(self::class, '', false);
 		$form->set_css_class('options');
@@ -133,10 +140,14 @@ class RecipeTagController extends DefaultModuleController
 		];
 
 		if ($this->comments_config->module_comments_is_enabled('recipe'))
+        {
 			$sort_options[] = new FormFieldSelectChoiceOption($this->lang['common.sort.by.comments.number'], RecipeItem::SORT_FIELDS_URL_VALUES[RecipeItem::SORT_COMMENTS_NUMBER], ['data_option_icon' => 'far fa-comments']);
+        }
 
 		if ($this->content_management_config->module_notation_is_enabled('recipe'))
+        {
 			$sort_options[] = new FormFieldSelectChoiceOption($this->lang['common.sort.by.best.note'], RecipeItem::SORT_FIELDS_URL_VALUES[RecipeItem::SORT_NOTATION], ['data_option_icon' => 'far fa-star']);
+        }
 
 		$fieldset->add_field(new FormFieldSimpleSelectChoice('sort_fields', '', $field, $sort_options,
 			['select_to_list' => true, 'events' => ['change' => 'document.location = "'. RecipeUrlBuilder::display_tag($this->get_keyword()->get_rewrited_name())->rel() . '" + HTMLForms.getField("sort_fields").getValue() + "/" + HTMLForms.getField("sort_mode").getValue();']]
@@ -153,16 +164,19 @@ class RecipeTagController extends DefaultModuleController
 		$this->view->put('SORT_FORM', $form->display());
 	}
 
-	private function get_keyword()
+	private function get_keyword(): Keyword
 	{
 		if ($this->keyword === null)
 		{
 			$rewrited_name = AppContext::get_request()->get_getstring('tag', '');
 			if (!empty($rewrited_name))
 			{
-				try {
+				try
+                {
 					$this->keyword = KeywordsService::get_keywords_manager()->get_keyword('WHERE rewrited_name=:rewrited_name', ['rewrited_name' => $rewrited_name]);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -176,12 +190,15 @@ class RecipeTagController extends DefaultModuleController
 		return $this->keyword;
 	}
 
-	private function get_pagination($condition, $parameters, $field, $mode, $page)
+	private function get_pagination(string $condition, array $parameters, string $field, string $mode, int|string $page): ModulePagination
 	{
-		$result = PersistenceContext::get_querier()->select_single_row_query('SELECT COUNT(*) AS items_number
-		FROM '. RecipeSetup::$recipe_table .' recipe
-		LEFT JOIN '. DB_TABLE_KEYWORDS_RELATIONS .' relation ON relation.module_id = \'recipe\' AND relation.id_in_module = recipe.id
-		' . $condition, $parameters);
+		$result = PersistenceContext::get_querier()->select_single_row_query('
+            SELECT COUNT(*) AS items_number
+            FROM '. RecipeSetup::$recipe_table .' recipe
+            LEFT JOIN '. DB_TABLE_KEYWORDS_RELATIONS .' relation ON relation.module_id = \'recipe\' AND relation.id_in_module = recipe.id
+            ' . $condition
+            , $parameters
+        );
 
 		$pagination = new ModulePagination($page, $result['items_number'], (int)RecipeConfig::load()->get_items_per_page());
 		$pagination->set_url(RecipeUrlBuilder::display_tag($this->get_keyword()->get_rewrited_name(), $field, $mode, '%d'));
@@ -195,7 +212,7 @@ class RecipeTagController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function build_keywords_view($keywords)
+	private function build_keywords_view(array $keywords): void
 	{
 		$nbr_keywords = count($keywords);
 
@@ -211,7 +228,7 @@ class RecipeTagController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->read())
 		{
@@ -220,7 +237,7 @@ class RecipeTagController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$sort_field = $request->get_getstring('field', RecipeItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
 		$sort_mode = $request->get_getstring('sort', $this->config->get_items_default_sort_mode());

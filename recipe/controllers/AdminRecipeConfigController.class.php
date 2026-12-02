@@ -3,16 +3,16 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
 class AdminRecipeConfigController extends DefaultAdminModuleController
 {
-	private $comments_config;
-	private $content_management_config;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->init();
 
@@ -32,13 +32,13 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -72,12 +72,15 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-				if (HTMLForms.getField("display_type").getValue() == \'' . RecipeConfig::GRID_VIEW . '\') {
+				if (HTMLForms.getField("display_type").getValue() == \'' . RecipeConfig::GRID_VIEW . '\')
+                {
 					HTMLForms.getField("items_per_row").enable();
 					HTMLForms.getField("display_summary_to_guests").enable();
 						HTMLForms.getField("auto_cut_characters_number").enable();
 					HTMLForms.getField("full_item_display").disable();
-				} else {
+				}
+                else
+                {
 					HTMLForms.getField("items_per_row").disable();
 					HTMLForms.getField("display_summary_to_guests").disable();
 					HTMLForms.getField("full_item_display").disable();
@@ -138,7 +141,7 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function get_sort_options()
+	private function get_sort_options(): array
 	{
 		$sort_options = [
 			new FormFieldSelectChoiceOption($this->lang['common.sort.by.update'] . ' - ' . $this->lang['common.sort.asc'], RecipeItem::SORT_UPDATE_DATE . '-' . RecipeItem::ASC),
@@ -168,12 +171,14 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 		return $sort_options;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 
 		if($this->form->get_value('display_type')->get_raw_value() == RecipeConfig::GRID_VIEW)
+        {
 			$this->config->set_items_per_row($this->form->get_value('items_per_row'));
+        }
 
 		$this->config->set_categories_per_page($this->form->get_value('categories_per_page'));
 		$this->config->set_categories_per_row($this->form->get_value('categories_per_row'));
@@ -187,15 +192,23 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 		if ($this->config->get_display_type() != RecipeConfig::TABLE_VIEW)
 		{
 			if ($this->form->get_value('display_summary_to_guests'))
+            {
 				$this->config->display_summary_to_guests();
+            }
 			else
+            {
 				$this->config->hide_summary_to_guests();
+            }
 		}
 
 		if ($this->form->get_value('author_displayed'))
+        {
 			$this->config->display_author();
+        }
 		else
+        {
 			$this->config->hide_author();
+        }
 
 		$this->config->set_auto_cut_characters_number($this->form->get_value('auto_cut_characters_number', $this->config->get_auto_cut_characters_number()));
 		$this->config->set_enabled_views_number($this->form->get_value('views_nb_enabled'));
@@ -205,7 +218,7 @@ class AdminRecipeConfigController extends DefaultAdminModuleController
 
 		RecipeConfig::save();
 		CategoriesService::get_categories_manager()->regenerate_cache();
-		
+
 		HooksService::execute_hook_action('edit_config', self::$module_id, ['title' => StringVars::replace_vars($this->lang['form.module.title'], ['module_name' => self::get_module_configuration()->get_name()]), 'url' => ModulesUrlBuilder::configuration()->rel()]);
 	}
 }

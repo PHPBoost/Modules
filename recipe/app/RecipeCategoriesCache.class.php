@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
@@ -29,7 +29,7 @@ class RecipeCategoriesCache extends DefaultRichCategoriesCache
 	{
 		return RecipeConfig::load()->get_authorizations();
 	}
-	
+
 	protected function get_root_category_description(): string
 	{
 		$description = RecipeConfig::load()->get_root_category_description();

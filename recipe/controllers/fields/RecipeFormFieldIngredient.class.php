@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
@@ -11,12 +11,12 @@ class RecipeFormFieldIngredient extends AbstractFormField
 {
     private $max_input = 200;
 
-    public function __construct($id, $label, array $value = [], array $field_options = [], array $constraints = [])
+    public function __construct(int $id, string $label, array $value = [], array $field_options = [], array $constraints = [])
     {
         parent::__construct($id, $label, $value, $field_options, $constraints);
     }
 
-    function display()
+    function display(): FileTemplate
     {
         $template = $this->get_template_to_use();
 
@@ -63,7 +63,7 @@ class RecipeFormFieldIngredient extends AbstractFormField
         return $template;
     }
 
-    public function retrieve_value()
+    public function retrieve_value(): void
     {
         $request = AppContext::get_request();
         $values = [];
@@ -77,13 +77,15 @@ class RecipeFormFieldIngredient extends AbstractFormField
                 $field_amount = $request->get_poststring($field_amount_id);
 
                 if (!empty($field_ingredient))
+                {
                     $values[] = ['amount' => $field_amount, 'ingredient' => $field_ingredient];
+                }
             }
         }
         $this->set_value($values);
     }
 
-    protected function compute_options(array &$field_options)
+    protected function compute_options(array &$field_options): void
     {
         foreach ($field_options as $attribute => $value)
         {
@@ -99,7 +101,7 @@ class RecipeFormFieldIngredient extends AbstractFormField
         parent::compute_options($field_options);
     }
 
-    protected function get_default_template()
+    protected function get_default_template(): FileTemplate
     {
         return new FileTemplate('framework/builder/form/FormField.tpl');
     }

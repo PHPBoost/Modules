@@ -3,21 +3,21 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
 class RecipeMemberItemsController extends DefaultModuleController
 {
-	private $member;
-	private $authorized_categories;
+	private User $member;
+	private array $authorized_categories;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('recipe/RecipeSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -25,14 +25,18 @@ class RecipeMemberItemsController extends DefaultModuleController
         $this->view->put('C_MEMBER_ITEMS', true);
 
 		if ($this->member === null)
+        {
             $this->build_members_listing_view();
+        }
         else
+        {
             $this->build_view($request);
+        }
 
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
         $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
 		$this->authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->is_summary_displayed_to_guests());
@@ -41,12 +45,14 @@ class RecipeMemberItemsController extends DefaultModuleController
 	private function build_members_listing_view()
 	{
 		$now = new Date();
-        $result = PersistenceContext::get_querier()->select('SELECT recipe.*, member.*
+        $result = PersistenceContext::get_querier()->select('
+            SELECT recipe.*, member.*
             FROM ' . RecipeSetup::$recipe_table . ' recipe
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = recipe.author_user_id
             WHERE id_category IN :authorized_categories
             AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-            ORDER BY member.display_name, recipe.creation_date DESC', [
+            ORDER BY member.display_name, recipe.creation_date DESC
+            ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
             ]
@@ -82,15 +88,17 @@ class RecipeMemberItemsController extends DefaultModuleController
         }
     }
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$comments_config = CommentsConfig::load();
 		$content_management_config = ContentManagementConfig::load();
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		AND author_user_id = :user_id
-		AND (published = 1 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            AND author_user_id = :user_id
+            AND (published = 1 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
+        ';
 		$parameters = [
 			'user_id' => $this->get_member()->get_id(),
 			'authorized_categories' => $this->authorized_categories,
@@ -100,18 +108,21 @@ class RecipeMemberItemsController extends DefaultModuleController
 		$page = $request->get_getint('page', 1);
 		$pagination = $this->get_pagination($condition, $parameters, $page);
 
-		$result = PersistenceContext::get_querier()->select('SELECT recipe.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
-		FROM '. RecipeSetup::$recipe_table .' recipe
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = recipe.author_user_id
-		LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = recipe.id AND com.module_id = \'recipe\'
-		LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = recipe.id AND notes.module_name = \'recipe\'
-		LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = recipe.id AND note.module_name = \'recipe\' AND note.user_id = :user_id
-		' . $condition . '
-		ORDER BY update_date
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT recipe.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+            FROM '. RecipeSetup::$recipe_table .' recipe
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = recipe.author_user_id
+            LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = recipe.id AND com.module_id = \'recipe\'
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = recipe.id AND notes.module_name = \'recipe\'
+            LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = recipe.id AND note.module_name = \'recipe\' AND note.user_id = :user_id
+            ' . $condition . '
+            ORDER BY update_date
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$this->view->put_all([
 			'C_MEMBER_ITEMS'         => true,
@@ -145,12 +156,14 @@ class RecipeMemberItemsController extends DefaultModuleController
 			]));
 
 			if ($has_keywords)
+            {
 				$this->build_keywords_view($keywords);
+            }
 		}
 		$result->dispose();
 	}
 
-	protected function get_member()
+	protected function get_member(): User
 	{
 		if (!$this->member && $this->member !== null)
 		{
@@ -159,12 +172,12 @@ class RecipeMemberItemsController extends DefaultModuleController
 		return $this->member;
 	}
 
-	protected function is_current_member_displayed()
+	protected function is_current_member_displayed(): bool
 	{
 		return $this->member && $this->member->get_id() == AppContext::get_current_user()->get_id();
 	}
 
-	private function get_pagination($condition, $parameters, $page)
+	private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
 	{
 		$items_number = RecipeService::count($condition, $parameters);
 
@@ -180,7 +193,7 @@ class RecipeMemberItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function build_keywords_view($keywords)
+	private function build_keywords_view(array $keywords): void
 	{
 		$keywords_nb = count($keywords);
 
@@ -196,7 +209,7 @@ class RecipeMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->read())
 		{
@@ -205,7 +218,7 @@ class RecipeMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = $request->get_getint('page', 1);
 		$page_title = $this->member ? ($this->is_current_member_displayed() ? $this->lang['recipe.my.items'] : $this->lang['recipe.member.items'] . ' ' . $this->get_member()->get_display_name()) : $this->lang['contribution.members.list'];
@@ -228,7 +241,9 @@ class RecipeMemberItemsController extends DefaultModuleController
 		$breadcrumb->add($this->lang['recipe.module.title'], RecipeUrlBuilder::home());
 		$breadcrumb->add($this->lang['contribution.members.list'], RecipeUrlBuilder::display_member_items());
         if ($this->member)
+        {
             $breadcrumb->add($page_title, RecipeUrlBuilder::display_member_items($this->get_member()->get_id(), $page));
+        }
 
 		return $response;
 	}

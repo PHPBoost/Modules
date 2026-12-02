@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2022 08 26
  */
 
 class RecipeItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -26,7 +26,7 @@ class RecipeItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->get_item()->get_id() === null ? $this->lang['recipe.add.item'] : ($this->lang['recipe.edit.item']));
@@ -47,9 +47,9 @@ class RecipeItemFormController extends DefaultModuleController
 		$fieldset->add_field(new FormFieldNumberEditor('persons_number', $this->lang['recipe.persons.number'], $this->get_item()->get_persons_number(),
 			['min' => 0]
 		));
-		
+
 		$fieldset->add_field(new RecipeFormFieldIngredient('ingredients', $this->lang['recipe.ingredients.list'], $this->get_item()->get_ingredients()));
-		
+
 		$fieldset->add_field(new RecipeFormFieldStep('steps', $this->lang['recipe.steps'], $this->get_item()->get_steps()));
 
 		$fieldset->add_field(new FormFieldRichTextEditor('content', $this->lang['form.description'], $this->get_item()->get_content(), 
@@ -60,9 +60,12 @@ class RecipeItemFormController extends DefaultModuleController
 			[
 				'description' => StringVars::replace_vars($this->lang['form.summary.clue'], ['number' => $this->config->get_auto_cut_characters_number()]),
 				'events' => ['click' => '
-					if (HTMLForms.getField("summary_enabled").getValue()) {
+					if (HTMLForms.getField("summary_enabled").getValue())
+                    {
 						HTMLForms.getField("summary").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("summary").disable();
 					}'
 				]
@@ -78,9 +81,12 @@ class RecipeItemFormController extends DefaultModuleController
 			$fieldset->add_field(new FormFieldCheckbox('author_custom_name_enabled', $this->lang['form.enable.author.custom.name'], $this->get_item()->is_author_custom_name_enabled(),
 				[
 					'events' => ['click' => '
-						if (HTMLForms.getField("author_custom_name_enabled").getValue()) {
+						if (HTMLForms.getField("author_custom_name_enabled").getValue())
+                        {
 							HTMLForms.getField("author_custom_name").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("author_custom_name").disable();
 						}'
 					]
@@ -125,13 +131,17 @@ class RecipeItemFormController extends DefaultModuleController
 				],
 				[
 					'events' => ['change' => '
-						if (HTMLForms.getField("published").getValue() == 2) {
+						if (HTMLForms.getField("published").getValue() == 2)
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").show();
 							HTMLForms.getField("end_date_enabled").enable();
-							if (HTMLForms.getField("end_date_enabled").getValue()) {
+							if (HTMLForms.getField("end_date_enabled").getValue())
+                            {
 								HTMLForms.getField("publishing_end_date").enable();
 							}
-						} else {
+						}
+                        else
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").hide();
 							HTMLForms.getField("end_date_enabled").disable();
 							HTMLForms.getField("publishing_end_date").disable();
@@ -148,9 +158,12 @@ class RecipeItemFormController extends DefaultModuleController
 				[
 					'hidden' => ($request->is_post_method() ? ($request->get_postint(self::class . '_publication_state', 0) != RecipeItem::DEFERRED_PUBLICATION) : ($this->get_item()->get_publishing_state() != RecipeItem::DEFERRED_PUBLICATION)),
 					'events' => ['click' => '
-						if (HTMLForms.getField("end_date_enabled").getValue()) {
+						if (HTMLForms.getField("end_date_enabled").getValue())
+                        {
 							HTMLForms.getField("publishing_end_date").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("publishing_end_date").disable();
 						}'
 					]
@@ -175,7 +188,7 @@ class RecipeItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if ($this->get_item()->get_id() === null && $this->is_contributor_member())
 		{
@@ -199,22 +212,25 @@ class RecipeItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): RecipeItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = RecipeService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -229,7 +245,7 @@ class RecipeItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -256,7 +272,7 @@ class RecipeItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -264,14 +280,18 @@ class RecipeItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$item->set_content($this->form->get_value('content'));
 		$item->set_summary(($this->form->get_value('summary_enabled') ? $this->form->get_value('summary') : ''));
 		$item->set_thumbnail($this->form->get_value('thumbnail'));
-		
+
 		if ($this->config->is_author_displayed())
+        {
 			$item->set_author_custom_name(($this->form->get_value('author_custom_name') && $this->form->get_value('author_custom_name') !== $item->get_author_user()->get_display_name() ? $this->form->get_value('author_custom_name') : ''));
+        }
 
 		$item->set_persons_number($this->form->get_value('persons_number'));
 		$item->set_ingredients($this->form->get_value('ingredients'));
@@ -282,15 +302,21 @@ class RecipeItemFormController extends DefaultModuleController
 			$item->clean_publishing_start_and_end_date();
 
 			if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+            {
 				$item->set_publishing_state(RecipeItem::NOT_PUBLISHED);
+            }
 		}
 		else
 		{
 
 			if ($this->form->get_value('update_creation_date'))
+            {
 				$item->set_creation_date(new Date());
+            }
 			else
+            {
 				$item->set_creation_date($this->form->get_value('creation_date'));
+            }
 
 			$item->set_publishing_state($this->form->get_value('published')->get_raw_value());
 			if ($item->get_publishing_state() == RecipeItem::DEFERRED_PUBLICATION)
@@ -308,7 +334,9 @@ class RecipeItemFormController extends DefaultModuleController
 				}
 
 				if (!in_array($publishing_start_date->get_timestamp(), $deferred_operations))
+                {
 					$deferred_operations[] = $publishing_start_date->get_timestamp();
+                }
 
 				if ($this->form->get_value('end_date_enabled'))
 				{
@@ -323,16 +351,22 @@ class RecipeItemFormController extends DefaultModuleController
 					}
 
 					if (!in_array($publishing_end_date->get_timestamp(), $deferred_operations))
+                    {
 						$deferred_operations[] = $publishing_end_date->get_timestamp();
+                    }
 				}
 				else
+                {
 					$item->clean_publishing_end_date();
+                }
 
 				$this->config->set_deferred_operations($deferred_operations);
 				RecipeConfig::save();
 			}
 			else
+            {
 				$item->clean_publishing_start_and_end_date();
+            }
 		}
 
 		if ($this->is_new_item)
@@ -341,7 +375,9 @@ class RecipeItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		else
 		{
@@ -349,7 +385,9 @@ class RecipeItemFormController extends DefaultModuleController
 			RecipeService::update($item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($item);
@@ -359,16 +397,20 @@ class RecipeItemFormController extends DefaultModuleController
 		RecipeService::clear_cache();
 	}
 
-	private function contribution_actions(RecipeItem $item)
+	private function contribution_actions(RecipeItem $item): void
 	{
+        $contribution = new Contribution();
 		if ($this->is_contributor_member())
 		{
-			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item)
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
 			else
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('edition_description')));
+            }
 
 			$contribution->set_entitled($item->get_title());
 			$contribution->set_fixing_url(RecipeUrlBuilder::edit($item->get_id())->relative());
@@ -398,7 +440,7 @@ class RecipeItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -410,20 +452,28 @@ class RecipeItemFormController extends DefaultModuleController
 		elseif ($item->is_published())
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(RecipeUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['recipe.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : RecipeUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['recipe.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(RecipeUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['recipe.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : RecipeUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['recipe.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 
@@ -445,7 +495,9 @@ class RecipeItemFormController extends DefaultModuleController
 		else
 		{
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($this->lang['recipe.edit.item'], $this->lang['recipe.module.title']);
 			$graphical_environment->get_seo_meta_data()->set_description($this->lang['recipe.edit.item']);
@@ -455,7 +507,9 @@ class RecipeItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), RecipeUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $item->get_category();
 			$breadcrumb->add($item->get_title(), RecipeUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
