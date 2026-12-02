@@ -12,7 +12,7 @@ class RecipeFormFieldStep extends AbstractFormField
 {
     private $max_input = 200;
 
-    public function __construct(int $id, string $label, array $value = [], array $field_options = [], array $constraints = [])
+    public function __construct(string $id, string $label, array $value = [], array $field_options = [], array $constraints = [])
     {
         parent::__construct($id, $label, $value, $field_options, $constraints);
     }

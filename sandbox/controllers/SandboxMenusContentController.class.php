@@ -10,24 +10,18 @@
 
 class SandboxMenusContentController extends DefaultModuleController
 {
-	/**
-	 * @var HTMLForm
-	 */
-	private $tabs_form;
-	private $wizard_form;
+	private HTMLForm $tabs_form;
+	private HTMLForm $wizard_form;
 
-	/**
-	 * @var FormButtonDefaultSubmit
-	 */
-	private $submit_tabs_button;
-	private $submit_wizard_button;
+	private FormButtonDefaultSubmit $submit_tabs_button;
+	private FormButtonDefaultSubmit $submit_wizard_button;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxMenusContentController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -36,7 +30,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->build_wizard_form();
 
@@ -50,7 +44,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		]);
 	}
 
-	private function build_basic_markup()
+	private function build_basic_markup(): FileTemplate
 	{
 		$basic_tpl = new FileTemplate('sandbox/pagecontent/menus/basic.tpl');
 		$basic_tpl->add_lang($this->lang);
@@ -58,7 +52,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $basic_tpl;
 	}
 
-	private function build_basic_form()
+	private function build_basic_form(): HTMLForm
 	{
 		$basic_form = new HTMLForm('Basic_menu');
 
@@ -77,7 +71,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $basic_form;
 	}
 
-	private function build_accordion_markup()
+	private function build_accordion_markup(): FileTemplate
 	{
 		$accordion_tpl = new FileTemplate('sandbox/pagecontent/menus/accordion.tpl');
 		$accordion_tpl->add_lang($this->lang);
@@ -137,7 +131,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		// return $accordion_form;
 	}
 
-	private function build_tabs_markup()
+	private function build_tabs_markup(): FileTemplate
 	{
 		$tabs_tpl = new FileTemplate('sandbox/pagecontent/menus/tabs.tpl');
 		$tabs_tpl->add_lang($this->lang);
@@ -145,7 +139,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $tabs_tpl;
 	}
 
-	private function build_tabs_form()
+	private function build_tabs_form(): HTMLForm
 	{
 		$tabs_form = new HTMLForm('Tabs_form');
 		$tabs_form->set_css_class('tabs-container');
@@ -202,7 +196,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $tabs_form;
 	}
 
-	private function build_wizard_markup()
+	private function build_wizard_markup(): FileTemplate
 	{
 		$wizard_tpl = new FileTemplate('sandbox/pagecontent/menus/wizard.tpl');
 		$wizard_tpl->add_lang($this->lang);
@@ -210,7 +204,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $wizard_tpl;
 	}
 
-	private function build_wizard_form()
+	private function build_wizard_form(): HTMLForm
 	{
 		$wizard_form = new WizardHTMLForm('wizard_form');
 		$wizard_form->set_css_class('wizard-container');
@@ -258,7 +252,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		return $wizard_form;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -267,7 +261,7 @@ class SandboxMenusContentController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

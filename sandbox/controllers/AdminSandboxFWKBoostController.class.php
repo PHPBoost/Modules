@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 3.0 - 2012 05 05
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,19 +12,16 @@
 
 class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 {
-	/**
-	 * @var FormButtonDefaultSubmit
-	 */
-	private $floating_messages_button;
-	private $floating_messages;
-	private $submit_wizard_button;
+	private FormButtonDefaultSubmit $floating_messages_button;
+	private HTMLForm $floating_messages;
+	private FormButtonDefaultSubmit $submit_wizard_button;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/AdminSandboxFWKBoostController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSandboxDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -33,7 +30,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return new AdminSandboxDisplayResponse($this->view, $this->lang['sandbox.module.title'] . ' - ' . $this->lang['sandbox.components']);
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->view->put_all([
 			'BASIC'          => self::build_basic_markup(),
@@ -47,7 +44,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		]);
 	}
 
-	private function build_floating_messages()
+	private function build_floating_messages(): void
 	{
 		$floating_messages = new HTMLForm('floating_messages', '', false);
 		$this->floating_messages_button = new FormButtonDefaultSubmit($this->lang['sandbox.component.message.float.display'], 'floating_messages');
@@ -55,7 +52,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		$this->floating_messages = $floating_messages;
 	}
 
-	private function build_markup($tpl)
+	private function build_markup(string $tpl): FileTemplate
 	{
 		$view = new FileTemplate($tpl);
 		$view->add_lang($this->lang);
@@ -75,7 +72,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $view;
 	}
 
-	private function build_alert_markup()
+	private function build_alert_markup(): FileTemplate
 	{
 		$view = new FileTemplate('sandbox/pagecontent/components/alert.tpl');
 		$view->add_lang($this->lang);
@@ -98,7 +95,8 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		}
 
 		$this->build_floating_messages();
-		if ($this->floating_messages_button->has_been_submited() && $this->floating_messages->validate()) {
+		if ($this->floating_messages_button->has_been_submited() && $this->floating_messages->validate())
+        {
 			$view->put_all([
 				'FLOATING_SUCCESS'  => MessageHelper::display($this->lang['sandbox.component.message.float.unlimited'], MessageHelper::SUCCESS, -1),
 				'FLOATING_NOTICE'   => MessageHelper::display($this->lang['sandbox.component.message.float.limited'], MessageHelper::NOTICE, 3),
@@ -111,7 +109,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $view;
 	}
 
-	private function build_basic_markup()
+	private function build_basic_markup(): FileTemplate
 	{
 		$basic_tpl = new FileTemplate('sandbox/pagecontent/menus/basic.tpl');
 		$basic_tpl->add_lang($this->lang);
@@ -120,7 +118,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $basic_tpl;
 	}
 
-	private function build_basic_form()
+	private function build_basic_form(): HTMLForm
 	{
 		$basic_form = new HTMLForm('Basic_menu');
 
@@ -133,14 +131,13 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 					new FormFieldActionLinkElement($this->lang['sandbox.menu.link.img'], '#', 'sandbox-svg-icon', '/templates/__default__/theme/images/logo.svg'),
 					new FormFieldActionLinkElement($this->lang['sandbox.menu.link'].' 3', '#', ''),
 					new FormFieldActionLinkElement($this->lang['sandbox.menu.link'].' 4', '#', '')
-				],
-				['class' => 'css-class']
+				]
 			));
 
 		return $basic_form;
 	}
 
-	private function build_accordion_markup()
+	private function build_accordion_markup(): FileTemplate
 	{
 		$accordion_tpl = new FileTemplate('sandbox/pagecontent/menus/accordion.tpl');
 		$accordion_tpl->add_lang($this->lang);
@@ -206,7 +203,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		// return $accordion_form;
 	}
 
-	private function build_tabs_markup()
+	private function build_tabs_markup(): FileTemplate
 	{
 		$tabs_tpl = new FileTemplate('sandbox/pagecontent/menus/tabs.tpl');
 		$tabs_tpl->add_lang($this->lang);
@@ -215,7 +212,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $tabs_tpl;
 	}
 
-	private function build_tabs_form()
+	private function build_tabs_form(): HTMLForm
 	{
 		$tabs_form = new HTMLForm('Sandbox_Tabs');
         // Tabs content
@@ -276,7 +273,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $tabs_form;
 	}
 
-	private function build_wizard_markup()
+	private function build_wizard_markup(): FileTemplate
 	{
 		$tpl = new FileTemplate('sandbox/pagecontent/menus/wizard.tpl');
 		$tpl->add_lang($this->lang);
@@ -285,7 +282,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $tpl;
 	}
 
-	private function build_wizard_form()
+	private function build_wizard_form(): HTMLForm
 	{
 		$wizard_form = new WizardHTMLForm('wizard_form');
 		$wizard_form->set_css_class('wizard-container');
@@ -333,7 +330,7 @@ class AdminSandboxFWKBoostController extends DefaultAdminModuleController
 		return $wizard_form;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{

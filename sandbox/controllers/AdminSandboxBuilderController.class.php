@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 5.2 - 2020 05 19
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -13,10 +13,10 @@
 
 class AdminSandboxBuilderController extends DefaultAdminModuleController
 {
-	private $g_map_enabled;
-	private $preview_button;
+	private bool $g_map_enabled;
+	private FormButtonSubmit $preview_button;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSandboxDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -72,19 +72,19 @@ class AdminSandboxBuilderController extends DefaultAdminModuleController
 		return new AdminSandboxDisplayResponse($this->view, $this->lang['sandbox.module.title'] . ' - ' . $this->lang['sandbox.forms']);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->g_map_enabled = (ModulesManager::is_module_installed('GoogleMaps') && ModulesManager::is_module_activated('GoogleMaps') && GoogleMapsConfig::load()->get_api_key());
 	}
 
-	private function build_markup($tpl)
+	private function build_markup(string $tpl): FileTemplate
 	{
 		$view = new FileTemplate($tpl);
 		$view->add_lang($this->lang);
 		return $view;
 	}
 
-	private function build_form()
+	private function build_form(): HTMLForm
 	{
 		$security_config = SecurityConfig::load();
 		$form = new HTMLForm('Sandbox_Builder');
@@ -448,7 +448,7 @@ class AdminSandboxBuilderController extends DefaultAdminModuleController
 		return $form;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{

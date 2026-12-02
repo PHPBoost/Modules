@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 3.0 - 2010 03 12
  * @author      mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,12 +11,12 @@
 
 class SandboxEmailController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxEmailController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -40,7 +40,7 @@ class SandboxEmailController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$this->form = new HTMLForm('smtp_config');
 
@@ -80,7 +80,7 @@ class SandboxEmailController extends DefaultModuleController
 		$this->form->add_constraint(new FormConstraintFieldsInequality($recipient_email, $sender_email));
 	}
 
-	private function send_email()
+	private function send_email(): string
 	{
 		if ($this->form->get_value('use_smtp'))
 		{
@@ -104,10 +104,18 @@ class SandboxEmailController extends DefaultModuleController
 		$email->set_subject($this->form->get_value('email_subject'));
 		$email->set_content($this->form->get_value('email_content'));
 
-		return $emailer->send($email);
+		try
+		{
+			$emailer->send($email);
+			return '';
+		}
+		catch (IOException $ex)
+		{
+			return $ex->getMessage();
+		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -116,7 +124,7 @@ class SandboxEmailController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

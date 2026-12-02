@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 15
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 5.1 - 2017 09 28
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -11,24 +11,24 @@
 
 class SandboxModuleMiniMenu extends ModuleMiniMenu
 {
-	private $enable_css_button;
-	private $enable_css_cache;
-	private $disable_css_button;
-	private $disable_css_cache;
-	private $clean_css_button;
-	private $clean_css_cache;
-	private $clean_button;
-	private $clean_cache;
-	private $clean_syndication_button;
-	private $clean_syndication_cache;
-	private $disable_left_button;
-	private $enable_left_button;
-	private $disable_left_menu;
-	private $enable_left_menu;
-	private $disable_right_button;
-	private $enable_right_button;
-	private $disable_right_menu;
-	private $enable_right_menu;
+	private ?FormButtonSubmit $enable_css_button = null;
+	private ?HTMLForm $enable_css_cache = null;
+	private ?FormButtonSubmit $disable_css_button = null;
+	private ?HTMLForm $disable_css_cache = null;
+	private ?FormButtonSubmit $clean_css_button = null;
+	private ?HTMLForm $clean_css_cache = null;
+	private ?FormButtonSubmit $clean_button = null;
+	private ?HTMLForm $clean_cache = null;
+	private ?FormButtonSubmit $clean_syndication_button = null;
+	private ?HTMLForm $clean_syndication_cache = null;
+	private ?FormButtonSubmit $disable_left_button = null;
+	private ?FormButtonSubmit $enable_left_button = null;
+	private ?HTMLForm $disable_left_menu = null;
+	private ?HTMLForm $enable_left_menu = null;
+	private ?FormButtonSubmit $disable_right_button = null;
+	private ?FormButtonSubmit $enable_right_button = null;
+	private ?HTMLForm $disable_right_menu = null;
+	private ?HTMLForm $enable_right_menu = null;
 
 	public function get_default_block(): int
 	{
@@ -55,8 +55,8 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		return true;
 	}
 
-	private $mini_lang; // php8.3
-	private $lang;
+	private ?array $mini_lang = null; // php8.3
+	private ?array $lang = null;
 
 	public function get_menu_content(): string
 	{
@@ -70,48 +70,73 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 
 		$user = AppContext::get_current_user();
 		if($config->get_superadmin_enabled() == true)
+        {
 			$is_superadmin = $user->get_display_name() == $config->get_superadmin_name() && User::ADMINISTRATOR_LEVEL;
+        }
 		else
+        {
 			$is_superadmin = $user->get_level() == User::ADMINISTRATOR_LEVEL;
+        }
 
 		$this->build_enable_css_cache();
 		if ($this->enable_css_button->has_been_submited() && $this->enable_css_cache->validate())
+        {
 			$this->enable_css_cache();
+        }
 
 		$this->build_disable_css_cache();
 		if ($this->disable_css_button->has_been_submited() && $this->disable_css_cache->validate())
+        {
 			$this->disable_css_cache();
+        }
 
 		$this->build_clean_css_cache();
 		if ($this->clean_css_button->has_been_submited() && $this->clean_css_cache->validate())
+        {
 			$this->clean_css_cache();
+        }
 
 		$this->build_clean_cache();
 		if ($this->clean_button->has_been_submited() && $this->clean_cache->validate())
+        {
 			$this->clean_cache();
+        }
 
 		$this->build_clean_syndication_cache();
 		if ($this->clean_syndication_button->has_been_submited() && $this->clean_syndication_cache->validate())
+        {
 			$this->clean_syndication_cache();
+        }
 
 		$this->build_disable_left_menu();
 		if ($this->disable_left_button->has_been_submited() && $this->disable_left_menu->validate())
+        {
 			$this->disable_columns('left', true);
+        }
 
 		$this->build_enable_left_menu();
 		if ($this->enable_left_button->has_been_submited() && $this->enable_left_menu->validate())
+        {
 			$this->disable_columns('left', false);
+        }
 
 		$this->build_disable_right_menu();
 		if ($this->disable_right_button->has_been_submited() && $this->disable_right_menu->validate())
+        {
 			$this->disable_columns('right', true);
+        }
 
 		$this->build_enable_right_menu();
 		if ($this->enable_right_button->has_been_submited() && $this->enable_right_menu->validate())
+        {
 			$this->disable_columns('right', false);
+        }
 
-		$result_404 = PersistenceContext::get_querier()->select('SELECT count(*) AS total
-		FROM ' . PREFIX . 'errors_404');
+		$result_404 = PersistenceContext::get_querier()->select('
+            SELECT count(*) AS total
+            FROM ' . PREFIX . 'errors_404
+            '
+        );
 		while($row = $result_404->fetch())
 		{
 			$rows[] = $row;
@@ -147,7 +172,6 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 				'IDNAME' => $theme->get_id()
 			]);
 		}
-
 
 		$view->put_all([
 			'C_CSS_CACHE_ENABLED' => CSSCacheConfig::load()->is_enabled(),
@@ -192,7 +216,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		return $view->render();
 	}
 
-	private function get_logged_errors_nb()
+	private function get_logged_errors_nb(): array
 	{
 		$array_errinfo = [];
 		$file_path = PATH_TO_ROOT . '/cache/error.log';
@@ -209,24 +233,24 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 					switch ($i)
 					{
 						case 1:
-						$errinfo['errdate'] = $buffer;
-						break;
+                            $errinfo['errdate'] = $buffer;
+                            break;
 						case 2:
-						$errinfo['errno'] = $buffer;
-						break;
+                            $errinfo['errno'] = $buffer;
+                            break;
 						case 3:
-						$errinfo['errmsg'] = $buffer;
-						break;
+                            $errinfo['errmsg'] = $buffer;
+                            break;
 						case 4:
-						$errinfo['errstacktrace'] = $buffer;
-						$i = 0;
-						$array_errinfo[] = [
-							'errclass' => ErrorHandler::get_errno_class($errinfo['errno']),
-							'errmsg' => $errinfo['errmsg'],
-							'errstacktrace'=> $errinfo['errstacktrace'],
-							'errdate' => $errinfo['errdate']
-						];
-						break;
+                            $errinfo['errstacktrace'] = $buffer;
+                            $i = 0;
+                            $array_errinfo[] = [
+                                'errclass' => ErrorHandler::get_errno_class($errinfo['errno']),
+                                'errmsg' => $errinfo['errmsg'],
+                                'errstacktrace'=> $errinfo['errstacktrace'],
+                                'errdate' => $errinfo['errdate']
+                            ];
+                            break;
 					}
 					$i++;
 				}
@@ -237,7 +261,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		return array_reverse($array_errinfo); //Tri en sens inverse car enregistrement à la suite dans le fichier de log
 	}
 
-	private function build_enable_css_cache()
+	private function build_enable_css_cache(): void
 	{
 		$enable_css_cache = new HTMLForm('enable_css_cache', '', false);
 		$enable_css_cache->set_css_class('sandbox-mini-form enable-css-cache');
@@ -253,14 +277,14 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->enable_css_cache = $enable_css_cache;
 	}
 
-	protected function enable_css_cache()
+	protected function enable_css_cache(): void
 	{
 		$css_cache_config = CSSCacheConfig::load();
 		$css_cache_config->enable();
 		CSSCacheConfig::save();
 	}
 
-	private function build_disable_css_cache()
+	private function build_disable_css_cache(): void
 	{
 		$disable_css_cache = new HTMLForm('disable_css_cache', '', false);
 		$disable_css_cache->set_css_class('sandbox-mini-form disable-css-cache');
@@ -276,14 +300,14 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->disable_css_cache = $disable_css_cache;
 	}
 
-	protected function disable_css_cache()
+	protected function disable_css_cache(): void
 	{
 		$css_cache_config = CSSCacheConfig::load();
 		$css_cache_config->disable();
 		CSSCacheConfig::save();
 	}
 
-	private function build_clean_css_cache()
+	private function build_clean_css_cache(): void
 	{
 		$clean_css_cache = new HTMLForm('clean_css_cache', '', false);
 		$clean_css_cache->set_css_class('sandbox-mini-form clean-css-cache');
@@ -299,13 +323,13 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->clean_css_cache = $clean_css_cache;
 	}
 
-	protected function clean_css_cache()
+	protected function clean_css_cache(): void
 	{
 		AppContext::get_cache_service()->clear_css_cache();
 		AppContext::get_cache_service()->clear_js_cache();
 	}
 
-	private function build_clean_cache()
+	private function build_clean_cache(): void
 	{
 		$clean_cache = new HTMLForm('clean_cache', '', false);
 		$clean_cache->set_css_class('sandbox-mini-form clean-cache');
@@ -321,14 +345,14 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->clean_cache = $clean_cache;
 	}
 
-	protected function clean_cache()
+	protected function clean_cache(): void
 	{
 		AppContext::get_cache_service()->clear_cache();
 		HtaccessFileCache::regenerate();
 		NginxFileCache::regenerate();
 	}
 
-	private function build_clean_syndication_cache()
+	private function build_clean_syndication_cache(): void
 	{
 		$clean_syndication_cache = new HTMLForm('clean_syndication_cache', '', false);
 		$clean_syndication_cache->set_css_class('sandbox-mini-form clean-syndication-cache');
@@ -344,12 +368,12 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->clean_syndication_cache = $clean_syndication_cache;
 	}
 
-	protected function clean_syndication_cache()
+	protected function clean_syndication_cache(): void
 	{
 		AppContext::get_cache_service()->clear_syndication_cache();
 	}
 
-	private function build_disable_left_menu()
+	private function build_disable_left_menu(): void
 	{
 		$disable_left_menu = new HTMLForm('disable_left_menu', '', false);
 		$disable_left_menu->set_css_class('sandbox-mini-form disable-left-menu');
@@ -365,7 +389,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->disable_left_menu = $disable_left_menu;
 	}
 
-	private function build_enable_left_menu()
+	private function build_enable_left_menu(): void
 	{
 		$enable_left_menu = new HTMLForm('enable_left_menu', '', false);
 		$enable_left_menu->set_css_class('sandbox-mini-form enable-left-menu');
@@ -381,7 +405,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->enable_left_menu = $enable_left_menu;
 	}
 
-	private function build_disable_right_menu()
+	private function build_disable_right_menu(): void
 	{
 		$disable_right_menu = new HTMLForm('disable_right_menu', '', false);
 		$disable_right_menu->set_css_class('sandbox-mini-form disable-right-menu');
@@ -397,7 +421,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->disable_right_menu = $disable_right_menu;
 	}
 
-	private function build_enable_right_menu()
+	private function build_enable_right_menu(): void
 	{
 		$enable_right_menu = new HTMLForm('enable_right_menu', '', false);
 		$enable_right_menu->set_css_class('sandbox-mini-form enable-right-menu');
@@ -413,7 +437,7 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		$this->enable_right_menu = $enable_right_menu;
 	}
 
-	protected function disable_columns($column, $disable = false)
+	protected function disable_columns(string $column, bool $disable = false): void
 	{
 		$menus_config = ThemesManager::get_theme(AppContext::get_current_user()->get_theme())->get_columns_disabled();
 		$columns_disabled = new ColumnsDisabled();

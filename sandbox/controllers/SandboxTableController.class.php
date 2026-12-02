@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 11 02
  * @since       PHPBoost 3.0 - 2009 12 21
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      mipel <mipel@phpboost.com>
@@ -12,12 +12,12 @@
 
 class SandboxTableController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxTableController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -28,10 +28,10 @@ class SandboxTableController extends DefaultModuleController
 		return $this->generate_response($current_page);
 	}
 
-	private function build_table()
+	private function build_table(): int
 	{
 		$table_model = new SQLHTMLTableModel(DB_TABLE_MEMBER, '', [
-			new HTMLTableColumn($this->lang['sandbox.table.header.login'], 'display_name','col-large'),
+			new HTMLTableColumn($this->lang['sandbox.table.header.login'], 'display_name', ['css_class' => 'col-large']),
 			new HTMLTableColumn($this->lang['sandbox.table.header.email']),
 			new HTMLTableColumn($this->lang['sandbox.table.header.registred'], 'registration_date'),
 			new HTMLTableColumn($this->lang['sandbox.table.header.messages']),
@@ -82,7 +82,7 @@ class SandboxTableController extends DefaultModuleController
 		return $table->get_page_number();
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -91,7 +91,7 @@ class SandboxTableController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response($page = 1)
+	private function generate_response(int|string $page = 1): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

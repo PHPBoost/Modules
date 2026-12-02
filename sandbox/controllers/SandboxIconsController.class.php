@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 3.0 - 2012 05 05
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,12 +11,12 @@
 
 class SandboxIconsController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxIconsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -25,7 +25,7 @@ class SandboxIconsController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->view->put_all([
 			'FAS'             => self::get_fa_list(PATH_TO_ROOT . '/kernel/lib/css/font-awesome/css/solid.css', 'fas'),
@@ -35,7 +35,7 @@ class SandboxIconsController extends DefaultModuleController
 		]);
 	}
 
-	public function get_fa_list($file, $prefix)
+	public function get_fa_list(string $file, string $prefix): FileTemplate
 	{
 		$view = new FileTemplate('sandbox/pagecontent/icons/fa_list.tpl');
 		$view->add_lang($this->lang);
@@ -54,7 +54,9 @@ class SandboxIconsController extends DefaultModuleController
 					foreach($content as $row)
 					{
 						if (TextHelper::strpos($row, '\\') !== false)
-						$code = $row;
+                        {
+                            $code = $row;
+                        }
 					}
 				}
 				else
@@ -62,9 +64,11 @@ class SandboxIconsController extends DefaultModuleController
 					$classes = explode(':', $pseudo_class);
 					foreach($classes as $class)
 					{
-						if (TextHelper::strpos($class, 'fa-') !== false) {
+						if (TextHelper::strpos($class, 'fa-') !== false)
+                        {
 							$icon = str_replace('.', '', $class);
-							if (TextHelper::strpos($class, 'fa-') !== false) {
+							if (TextHelper::strpos($class, 'fa-') !== false)
+                            {
 								$fa = $icon;
 							}
 						}
@@ -80,7 +84,7 @@ class SandboxIconsController extends DefaultModuleController
 		return $view;
 	}
 
-	private function build_markup($tpl)
+	private function build_markup(string $tpl): FileTemplate
 	{
 		$view = new FileTemplate($tpl);
 		$view->add_lang($this->lang);
@@ -88,8 +92,7 @@ class SandboxIconsController extends DefaultModuleController
 		return $view;
 	}
 
-
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -98,7 +101,7 @@ class SandboxIconsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

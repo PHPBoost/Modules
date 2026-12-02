@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2021 11 27
 */
 
 class SandboxLangController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxLangController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -23,7 +23,7 @@ class SandboxLangController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->view->put_all([
 			'SANDBOX_SUBMENU' => SandboxSubMenu::get_submenu(),
@@ -32,7 +32,7 @@ class SandboxLangController extends DefaultModuleController
 		$this->build_modules_lang_vars();
 	}
 
-	public function build_general_lang_vars()
+	public function build_general_lang_vars(): void
 	{
 		$lang_directory = new Folder(PATH_TO_ROOT . '/lang/' . AppContext::get_current_user()->get_locale());
 		$files = $lang_directory->get_files();
@@ -49,11 +49,14 @@ class SandboxLangController extends DefaultModuleController
 				foreach(LangLoader::get($filename) as $var => $desc)
 				{
 					if(!is_array($desc))
-					$this->view->assign_block_vars('lang_file.items', [
-						'VAR' => $var,
-						'DESC' => $desc
-					]);
-					else {
+                    {
+                        $this->view->assign_block_vars('lang_file.items', [
+                            'VAR' => $var,
+                            'DESC' => $desc
+                        ]);
+                    }
+					else
+                    {
 						foreach($desc as $sub_var => $sub_desc)
 						{
 							if(!is_array($sub_desc))
@@ -78,7 +81,7 @@ class SandboxLangController extends DefaultModuleController
 		}
 	}
 
-	public function build_modules_lang_vars()
+	public function build_modules_lang_vars(): void
 	{
 		$modules_list = ModulesManager::get_installed_modules_map_sorted_by_localized_name();
 		foreach($modules_list as $module)
@@ -105,19 +108,23 @@ class SandboxLangController extends DefaultModuleController
 						foreach(LangLoader::get($filename, $module_id) as $var => $desc)
 						{
 							if(!is_array($desc))
+                            {
 								$this->view->assign_block_vars('module.module_file.items', [
 									'VAR' => $var,
 									'DESC' => $desc
 								]);
+                            }
 							else
 							{
 								foreach($desc as $sub_var => $sub_desc)
 								{
 									if(!is_array($sub_desc))
+                                    {
 										$this->view->assign_block_vars('module.module_file.items', [
 											'VAR' => $sub_var,
 											'DESC' => $sub_desc
 										]);
+                                    }
 									else
 									{
 										foreach($sub_desc as $sub_sub_var => $sub_sub_desc)
@@ -137,7 +144,7 @@ class SandboxLangController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -146,7 +153,7 @@ class SandboxLangController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

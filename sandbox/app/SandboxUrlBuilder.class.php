@@ -3,134 +3,86 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 4.1 - 2013 12 17
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class SandboxUrlBuilder
 {
-	private static $dispatcher = '/sandbox';
+	private static string$dispatcher = '/sandbox';
 
-	/**
-	 * @return Url
-	 */
-	public static function home()
+	public static function home(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function lang()
+	public static function lang(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/lang/');
 	}
 
-	/**
-	 * @return Url
-	 */
-
-	public static function config()
+	public static function config(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/config/');
 	}
 
-	/**
-	 * @return Url
-	 */
-
-	public static function admin_builder()
+	public static function admin_builder(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/builder/');
 	}
 
-	/**
-	 * @return Url
-	 */
-
-	public static function admin_component()
+	public static function admin_component(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/component/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function builder()
+	public static function builder(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/builder');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function component()
+	public static function component(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/component');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function layout()
+	public static function layout(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/layout');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function bbcode()
+	public static function bbcode(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/bbcode');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function icons()
+	public static function icons(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/icons');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function menus_content()
+	public static function menus_content(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/menus/content');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function menus_nav()
+	public static function menus_nav(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/menus/nav');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function table()
+	public static function table(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/table');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function email()
+	public static function email(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/email');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function template()
+	public static function template(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/template');
 	}

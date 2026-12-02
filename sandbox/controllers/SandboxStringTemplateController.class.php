@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 3.0 - 2010 02 06
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,7 +12,7 @@
 
 class SandboxStringTemplateController extends DefaultModuleController
 {
-	private $test = 'This is a list of {CONTENT}
+	private string $test = 'This is a list of {CONTENT}
 <ul>
 # START elements #
 <li>{elements.NAME}</li>
@@ -21,12 +21,12 @@ class SandboxStringTemplateController extends DefaultModuleController
 
 	private $fruits = ['apple', 'pear', 'banana'];
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxStringTemplateController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -50,7 +50,7 @@ class SandboxStringTemplateController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function assign_template(Template $tpl)
+	private function assign_template(Template $tpl): void
 	{
 		$tpl->put('CONTENT', 'fruits:');
 
@@ -60,7 +60,7 @@ class SandboxStringTemplateController extends DefaultModuleController
 		}
 	}
 
-	private function run_cached_parsing()
+	private function run_cached_parsing(): void
 	{
 		for ($i = 0; $i < 100; $i++)
 		{
@@ -70,7 +70,7 @@ class SandboxStringTemplateController extends DefaultModuleController
 		}
 	}
 
-	private function run_non_cached_parsing()
+	private function run_non_cached_parsing(): void
 	{
 		for ($i = 0; $i < 100; $i++)
 		{
@@ -80,7 +80,7 @@ class SandboxStringTemplateController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -89,7 +89,7 @@ class SandboxStringTemplateController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();

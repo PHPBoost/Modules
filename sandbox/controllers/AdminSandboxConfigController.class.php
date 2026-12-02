@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 5.1 - 2017 09 28
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class AdminSandboxConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSandboxDisplayResponse
 	{
 		$this->build_form();
 
@@ -28,7 +28,7 @@ class AdminSandboxConfigController extends DefaultAdminModuleController
 		return new AdminSandboxDisplayResponse($this->view, StringVars::replace_vars($this->lang['form.module.title'], ['module_name' => self::get_module()->get_configuration()->get_name()]));
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -66,9 +66,12 @@ class AdminSandboxConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("superadmin_enabled").getValue()) {
+					if (HTMLForms.getField("superadmin_enabled").getValue())
+                    {
 						HTMLForms.getField("superadmin_name").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("superadmin_name").disable();
 					}'
 				]
@@ -97,7 +100,7 @@ class AdminSandboxConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_superadmin_enabled($this->form->get_value('superadmin_enabled'));
 		$this->config->set_superadmin_name($this->form->get_value('superadmin_name'));

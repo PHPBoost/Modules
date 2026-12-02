@@ -12,18 +12,15 @@
 
 class SandboxComponentController extends DefaultModuleController
 {
-	/**
-	 * @var FormButtonDefaultSubmit
-	 */
-	private $floating_messages_button;
-	private $floating_messages;
+	private FormButtonDefaultSubmit $floating_messages_button;
+	private HTMLForm $floating_messages;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('sandbox/SandboxComponentController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -32,7 +29,7 @@ class SandboxComponentController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->view->put_all([
 			'TYPOGRAPHY'      => self::build_markup('sandbox/pagecontent/components/typography.tpl'),
@@ -50,7 +47,7 @@ class SandboxComponentController extends DefaultModuleController
 		]);
 	}
 
-	private function build_floating_messages()
+	private function build_floating_messages(): void
 	{
 		$floating_messages = new HTMLForm('floating_messages', '', false);
 		$this->floating_messages_button = new FormButtonDefaultSubmit($this->lang['sandbox.component.message.float.display'], 'floating_messages');
@@ -58,7 +55,7 @@ class SandboxComponentController extends DefaultModuleController
 		$this->floating_messages = $floating_messages;
 	}
 
-	private function build_markup($tpl)
+	private function build_markup(string $tpl): FileTemplate
 	{
 		$view = new FileTemplate($tpl);
 		$view->add_lang($this->lang);
@@ -78,7 +75,7 @@ class SandboxComponentController extends DefaultModuleController
 		return $view;
 	}
 
-	private function build_alert_markup()
+	private function build_alert_markup(): FileTemplate
 	{
 		$view = new FileTemplate('sandbox/pagecontent/components/alert.tpl');
 		$view->add_lang(array_merge($this->lang, $this->lang));
@@ -113,7 +110,7 @@ class SandboxComponentController extends DefaultModuleController
 		return $view;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!SandboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -122,7 +119,7 @@ class SandboxComponentController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 		$graphical_environment = $response->get_graphical_environment();
