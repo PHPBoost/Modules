@@ -111,7 +111,7 @@ class ContactField
 
 	public function get_regex(): string
 	{
-		return $this->regex;
+		return $this->regex ?? '';
 	}
 
 	public function displayed(): void
