@@ -4,7 +4,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 01
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 4.0 - 2013 07 31
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -22,7 +22,7 @@ class ContactField
 	private array $possible_values = [];
 	private bool $required = false;
 	private bool $displayed = true;
-	private string $regex = '';
+	private ?string $regex = null;
 	private bool $readonly = false;
 	private bool $deletable = true;
 	private array $authorization = ['r-1' => 1, 'r0' => 1, 'r1' => 1];
@@ -104,7 +104,7 @@ class ContactField
 		return $this->required;
 	}
 
-	public function set_regex(string $regex): void
+	public function set_regex(?string $regex): void
 	{
 		$this->regex = $regex;
 	}

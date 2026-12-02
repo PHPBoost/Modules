@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 30
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 2.0 - 2007 12 11
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -150,7 +150,7 @@ $result     = The result set (internal)
 $depth          = The depth (internal)
 ----------------------------------*/
 
-function parentChildSort_r(int $idField, int $parentField, array $els, int $parentID = 0, array &$result = [], int &$depth = 0): array
+function parentChildSort_r(string $idField, string $parentField, array $els, int $parentID = 0, array &$result = [], int &$depth = 0): array
 {
 	foreach ($els as $key => $value)
     {
