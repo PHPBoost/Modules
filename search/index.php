@@ -8,7 +8,7 @@
  * @author      Arnaud GENET <elenwii@phpboost.com>
 */
 
-define('PATH_TO_ROOT', '../..');
+define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 
 require 'search.php';
 

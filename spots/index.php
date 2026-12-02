@@ -7,7 +7,7 @@
  * @since       PHPBoost 6.0 - 2021 08 22
  */
 
-define('PATH_TO_ROOT', '../..');
+define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 
 require_once PATH_TO_ROOT . '/kernel/init.php';
 

@@ -7,7 +7,7 @@
  * @since       PHPBoost 4.0 - 2013 08 04
  */
 
-define('PATH_TO_ROOT', '../..');
+define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 require_once PATH_TO_ROOT . '/kernel/init.php';
 
 $url_controller_mappers = [

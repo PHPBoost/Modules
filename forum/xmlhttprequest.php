@@ -12,7 +12,7 @@
 
 /** @var ForumConfig $config */
 /** @var array $lang */
-define('PATH_TO_ROOT', '../..');
+define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 
 require_once(PATH_TO_ROOT . '/kernel/begin.php');
 AppContext::get_session()->no_session_location(); // Prevents the page from being added to the session.

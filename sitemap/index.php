@@ -9,7 +9,7 @@
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  */
 
-define('PATH_TO_ROOT', '../..');
+define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 
 require_once PATH_TO_ROOT . '/kernel/init.php';
 
@@ -17,7 +17,7 @@ $url_controller_mappers = [
     new UrlControllerMapper('ViewXMLSitemapController', '`^/view/xml?$`'),
     new UrlControllerMapper('ViewSitemapController', '`^(?:/view)?/?$`'),
     new UrlControllerMapper('AdminSitemapController', '`^/admin(?:/config)?/?$`'),
-    new UrlControllerMapper('GenerateXMLSitemapController', '`^/admin/generate?$`'),
+    new UrlControllerMapper('GenerateXMLSitemapController', '`^/admin/generate/?$`'),
 ];
 
 DispatchManager::dispatch($url_controller_mappers);
