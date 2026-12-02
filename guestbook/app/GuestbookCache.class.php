@@ -84,7 +84,7 @@ class GuestbookCache implements CacheData
 	 * Loads and returns the messages guestbook cached data.
 	 * @return GuestbookCache The cached data
 	 */
-	public static function load(): GuestbookCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'guestbook', 'messages');
 	}

@@ -309,7 +309,7 @@ class ContactConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return ContactConfig
 	 */
-	public static function load(): ContactConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'contact', 'config');
 	}

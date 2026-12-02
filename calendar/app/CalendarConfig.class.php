@@ -163,7 +163,7 @@ class CalendarConfig extends AbstractConfigData
 		];
 	}
 
-	public static function load(): CalendarConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'calendar', 'config');
 	}

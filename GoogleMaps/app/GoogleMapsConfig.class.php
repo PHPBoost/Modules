@@ -84,7 +84,7 @@ class GoogleMapsConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return GoogleMapsConfig
 	 */
-	public static function load(): GoogleMapsConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'google-maps', 'config');
 	}

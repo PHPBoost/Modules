@@ -11,7 +11,7 @@ class DiscordAuthorizationsService
 {
 	const READ_AUTHORIZATIONS = 1;
 
-	public static function check_authorizations(): mixed
+	public static function check_authorizations(): self
 	{
 		$instance = new self();
 		return $instance;

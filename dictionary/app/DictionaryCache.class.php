@@ -54,7 +54,7 @@ class DictionaryCache implements CacheData
 	 * Loads and returns the dictionary cached data.
 	 * @return DictionaryCache The cached data
 	 */
-	public static function load(): DictionaryCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'dictionary', 'minimenu');
 	}

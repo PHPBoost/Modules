@@ -52,7 +52,8 @@ class QuotesMemberItemsController extends DefaultModuleController
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = quotes.author_user_id
             WHERE id_category IN :authorized_categories
             AND approved = 1
-            ORDER BY member.display_name, quotes.creation_date DESC', [
+            ORDER BY member.display_name, quotes.creation_date DESC
+            ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
             ]
@@ -90,9 +91,11 @@ class QuotesMemberItemsController extends DefaultModuleController
 
 	public function build_view(HTTPRequestCustom $request)
 	{
-		$condition = 'WHERE id_category IN :authorized_categories
-		AND author_user_id = :user_id
-		AND approved = 1';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            AND author_user_id = :user_id
+            AND approved = 1
+        ';
 		$parameters = [
 			'user_id' => $this->get_member()->get_id(),
 			'authorized_categories' => $this->authorized_categories
@@ -107,7 +110,8 @@ class QuotesMemberItemsController extends DefaultModuleController
             LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = quotes.author_user_id
             ' . $condition . '
             ORDER BY quotes.creation_date DESC
-            LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
                 'number_items_per_page' => (int)$pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
             ])

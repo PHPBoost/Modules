@@ -311,7 +311,7 @@ class DownloadConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return DownloadConfig
 	 */
-	public static function load(): DownloadConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'download', 'config');
 	}

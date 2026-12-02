@@ -13,7 +13,7 @@ class ShoutboxAuthorizationsService
 	const WRITE_AUTHORIZATIONS = 2;
 	const MODERATION_AUTHORIZATIONS = 4;
 
-	public static function check_authorizations()
+	public static function check_authorizations(): self
 	{
 		$instance = new self();
 		return $instance;

@@ -60,7 +60,7 @@ class LastcomsConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return LastcomsConfig
 	 */
-	public static function load(): LastcomsConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'lastcoms', 'config');
 	}

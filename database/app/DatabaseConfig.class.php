@@ -45,7 +45,7 @@ class DatabaseConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return DatabaseConfig
 	 */
-	public static function load(): DatabaseConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'database', 'config');
 	}

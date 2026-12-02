@@ -62,7 +62,10 @@ class QuotesCategoryController extends DefaultModuleController
 			}
 		}
 
-		$condition = 'WHERE id_category = :id_category AND approved = 1';
+		$condition = '
+            WHERE id_category = :id_category
+            AND approved = 1
+        ';
 		$parameters = [
 			'id_category' => $this->get_category()->get_id()
 		];
@@ -76,7 +79,8 @@ class QuotesCategoryController extends DefaultModuleController
             LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = quotes.author_user_id
             ' . $condition . '
             ORDER BY quotes.creation_date DESC
-            LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
                 'number_items_per_page' => (int)$pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
             ])

@@ -107,7 +107,7 @@ class QuotesCache implements CacheData
 	}
 
 	/** Loads and returns the items cached data. */
-	public static function load(): QuotesCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'module', 'quotes');
 	}

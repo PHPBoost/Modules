@@ -44,7 +44,7 @@ class ForumRanksCache implements CacheData
 	 * Loads and returns the ranks cached data.
 	 * @return ForumRanksCache The cached data
 	 */
-	public static function load(): ForumRanksCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'forum', 'ranks');
 	}

@@ -78,7 +78,7 @@ class QuotesConfig extends AbstractConfigData
 		];
 	}
 
-	public static function load(): QuotesConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'quotes', 'config');
 	}

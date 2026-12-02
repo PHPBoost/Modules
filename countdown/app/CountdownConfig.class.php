@@ -143,7 +143,7 @@ class CountdownConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return CountdownConfig
 	 */
-	public static function load(): CountdownConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'countdown', 'config');
 	}

@@ -57,7 +57,7 @@ class DictionaryConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return DictionaryConfig
 	 */
-	public static function load(): DictionaryConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'dictionary', 'config');
 	}

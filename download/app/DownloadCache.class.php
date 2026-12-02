@@ -73,7 +73,7 @@ class DownloadCache implements CacheData
 	 * Loads and returns the download cached data.
 	 * @return DownloadCache The cached data
 	 */
-	public static function load(): DownloadCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'download', 'minimenu');
 	}

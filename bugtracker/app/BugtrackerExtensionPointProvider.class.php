@@ -3,10 +3,11 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 3.0 - 2012 04 16
  * @author      xela <xela@phpboost.com>
  * @author      Maxence CAUDERLIER <mxkoder@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class BugtrackerExtensionPointProvider extends ExtensionPointProvider
@@ -16,75 +17,51 @@ class BugtrackerExtensionPointProvider extends ExtensionPointProvider
 		parent::__construct('bugtracker');
 	}
 
-	/**
-	 * @method Get comments
-	 */
-	public function comments()
+	public function comments(): CommentsTopics
 	{
 		return new CommentsTopics([new BugtrackerCommentsTopic()]);
 	}
 
-	/**
-	 * @method Get css files
-	 */
-	public function css_files()
+	public function css_files(): ModuleCssFiles
 	{
 		$module_css_files = new ModuleCssFiles();
 		$module_css_files->adding_running_module_displayed_file('bugtracker.css');
 		return $module_css_files;
 	}
 
-	public function js_files()
+	public function js_files(): ModuleJsFiles
 	{
 		$js_file = new ModuleJsFiles();
 		$js_file->adding_running_module_displayed_file('chart.min.js');
 		return $js_file;
 	}
 
-	/**
-	 * @method Get feeds
-	 */
-	public function feeds()
+	public function feeds(): BugtrackerFeedProvider
 	{
 		return new BugtrackerFeedProvider();
 	}
 
-	/**
-	 * @method Get home page
-	 */
-	public function home_page()
+	public function home_page(): DefaultHomePageDisplay
 	{
 		return new DefaultHomePageDisplay($this->get_id(), BugtrackerUnsolvedListController::get_view());
 	}
 
-	/**
-	 * @method Get search form
-	 */
-	public function search()
+	public function search(): BugtrackerSearchable
 	{
 		return new BugtrackerSearchable();
 	}
 
-	/**
-	 * @method Get sitemap
-	 */
-	public function sitemap()
+	public function sitemap(): BugtrackerSitemapExtensionPoint
 	{
 		return new BugtrackerSitemapExtensionPoint();
 	}
 
-	/**
-	 * @method Get tree links
-	 */
-	public function tree_links()
+	public function tree_links(): BugtrackerTreeLinks
 	{
 		return new BugtrackerTreeLinks();
 	}
 
-	/**
-	 * @method Get url mappings
-	 */
-	public function url_mappings()
+	public function url_mappings(): UrlMappings
 	{
 		return new UrlMappings([new DispatcherUrlMapping('/bugtracker/index.php')]);
 	}

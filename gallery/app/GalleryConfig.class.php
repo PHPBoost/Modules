@@ -359,7 +359,7 @@ class GalleryConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return GalleryConfig
 	 */
-	public static function load(): GalleryConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'gallery', 'config');
 	}

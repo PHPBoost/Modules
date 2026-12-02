@@ -10,10 +10,10 @@
 class BugtrackerSearchable extends AbstractSearchableExtensionPoint
 {
 	/**
-	 * @method Return the search request.
+	 * The search request.
 	 * @param string[] $args Search arguments
 	 */
-	public function get_search_request($args)
+	public function get_search_request(array $args): string
 	{
 		$weight = isset($args['weight']) && is_numeric($args['weight']) ? $args['weight'] : 1;
 
@@ -26,15 +26,16 @@ class BugtrackerSearchable extends AbstractSearchableExtensionPoint
 				$search_id = $word;
 		}
 
-		return "SELECT " . $args['id_search'] . " AS id_search,
-			id AS id_content,
-			title,
+		return "
+            SELECT " . $args['id_search'] . " AS id_search, id AS id_content, title,
 			( 2 * FT_SEARCH_RELEVANCE(title, '" . $args['search'] . "' IN BOOLEAN MODE) + FT_SEARCH_RELEVANCE(content, '" . $args['search'] . "' IN BOOLEAN MODE) ) / 3 * " . $weight . " AS relevance,
 			CONCAT('" . PATH_TO_ROOT . "/bugtracker/" . (!ServerEnvironmentConfig::load()->is_url_rewriting_enabled() ? "index.php?url=/" : "") . "detail/',id) AS link
 			FROM " . BugtrackerSetup::$bugtracker_table . "
 			WHERE ( FT_SEARCH(title, '" . $args['search'] . "*' IN BOOLEAN MODE) OR FT_SEARCH(content, '" . $args['search'] . "*' IN BOOLEAN MODE) ) " . ($search_id ? "OR id = '" . $search_id . "'" : "") . "
 			ORDER BY relevance DESC
-			LIMIT 100 OFFSET 0";
+			LIMIT 100 OFFSET 0
+            "
+        ;
 	}
 }
 ?>

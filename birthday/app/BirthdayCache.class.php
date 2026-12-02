@@ -110,7 +110,7 @@ class BirthdayCache implements CacheData
 	 * Loads and returns the users birthday cached data.
 	 * @return BirthdayCache The cached data
 	 */
-	public static function load(): BirthdayCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'birthday', 'usersbirthday');
 	}

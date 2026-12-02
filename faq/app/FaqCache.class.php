@@ -57,7 +57,7 @@ class FaqCache implements CacheData
 	 * Loads and returns the faq cached data.
 	 * @return FaqCache The cached data
 	 */
-	public static function load(): FaqCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'module', 'faq');
 	}

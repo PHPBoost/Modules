@@ -198,7 +198,7 @@ class LobbyConfig extends AbstractConfigData
 		];
 	}
 
-	public static function load(): LobbyConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'lobby', 'config');
 	}

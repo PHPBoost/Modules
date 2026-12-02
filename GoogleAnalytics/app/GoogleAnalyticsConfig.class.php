@@ -36,7 +36,7 @@ class GoogleAnalyticsConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return GoogleAnalyticsConfig
 	 */
-	public static function load(): GoogleAnalyticsConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'GoogleAnalytics', 'config');
 	}

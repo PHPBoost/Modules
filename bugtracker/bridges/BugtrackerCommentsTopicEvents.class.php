@@ -9,7 +9,7 @@
 
 class BugtrackerCommentsTopicEvents extends CommentsTopicEvents
 {
-	public function execute_add_comment_event()
+	public function execute_add_comment_event(): mixed
 	{
 		//Load module lang
 		$lang = LangLoader::get_all_langs('bugtracker');
@@ -35,7 +35,9 @@ class BugtrackerCommentsTopicEvents extends CommentsTopicEvents
 
 		//Send a PM to the list of members who updated the bug if the send of PM is enabled
 		if ($config->are_pm_enabled() && $config->are_pm_comment_enabled())
+        {
 			BugtrackerPMService::send_PM_to_updaters('comment', $bug_id, $comment);
+        }
 
 		return true;
 	}

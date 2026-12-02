@@ -99,7 +99,7 @@ class GuestbookConfig extends AbstractConfigData
 	 * Load the guestbook configuration.
 	 * @return GuestbookConfig
 	 */
-	public static function load(): GuestbookConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'guestbook', 'config');
 	}

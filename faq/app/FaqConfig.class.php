@@ -123,7 +123,7 @@ class FaqConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return FaqConfig
 	 */
-	public static function load(): FaqConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'faq', 'config');
 	}

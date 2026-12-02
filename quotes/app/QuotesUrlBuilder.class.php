@@ -11,7 +11,7 @@
 
 class QuotesUrlBuilder
 {
-	private static $dispatcher = '/quotes';
+	private static string $dispatcher = '/quotes';
 
 	public static function configuration(): Url
 	{

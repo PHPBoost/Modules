@@ -11,7 +11,7 @@ class ServerStatusAuthorizationsService
 {
 	const READ_AUTHORIZATIONS = 1;
 
-	public static function check_authorizations()
+	public static function check_authorizations(): self
 	{
 		$instance = new self();
 		return $instance;

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      xela <xela@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 23
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 6.0 - 2020 05 14
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -33,6 +33,11 @@ class PollConfig extends DefaultRichModuleConfig
 		return $this->get_property(self::COOKIE_LENGHT) * (3600 * 24);
 	}
 
+	public function get_mini_module_selected_items(): array
+	{
+		return $this->get_property(self::MINI_MODULE_SELECTED_ITEMS);
+	}
+
 	public function set_mini_module_selected_items(array $array): void
 	{
 		$set_array = [];
@@ -41,6 +46,11 @@ class PollConfig extends DefaultRichModuleConfig
 			$set_array[] = (string) $value;
 		}
 		$this->set_property(self::MINI_MODULE_SELECTED_ITEMS, $set_array);
+	}
+
+	public static function load(string $module_id = ''): self
+	{
+		return ConfigManager::load(self::class, !empty($module_id) ? $module_id : self::$module_id, 'config');
 	}
 
 	public function get_default_mini_module_selected_item_id(): string

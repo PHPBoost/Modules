@@ -743,16 +743,15 @@ class BugtrackerConfig extends AbstractConfigData
 	}
 
 	/**
-	 * @method Load the bugtracker configuration.
-	 * @return BugtrackerConfig
+	 * Load the bugtracker configuration.
 	 */
-	public static function load(): BugtrackerConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'bugtracker', 'config');
 	}
 
 	/**
-	 * @method Saves the bugtracker configuration in the database. It becomes persistent.
+	 * Saves the bugtracker configuration in the database. It becomes persistent.
 	 */
 	public static function save(): void
 	{

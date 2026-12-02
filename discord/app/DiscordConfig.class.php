@@ -44,7 +44,7 @@ class DiscordConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return DiscordConfig
 	 */
-	public static function load(): DiscordConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'discord', 'config');
 	}

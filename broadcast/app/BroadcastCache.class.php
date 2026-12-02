@@ -56,7 +56,7 @@ class BroadcastCache implements CacheData
 	 * Loads and returns the broadcast cached data.
 		* @return BroadcastCache The cached data
 		*/
-	public static function load(): BroadcastCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'broadcast', 'minimenu');
 	}

@@ -128,14 +128,14 @@ class QuotesItem
 	public function get_properties(): array
 	{
 		return [
-			'id' => $this->get_id(),
-			'id_category' => $this->get_id_category(),
-			'creation_date' => $this->get_creation_date()->get_timestamp(),
-			'approved' => (int)$this->is_approved(),
-			'author_user_id' => $this->get_author_user()->get_id(),
-			'writer' => $this->get_writer(),
+			'id'              => $this->get_id(),
+			'id_category'     => $this->get_id_category(),
+			'creation_date'   => $this->get_creation_date()->get_timestamp(),
+			'approved'        => (int)$this->is_approved(),
+			'author_user_id'  => $this->get_author_user()->get_id(),
+			'writer'          => $this->get_writer(),
 			'rewrited_writer' => $this->get_rewrited_writer(),
-			'content' => $this->get_content()
+			'content'         => $this->get_content()
 		];
 	}
 
@@ -171,8 +171,8 @@ class QuotesItem
 
 	public function init_default_properties(int $id_category = Category::ROOT_CATEGORY): void
 	{
-		$this->id_category = $id_category;
-		$this->author_user = AppContext::get_current_user();
+		$this->id_category   = $id_category;
+		$this->author_user   = AppContext::get_current_user();
 		$this->creation_date = new Date();
 		if (CategoriesAuthorizationsService::check_authorizations()->write())
         {
@@ -191,10 +191,10 @@ class QuotesItem
 
 	public function get_template_vars(): array
 	{
-		$category = $this->get_category();
-		$content = FormatingHelper::second_parse($this->content);
-		$rich_content = HooksService::execute_hook_display_action('faq', $content, $this->get_properties());
-		$user = $this->get_author_user();
+		$category         = $this->get_category();
+		$content          = FormatingHelper::second_parse($this->content);
+		$rich_content     = HooksService::execute_hook_display_action('faq', $content, $this->get_properties());
+		$user             = $this->get_author_user();
 		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 		return array_merge(

@@ -144,7 +144,7 @@ class BroadcastConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return BroadcastConfig
 	 */
-	public static function load()
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'broadcast', 'config');
 	}
@@ -152,7 +152,7 @@ class BroadcastConfig extends AbstractConfigData
 	/**
 	 * Saves the configuration in the database. Has it become persistent.
 	 */
-	public static function save()
+	public static function save(): void
 	{
 		ConfigManager::save('broadcast', self::load(), 'config');
 	}

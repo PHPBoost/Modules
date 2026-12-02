@@ -266,7 +266,7 @@ class ForumConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return ForumConfig
 	 */
-	public static function load(): ForumConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'forum', 'config');
 	}

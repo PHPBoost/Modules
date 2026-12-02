@@ -142,7 +142,7 @@ class BugtrackerStatsCache implements CacheData
 	 * Loads and returns the bugtracker stats cached data.
 	 * @return BugtrackerStatsCache The cached data
 	 */
-	public static function load(): BugtrackerStatsCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'bugtracker', 'stats');
 	}

@@ -101,7 +101,7 @@ class BirthdayConfig extends AbstractConfigData
 		];
 	}
 
-	public static function load(): BirthdayConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'birthday', 'config');
 	}

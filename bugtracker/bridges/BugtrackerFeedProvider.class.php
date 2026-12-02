@@ -55,7 +55,8 @@ class BugtrackerFeedProvider implements FeedProvider
             FROM " . BugtrackerSetup::$bugtracker_table . " bugtracker
             LEFT JOIN " . DB_TABLE_MEMBER . " author ON author.user_id = bugtracker.author_id
             WHERE " . ($idcat == 1 ? "(status = '" . BugtrackerItem::FIXED . "' OR status = '" . BugtrackerItem::REJECTED . "')" : "status <> '" . BugtrackerItem::FIXED . "' AND status <> '" . BugtrackerItem::REJECTED . "'") . "
-            ORDER BY " . ($idcat == 1 ? "fix_date" : "submit_date") . " DESC"
+            ORDER BY " . ($idcat == 1 ? "fix_date" : "submit_date") . " DESC
+            "
         );
 
 		foreach ($results as $row)
@@ -100,7 +101,7 @@ class BugtrackerFeedProvider implements FeedProvider
 			$item->set_guid($link);
 			$item->set_desc($description);
 			$item->set_date($bug->get_submit_date());
-			$item->set_auth(BugtrackerAuthorizationsService::READ_AUTHORIZATIONS);
+			$item->set_auth([BugtrackerAuthorizationsService::READ_AUTHORIZATIONS]);
 			$data->add_item($item);
 		}
 		$results->dispose();

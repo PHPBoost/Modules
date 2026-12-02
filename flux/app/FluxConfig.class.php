@@ -189,7 +189,7 @@ class FluxConfig extends AbstractConfigData
 		];
 	}
 
-	public static function load(): FluxConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'flux', 'config');
 	}

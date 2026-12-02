@@ -15,7 +15,7 @@ class DictionaryAuthorizationsService
 	const CONTRIBUTION_AUTHORIZATIONS = 4;
 	const MODERATION_AUTHORIZATIONS = 8;
 
-	public static function check_authorizations(): mixed
+	public static function check_authorizations(): self
 	{
 		$instance = new self();
 		return $instance;

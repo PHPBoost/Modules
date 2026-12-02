@@ -12,7 +12,7 @@
 
 class QuotesExtensionPointProvider extends ItemsModuleExtensionPointProvider
 {
-	public function home_page(): mixed
+	public function home_page(): DefaultHomePageDisplay
 	{
 		return new DefaultHomePageDisplay($this->get_id(), QuotesCategoryController::get_view());
 	}

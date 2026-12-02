@@ -57,7 +57,7 @@ class HistoryConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return HistoryConfig
 	 */
-	public static function load(): HistoryConfig
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'history', 'config');
 	}

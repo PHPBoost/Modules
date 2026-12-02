@@ -32,7 +32,7 @@ class CalendarCache implements CacheData
 	 * Loads and returns current month items cached data.
 	 * @return CalendarCache The cached data
 	 */
-	public static function load(): CalendarCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'calendar', 'currentmonthevents');
 	}

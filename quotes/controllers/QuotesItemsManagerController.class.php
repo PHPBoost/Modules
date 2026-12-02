@@ -56,7 +56,8 @@ class QuotesItemsManagerController extends DefaultModuleController
 		$table_model->set_layout_title($this->lang['quotes.items.management']);
 
 		$results = [];
-		$result = $table_model->get_sql_results('quotes
+		$result = $table_model->get_sql_results('
+            quotes
 			LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = quotes.author_user_id',
 			['*', 'quotes.id']
 		);

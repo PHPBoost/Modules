@@ -11,14 +11,8 @@ interface SitemapExtensionPoint extends ExtensionPoint
 {
 	const EXTENSION_POINT = 'sitemap';
 
-	/**
-	 * @return Sitemap
-	 */
-	function get_public_sitemap();
+	function get_public_sitemap(): ModuleMap;
 
-	/**
-	 * @return Sitemap
-	 */
-	function get_user_sitemap();
+	function get_user_sitemap(): ModuleMap;
 }
 ?>

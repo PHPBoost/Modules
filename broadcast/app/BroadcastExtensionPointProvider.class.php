@@ -9,7 +9,7 @@
 
 class BroadcastExtensionPointProvider extends ModuleExtensionPointProvider
 {
-	public function home_page(): mixed
+	public function home_page(): DefaultHomePageDisplay
 	{
 		return new DefaultHomePageDisplay($this->get_id(), BroadcastCategoryController::get_view());
 	}

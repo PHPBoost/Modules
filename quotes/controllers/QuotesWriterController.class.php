@@ -40,7 +40,11 @@ class QuotesWriterController extends DefaultModuleController
 		$rewrited_writer = $request->get_getvalue('writer', '');
 		$page = $request->get_getint('page', 1);
 
-		$condition = 'WHERE rewrited_writer = :rewrited_writer AND id_category IN :authorized_categories AND approved = 1';
+		$condition = '
+            WHERE rewrited_writer = :rewrited_writer
+            AND id_category IN :authorized_categories
+            AND approved = 1
+        ';
 		$parameters = [
 			'rewrited_writer' => $rewrited_writer,
 			'authorized_categories' => $authorized_categories
@@ -54,7 +58,8 @@ class QuotesWriterController extends DefaultModuleController
             LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = quotes.author_user_id
             ' . $condition . '
             ORDER BY quotes.creation_date DESC
-            LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
                 'number_items_per_page' => (int)$pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
             ])

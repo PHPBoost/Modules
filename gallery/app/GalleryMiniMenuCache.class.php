@@ -68,7 +68,7 @@ class GalleryMiniMenuCache implements CacheData
 	 * Loads and returns the gallery cached data.
 	 * @return GalleryMiniMenuCache The cached data
 	 */
-	public static function load(): GalleryMiniMenuCache
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'gallery', 'minimenu');
 	}
