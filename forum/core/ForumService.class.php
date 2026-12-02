@@ -29,7 +29,7 @@ class ForumService
 	 * Count messages number.
 	 * @param string $condition (optional) : Restriction to apply to the list of messages
 	 */
-	public static function count_messages(string $condition = '', array $parameters = []): int
+	public static function count_messages(string $condition = '', array $parameters = []): ?int
 	{
 		$messages_number = 0;
 		try
