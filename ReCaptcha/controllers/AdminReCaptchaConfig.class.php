@@ -3,19 +3,19 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 02
  * @since       PHPBoost 4.1 - 2015 09 18
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class AdminReCaptchaConfig extends DefaultAdminModuleController
 {
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$module_id = 'ReCaptcha';
 	}
 
-	public function __construct($locale = '')
+	public function __construct(string $locale = '')
 	{
 		self::$module_id = 'ReCaptcha';
 
@@ -23,21 +23,21 @@ class AdminReCaptchaConfig extends DefaultAdminModuleController
 		$this->init_view();
 	}
 
-	protected function init_parameters($locale = '')
+	protected function init_parameters(string $locale = ''): void
 	{
 		$this->request = AppContext::get_request();
 		$this->config = ReCaptchaConfig::load();
 		$this->lang = LangLoader::get_all_langs(self::$module_id, $locale);
 	}
 
-	protected function init_view()
+	protected function init_view(): void
 	{
 		$this->view = $this->get_template_to_use();
 
 		$this->view->add_lang($this->lang);
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminMenuDisplayResponse
 	{
 		$this->build_form();
 
@@ -53,7 +53,7 @@ class AdminReCaptchaConfig extends DefaultAdminModuleController
 		return $this->build_response($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -69,7 +69,7 @@ class AdminReCaptchaConfig extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function display_fields(FormFieldset $fieldset)
+	private function display_fields(FormFieldset $fieldset): mixed
 	{
 		$fieldset->add_field(new FormFieldFree('explain', '', $this->lang['config.recaptcha-explain']));
 
@@ -89,26 +89,31 @@ class AdminReCaptchaConfig extends DefaultAdminModuleController
 				'description' => $this->lang['config.invisible_mode_enabled.explain']
 			]
 		));
+        return null;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_site_key($this->form->get_value('site_key'));
 		$this->config->set_secret_key($this->form->get_value('secret_key'));
 		if ($this->form->get_value('invisible_mode_enabled'))
+        {
 			$this->config->enable_invisible_mode();
+        }
 		else
+        {
 			$this->config->disable_invisible_mode();
+        }
 
 		ReCaptchaConfig::save();
 	}
 
-	protected function execute_edit_config_hook()
+	protected function execute_edit_config_hook(): void
 	{
 		HooksService::execute_hook_action('edit_config', self::$module_id, ['title' => StringVars::replace_vars($this->lang['form.module.title'], ['module_name' => self::get_module_configuration()->get_name()]), 'url' => ModulesUrlBuilder::configuration()->rel()]);
 	}
 
-	private function build_response(View $view)
+	private function build_response(View $view): AdminMenuDisplayResponse
 	{
 		$title = $this->lang['form.configuration'];
 
@@ -121,20 +126,20 @@ class AdminReCaptchaConfig extends DefaultAdminModuleController
 		return $response;
 	}
 
-	public static function get_form_fields(FormFieldset $fieldset, $locale = '')
+	public static function get_form_fields(FormFieldset $fieldset, string $locale = ''): mixed
 	{
 		$object = new self($locale);
 		return $object->display_fields($fieldset);
 	}
 
-	public static function save_config(HTMLForm $form)
+	public static function save_config(HTMLForm $form): void
 	{
 		$object = new self();
 		$object->form = $form;
 		$object->save();
 	}
 
-	public static function get_module()
+	public static function get_module(): Module
 	{
 		self::$module = ModulesManager::get_module('ReCaptcha');
 

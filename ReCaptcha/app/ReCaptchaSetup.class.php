@@ -11,15 +11,10 @@
 
 class ReCaptchaSetup extends DefaultModuleSetup
 {
-	public function uninstall()
-	{
-		return AppContext::get_captcha_service()->uninstall_captcha('ReCaptcha');
-		$this->delete_configuration();
-	}
-
-	private function delete_configuration()
+	public function uninstall(): void
 	{
 		ConfigManager::delete('recaptcha', 'config');
+		AppContext::get_captcha_service()->uninstall_captcha('ReCaptcha');
 	}
 }
 ?>

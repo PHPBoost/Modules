@@ -16,19 +16,19 @@ class ReCaptchaExtensionPointProvider extends ExtensionPointProvider
 		parent::__construct('ReCaptcha');
 	}
 
-	public function captcha()
+	public function captcha(): ReCaptcha
 	{
 		return new ReCaptcha();
 	}
 
-	public function css_files()
+	public function css_files(): ModuleCssFiles
 	{
 		$module_css_files = new ModuleCssFiles();
 		$module_css_files->adding_always_displayed_file('ReCaptcha.css');
 		return $module_css_files;
 	}
 
-	public function url_mappings()
+	public function url_mappings(): UrlMappings
 	{
 		return new UrlMappings([new DispatcherUrlMapping('/ReCaptcha/index.php')]);
 	}

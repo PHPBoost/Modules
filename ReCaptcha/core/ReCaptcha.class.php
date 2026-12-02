@@ -11,18 +11,18 @@
 
 class ReCaptcha extends Captcha
 {
-	public static $_signupUrl = "https://www.google.com/recaptcha/admin";
-	private static $_siteVerifyUrl = "https://www.google.com/recaptcha/api/siteverify";
+	public static string $_signupUrl = "https://www.google.com/recaptcha/admin";
+	private static string $_siteVerifyUrl = "https://www.google.com/recaptcha/api/siteverify";
 
-	private $config;
-	private $recaptcha_error;
+	private ReCaptchaConfig $config;
+	private string $recaptcha_error;
 
 	public function __construct()
 	{
 		$this->config = ReCaptchaConfig::load();
 	}
 
-	public function get_name(): mixed
+	public function get_name(): string
 	{
 		return 'ReCaptcha';
 	}
@@ -37,12 +37,12 @@ class ReCaptcha extends Captcha
 		AdminReCaptchaConfig::save_config($form);
 	}
 
-	public function is_available(): mixed
+	public function is_available(): bool
 	{
 		return Url::check_url_validity('www.google.com') && $this->config->get_site_key() && $this->config->get_secret_key();
 	}
 
-	public function is_valid(): mixed
+	public function is_valid(): bool
 	{
 		$request = AppContext::get_request();
 
@@ -68,9 +68,13 @@ class ReCaptcha extends Captcha
 			$response = json_decode($response, true);
 
 			if (is_array($response) && $response['success'] == true)
+            {
 				return true;
+            }
 			else
+            {
 				$this->recaptcha_error = isset($response['error-codes'][0]) ? $response['error-codes'][0] : null;
+            }
 		}
 		return false;
 	}

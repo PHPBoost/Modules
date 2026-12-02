@@ -10,53 +10,50 @@
 
 class ReCaptchaConfig extends AbstractConfigData
 {
-	const SITE_KEY = 'site_key';
-	const SECRET_KEY = 'secret_key';
+	const SITE_KEY               = 'site_key';
+	const SECRET_KEY             = 'secret_key';
 	const INVISIBLE_MODE_ENABLED = 'invisible_mode_enabled';
 
-	public function get_site_key()
+	public function get_site_key(): string
 	{
 		return $this->get_property(self::SITE_KEY);
 	}
 
-	public function set_site_key($value)
+	public function set_site_key(string $value): void
 	{
 		$this->set_property(self::SITE_KEY, $value);
 	}
 
-	public function get_secret_key()
+	public function get_secret_key(): string
 	{
 		return $this->get_property(self::SECRET_KEY);
 	}
 
-	public function set_secret_key($value)
+	public function set_secret_key(string $value): void
 	{
 		$this->set_property(self::SECRET_KEY, $value);
 	}
 
-	public function is_invisible_mode_enabled()
+	public function is_invisible_mode_enabled(): bool
 	{
 		return $this->get_property(self::INVISIBLE_MODE_ENABLED);
 	}
 
-	public function enable_invisible_mode()
+	public function enable_invisible_mode(): void
 	{
 		$this->set_property(self::INVISIBLE_MODE_ENABLED, true);
 	}
 
-	public function disable_invisible_mode()
+	public function disable_invisible_mode(): void
 	{
 		$this->set_property(self::INVISIBLE_MODE_ENABLED, false);
 	}
 
-	/**
-	 * {@inheritdoc}
-	 */
 	public function get_default_values(): array
 	{
 		return [
-			self::SITE_KEY => '',
-			self::SECRET_KEY => '',
+			self::SITE_KEY               => '',
+			self::SECRET_KEY             => '',
 			self::INVISIBLE_MODE_ENABLED => false
 		];
 	}
@@ -65,7 +62,7 @@ class ReCaptchaConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return ReCaptchaConfig
 	 */
-	public static function load()
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'recaptcha', 'config');
 	}
@@ -73,7 +70,7 @@ class ReCaptchaConfig extends AbstractConfigData
 	/**
 	 * Saves the configuration in the database. Has it become persistent.
 	 */
-	public static function save()
+	public static function save(): void
 	{
 		ConfigManager::save('recaptcha', self::load(), 'config');
 	}
