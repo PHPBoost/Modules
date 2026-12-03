@@ -16,7 +16,7 @@ class ContactField
 
 	private string $name;
 	private string $field_name;
-	private string $description;
+	private ?string $description = null;
 	private string $field_type;
 	private string $default_value;
 	private array $possible_values = [];
@@ -64,7 +64,7 @@ class ContactField
 		$this->description = $description;
 	}
 
-	public function get_description(): string
+	public function get_description(): ?string
 	{
 		return $this->description;
 	}
