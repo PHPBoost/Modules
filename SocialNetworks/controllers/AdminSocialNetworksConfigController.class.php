@@ -11,15 +11,15 @@
 
 class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 {
-	private $server_configuration;
-	private $social_networks;
+	private ServerConfiguration $server_configuration;
+	private array $social_networks;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('SocialNetworks/AdminSocialNetworksConfigController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminMenuDisplayResponse
 	{
 		$this->update_social_networks_order($request);
 
@@ -67,14 +67,14 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 		return $response;
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->server_configuration = new ServerConfiguration();
 		$social_networks_list = new SocialNetworksList();
 		$this->social_networks = $social_networks_list->get_social_networks_list();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -91,23 +91,25 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 				{
 					if ($sn->authentication_identifiers_needed())
 					{
-						$fieldset->add_field(new FormFieldCheckbox($id . '_authentication_enabled', StringVars::replace_vars($this->lang['sn.enable.authentication'],
-							['name' => $sn->get_name()]), $this->config->is_authentication_enabled($id),
+						$fieldset->add_field(new FormFieldCheckbox($id . '_authentication_enabled', StringVars::replace_vars($this->lang['sn.enable.authentication'], ['name' => $sn->get_name()]), $this->config->is_authentication_enabled($id),
 								[
 									'class' => 'third-field custom-checkbox',
 									'description' => StringVars::replace_vars(($sn->authentication_client_secret_needed() ? $this->lang['sn.enable.authentication.clue'] : $this->lang['sn.enable.authentication.key.only.clue']
 								),
 								[
-									'identifiers_creation_url' => $sn->get_identifiers_creation_url()]) . ($sn->callback_url_needed() ? StringVars::replace_vars($this->lang['sn.enable.authentication.callback.url.clue'],
-									['callback_url' => UserUrlBuilder::connect($id)->absolute()]) : ''), 'events' => ['click' => '
-										if (HTMLForms.getField("' . $id . '_authentication_enabled").getValue()) {
-											HTMLForms.getField("' . $id . '_client_id").enable();
-											' . ($sn->authentication_client_secret_needed() ? 'HTMLForms.getField("' . $id . '_client_secret").enable();
-										' : '') . '} else {
-											HTMLForms.getField("' . $id . '_client_id").disable();
-											' . ($sn->authentication_client_secret_needed() ? 'HTMLForms.getField("' . $id . '_client_secret").disable();
-										' : '') . '}'
-									]
+									'identifiers_creation_url' => $sn->get_identifiers_creation_url()]) . ($sn->callback_url_needed() ? StringVars::replace_vars($this->lang['sn.enable.authentication.callback.url.clue'], ['callback_url' => UserUrlBuilder::connect($id)->absolute()]) : ''),
+                                    'events' => ['click' => '
+                                        if (HTMLForms.getField("' . $id . '_authentication_enabled").getValue())
+                                        {
+                                            HTMLForms.getField("' . $id . '_client_id").enable();
+                                            ' . ($sn->authentication_client_secret_needed() ? 'HTMLForms.getField("' . $id . '_client_secret").enable();' : '') . '
+                                        }
+                                        else
+                                        {
+                                            HTMLForms.getField("' . $id . '_client_id").disable();
+                                            ' . ($sn->authentication_client_secret_needed() ? 'HTMLForms.getField("' . $id . '_client_secret").disable();' : '') . '
+                                        }'
+                                    ]
 								]
 							)
 						);
@@ -146,7 +148,7 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		if ($this->server_configuration->has_curl_extension())
 		{
@@ -168,7 +170,9 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 							$client_ids[$id] = $this->form->get_value($id . '_client_id');
 
 							if ($sn->authentication_client_secret_needed())
+                            {
 								$client_secrets[$id] = $this->form->get_value($id . '_client_secret');
+                            }
 						}
 					}
 				}
@@ -189,7 +193,9 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 					$this->form->get_field_by_id($id . '_client_id')->set_hidden(!$this->config->is_authentication_enabled($id));
 
 					if ($sn->authentication_client_secret_needed())
+                    {
 						$this->form->get_field_by_id($id . '_client_secret')->set_hidden(!$this->config->is_authentication_enabled($id));
+                    }
 				}
 			}
 
@@ -197,7 +203,7 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 		}
 	}
 
-	private function update_social_networks_order(HTTPRequestCustom $request)
+	private function update_social_networks_order(HTTPRequestCustom $request): void
 	{
 		if ($request->get_value('order_manage_submit', false))
 		{
@@ -206,7 +212,7 @@ class AdminSocialNetworksConfigController extends DefaultAdminModuleController
 		}
 	}
 
-	private function update_position(HTTPRequestCustom $request)
+	private function update_position(HTTPRequestCustom $request): void
 	{
 		$sorted_social_networks = [];
 
