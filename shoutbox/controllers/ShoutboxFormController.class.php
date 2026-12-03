@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.1 - 2014 10 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class ShoutboxFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -27,7 +27,7 @@ class ShoutboxFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	public static function get_view()
+	public static function get_view(): Template
 	{
 		$object = new self();
 		$object->init();
@@ -42,12 +42,12 @@ class ShoutboxFormController extends DefaultModuleController
 		return $object->view;
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->view = new StringTemplate('# INCLUDE CONTENT #');
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$config = ShoutboxConfig::load();
 		$current_user = AppContext::get_current_user();
@@ -85,16 +85,19 @@ class ShoutboxFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function get_item()
+	private function get_item(): ShoutboxItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = ShoutboxService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -109,11 +112,11 @@ class ShoutboxFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
-		if ($item->get_id() === null)
+		if ($item->get_id() === 0)
 		{
 			if (!ShoutboxAuthorizationsService::check_authorizations()->write())
 			{
@@ -136,15 +139,17 @@ class ShoutboxFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): int
 	{
 		$item = $this->get_item();
 
 		if ($this->form->has_field('pseudo'))
+        {
 			$item->set_login($this->form->get_value('pseudo'));
+        }
 		$item->set_content($this->form->get_value('content'));
 
-		if ($item->get_id() === null)
+		if ($item->get_id() === 0)
 		{
 			$item->set_creation_date(new Date());
 			$id = ShoutboxService::add($item);
@@ -161,7 +166,7 @@ class ShoutboxFormController extends DefaultModuleController
 		return $id;
 	}
 
-	private function generate_response(View $tpl)
+	private function generate_response(View $tpl): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 		$page = AppContext::get_request()->get_getint('page', 1);
@@ -174,7 +179,7 @@ class ShoutboxFormController extends DefaultModuleController
 		$breadcrumb = $graphical_environment->get_breadcrumb();
 		$breadcrumb->add($this->lang['shoutbox.module.title'], ShoutboxUrlBuilder::home($page));
 
-		if ($item->get_id() === null)
+		if ($item->get_id() === 0)
 		{
 			$graphical_environment->set_page_title($this->lang['shoutbox.add.item'], $this->lang['shoutbox.module.title']);
 			$breadcrumb->add($this->lang['shoutbox.add.item'], ShoutboxUrlBuilder::add());
@@ -183,7 +188,9 @@ class ShoutboxFormController extends DefaultModuleController
 		else
 		{
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($this->lang['shoutbox.edit.item'], $this->lang['shoutbox.module.title']);
 			$breadcrumb->add($this->lang['shoutbox.edit.item'], ShoutboxUrlBuilder::edit($item->get_id(), $page));

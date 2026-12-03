@@ -61,8 +61,8 @@ class ShoutboxModuleMiniMenu extends ModuleMiniMenu
 
 				$view->assign_block_vars('smileys', [
 					'C_END_LINE' => $smileys_displayed_number % $smileys_per_line == 0,
-					'URL' => TPL_PATH_TO_ROOT . '/images/smileys/' . $infos['url_smiley'],
-					'CODE' => addslashes($code_smile)
+					'URL'        => TPL_PATH_TO_ROOT . '/images/smileys/' . $infos['url_smiley'],
+					'CODE'       => addslashes($code_smile)
 				]);
 			}
 
@@ -94,22 +94,23 @@ class ShoutboxModuleMiniMenu extends ModuleMiniMenu
 		}
 
 		$view->put_all([
-			'C_MEMBER' => AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
-			'C_DISPLAY_FORM' => ShoutboxAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly(),
-			'C_VALIDATE_ONKEYPRESS_ENTER' => $config->is_validation_onkeypress_enter_enabled(),
-			'C_DISPLAY_SHOUT_BBCODE' => ModulesManager::is_module_installed('bbcode') && ModulesManager::is_module_activated('bbcode') && $config->is_shout_bbcode_enabled(),
-			'C_BOLD_DISABLED' => isset($forbidden_tags['b']),
-			'C_ITALIC_DISABLED' => isset($forbidden_tags['i']),
-			'C_UNDERLINE_DISABLED' => isset($forbidden_tags['u']),
-			'C_STRIKE_DISABLED' => isset($forbidden_tags['s']),
-			'C_SMILEYS_DISABLED' => isset($forbidden_tags['smileys']),
-			'C_EMOJIS_DISABLED' => isset($forbidden_tags['emoji']),
-			'C_AUTOMATIC_REFRESH_ENABLED' => $config->is_automatic_refresh_enabled(),
+			'C_MEMBER'                                 => AppContext::get_current_user()->check_level(User::MEMBER_LEVEL),
+			'C_DISPLAY_FORM'                           => ShoutboxAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly(),
+			'C_VALIDATE_ONKEYPRESS_ENTER'              => $config->is_validation_onkeypress_enter_enabled(),
+			'C_DISPLAY_SHOUT_BBCODE'                   => ModulesManager::is_module_installed('bbcode') && ModulesManager::is_module_activated('bbcode') && $config->is_shout_bbcode_enabled(),
+			'C_BOLD_DISABLED'                          => isset($forbidden_tags['b']),
+			'C_ITALIC_DISABLED'                        => isset($forbidden_tags['i']),
+			'C_UNDERLINE_DISABLED'                     => isset($forbidden_tags['u']),
+			'C_STRIKE_DISABLED'                        => isset($forbidden_tags['s']),
+			'C_SMILEYS_DISABLED'                       => isset($forbidden_tags['smileys']),
+			'C_EMOJIS_DISABLED'                        => isset($forbidden_tags['emoji']),
+			'C_AUTOMATIC_REFRESH_ENABLED'              => $config->is_automatic_refresh_enabled(),
 			'C_DISPLAY_NO_WRITE_AUTHORIZATION_MESSAGE' => $config->is_no_write_authorization_message_displayed(),
-			'SHOUTBOX_PSEUDO' => AppContext::get_current_user()->get_display_name(),
+
+            'SHOUTBOX_PSEUDO'     => AppContext::get_current_user()->get_display_name(),
 			'SHOUT_REFRESH_DELAY' => $config->get_refresh_delay(),
-			'L_ALERT_LINK_FLOOD' => sprintf(LangLoader::get_message('warning.link.flood', 'warning-lang'), $config->get_max_links_number_per_message()),
-			'SHOUTBOX_MESSAGES' => ShoutboxAjaxRefreshMessagesController::get_view()
+			'L_ALERT_LINK_FLOOD'  => sprintf(LangLoader::get_message('warning.link.flood', 'warning-lang'), $config->get_max_links_number_per_message()),
+			'SHOUTBOX_MESSAGES'   => ShoutboxAjaxRefreshMessagesController::get_view()
 		]);
 
 		return $view->render();

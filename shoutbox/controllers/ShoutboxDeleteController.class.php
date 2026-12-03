@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.1 - 2014 10 14
 */
 
 class ShoutboxDeleteController extends ModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		AppContext::get_session()->csrf_get_protect();
 
@@ -22,21 +22,26 @@ class ShoutboxDeleteController extends ModuleController
 		HooksService::execute_hook_action('delete', self::$module_id, $item->get_properties());
 
 		AppContext::get_response()->redirect(($request->get_url_referrer() ? $request->get_url_referrer() : ShoutboxUrlBuilder::home()), LangLoader::get_message('shoutbox.message.success.delete', 'common', 'shoutbox'));
+        return null;
 	}
 
-	private function get_item(HTTPRequestCustom $request)
+	private function get_item(HTTPRequestCustom $request): ?ShoutboxItem
 	{
 		$id = $request->get_getint('id', 0);
 
-		try {
+		try
+        {
 			return ShoutboxService::get_item($id);
-		} catch (RowNotFoundException $e) {
+		}
+        catch (RowNotFoundException $e)
+        {
 			$error_controller = PHPBoostErrors::unexisting_page();
 			DispatchManager::redirect($error_controller);
 		}
+        return null;
 	}
 
-	private function check_authorizations(ShoutboxItem $item)
+	private function check_authorizations(ShoutboxItem $item): void
 	{
 		if (!$item->is_authorized_to_delete())
 		{

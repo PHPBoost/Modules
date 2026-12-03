@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.1 - 2014 10 14
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminShoutboxConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -31,7 +31,7 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -47,9 +47,12 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'third-field custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("max_messages_number_enabled").getValue()) {
+					if (HTMLForms.getField("max_messages_number_enabled").getValue())
+                    {
 						HTMLForms.getField("max_messages_number").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("max_messages_number").disable();
 					}'
 				]
@@ -74,9 +77,12 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'third-field custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("max_links_number_per_message_enabled").getValue()) {
+					if (HTMLForms.getField("max_links_number_per_message_enabled").getValue())
+                    {
 						HTMLForms.getField("max_links_number_per_message").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("max_links_number_per_message").disable();
 					}'
 				]
@@ -118,9 +124,12 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'third-field custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("automatic_refresh_enabled").getValue()) {
+					if (HTMLForms.getField("automatic_refresh_enabled").getValue())
+                    {
 						HTMLForms.getField("refresh_delay").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("refresh_delay").disable();
 					}'
 				]
@@ -137,9 +146,12 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'third-field custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("shout_max_messages_number_enabled").getValue()) {
+					if (HTMLForms.getField("shout_max_messages_number_enabled").getValue())
+                    {
 						HTMLForms.getField("shout_max_messages_number").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("shout_max_messages_number").disable();
 					}'
 				]
@@ -172,7 +184,7 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 
@@ -182,7 +194,9 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			$this->config->set_max_messages_number($this->form->get_value('max_messages_number'));
 		}
 		else
+        {
 			$this->config->disable_max_messages_number();
+        }
 
 		$this->config->set_max_messages_number($this->form->get_value('max_messages_number'));
 
@@ -192,12 +206,18 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			$this->config->set_max_links_number_per_message($this->form->get_value('max_links_number_per_message'));
 		}
 		else
+        {
 			$this->config->disable_max_links_number_per_message();
+        }
 
 		if ($this->form->get_value('no_write_authorization_message_displayed'))
+        {
 			$this->config->display_no_write_authorization_message();
+        }
 		else
+        {
 			$this->config->hide_no_write_authorization_message();
+        }
 
 		$forbidden_formatting_tags = [];
 		foreach ($this->form->get_value('forbidden_formatting_tags') as $field => $option)
@@ -213,12 +233,18 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			$this->config->set_refresh_delay($this->form->get_value('refresh_delay') * 60000);
 		}
 		else
+        {
 			$this->config->disable_automatic_refresh();
+        }
 
 		if ($this->form->get_value('date_displayed'))
+        {
 			$this->config->display_date();
+        }
 		else
+        {
 			$this->config->hide_date();
+        }
 
 		if ($this->form->get_value('shout_max_messages_number_enabled'))
 		{
@@ -226,20 +252,30 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 			$this->config->set_shout_max_messages_number($this->form->get_value('shout_max_messages_number'));
 		}
 		else
+        {
 			$this->config->disable_shout_max_messages_number();
+        }
 
 		if (ModulesManager::is_module_installed('bbcode') && ModulesManager::is_module_activated('bbcode'))
 		{
 			if ($this->form->get_value('shout_bbcode_enabled'))
+            {
 				$this->config->enable_shout_bbcode();
+            }
 			else
+            {
 				$this->config->disable_shout_bbcode();
+            }
 		}
 
 		if ($this->form->get_value('validation_onkeypress_enter_enabled'))
+        {
 			$this->config->enable_validation_onkeypress_enter();
+        }
 		else
+        {
 			$this->config->disable_validation_onkeypress_enter();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 
@@ -248,7 +284,7 @@ class AdminShoutboxConfigController extends DefaultAdminModuleController
 		HooksService::execute_hook_action('edit_config', self::$module_id, ['title' => StringVars::replace_vars($this->lang['form.module.title'], ['module_name' => self::get_module_configuration()->get_name()]), 'url' => ModulesUrlBuilder::configuration()->rel()]);
 	}
 
-	private function generate_forbidden_formatting_tags_option()
+	private function generate_forbidden_formatting_tags_option(): array
 	{
 		$options = [];
 		$available_tags = AppContext::get_content_formatting_service()->get_available_tags();

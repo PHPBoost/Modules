@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.1 - 2014 12 12
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class ShoutboxAjaxAddMessageController extends AbstractController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): JSONResponse
 	{
 		if ($this->check_authorizations())
 		{
@@ -24,14 +24,18 @@ class ShoutboxAjaxAddMessageController extends AbstractController
 				if (!empty($check_time) && !AppContext::get_current_user()->check_max_value(AUTH_FLOOD))
 				{
 					if ($check_time >= (time() - ContentManagementConfig::load()->get_anti_flood_duration()))
+                    {
 						$code = -1;
+                    }
 				}
 
 				//Vérifie que le message ne contient pas du flood de lien.
 				$config_shoutbox = ShoutboxConfig::load();
 				$content = FormatingHelper::strparse($content, $config_shoutbox->get_forbidden_formatting_tags());
-				if (!TextHelper::check_nbr_links($content, $config_shoutbox->get_max_links_number_per_message(), true)) //Nombre de liens max dans le message.
+				if (!TextHelper::check_nbr_links($content, $config_shoutbox->get_max_links_number_per_message(), true))
+                { //Nombre de liens max dans le message.
 					$code = -2;
+                }
 
 				$item = new ShoutboxItem();
 				$item->init_default_properties();
@@ -44,15 +48,19 @@ class ShoutboxAjaxAddMessageController extends AbstractController
 				HooksService::execute_hook_action('add', 'shoutbox', array_merge($item->get_properties(), ['title' => LangLoader::get_message('item', 'common', 'shoutbox'), 'item_url' => ShoutboxUrlBuilder::home(1, $code)->rel()]));
 			}
 			else
+            {
 				$code = -3;
+            }
 		}
 		else
+        {
 			$code = -4;
+        }
 
 		return new JSONResponse(['code' => $code]);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): bool
 	{
 		return ShoutboxAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly();
 	}

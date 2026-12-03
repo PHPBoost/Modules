@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.1 - 2014 10 14
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -12,47 +12,50 @@
 
 class ShoutboxHomeController extends DefaultModuleController
 {
-	private $elements_number = 0;
-	private $ids = [];
-	private $hide_delete_input = [];
-	private $display_multiple_delete = true;
+	private int $elements_number = 0;
+	private array $ids = [];
+	private array $hide_delete_input = [];
+	private bool $display_multiple_delete = true;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('shoutbox/ShoutboxHomeController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
 		$this->build_view();
 
 		if ($this->display_multiple_delete)
+        {
 			$this->execute_multiple_delete_if_needed($request);
+        }
 
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): Template
 	{
 		$user_accounts_config = UserAccountsConfig::load();
-		$messages_number = ShoutboxService::count();
-		$page = AppContext::get_request()->get_getint('page', 1);
-		$pagination = $this->get_pagination($messages_number, $page);
-		$is_guest = !AppContext::get_current_user()->check_level(User::MEMBER_LEVEL);
+		$messages_number      = ShoutboxService::count();
+		$page                 = AppContext::get_request()->get_getint('page', 1);
+		$pagination           = $this->get_pagination($messages_number, $page);
+		$is_guest             = !AppContext::get_current_user()->check_level(User::MEMBER_LEVEL);
 
-		$result = PersistenceContext::get_querier()->select('SELECT member.*, shoutbox.*, ext_field.user_avatar
-		FROM ' . ShoutboxSetup::$shoutbox_table . ' shoutbox
-		LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = shoutbox.user_id
-		LEFT JOIN ' . DB_TABLE_MEMBER_EXTENDED_FIELDS . ' ext_field ON ext_field.user_id = member.user_id
-		ORDER BY shoutbox.timestamp DESC
-		LIMIT :number_items_per_page OFFSET :display_from',
-			[
-				'number_items_per_page' => $pagination->get_number_items_per_page(),
-				'display_from' => $pagination->get_display_from()
-			]
-		);
+		$result = PersistenceContext::get_querier()->select('
+            SELECT member.*, shoutbox.*, ext_field.user_avatar
+            FROM ' . ShoutboxSetup::$shoutbox_table . ' shoutbox
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = shoutbox.user_id
+            LEFT JOIN ' . DB_TABLE_MEMBER_EXTENDED_FIELDS . ' ext_field ON ext_field.user_id = member.user_id
+            ORDER BY shoutbox.timestamp DESC
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ]
+        );
 
 		$delete_link_number = 0;
 		while ($row = $result->fetch())
@@ -67,7 +70,9 @@ class ShoutboxHomeController extends DefaultModuleController
 				$this->ids[$this->elements_number] = $message->get_id();
 			}
 			else
+            {
 				$this->hide_delete_input[] = $message->get_id();
+            }
 
 			$this->view->assign_block_vars('messages', array_merge($message->get_template_vars($page), [
 				'C_CURRENT_USER_MESSAGE' => AppContext::get_current_user()->get_display_name() == $row['login'],
@@ -100,7 +105,9 @@ class ShoutboxHomeController extends DefaultModuleController
 		$result->dispose();
 
 		if (empty($delete_link_number))
+        {
 			$this->display_multiple_delete = false;
+        }
 
 		$this->view->put_all([
 			'C_NO_MESSAGE'                => $result->get_rows_count() == 0,
@@ -121,16 +128,18 @@ class ShoutboxHomeController extends DefaultModuleController
 		{
 			$forbidden_to_write = ShoutboxConfig::load()->is_no_write_authorization_message_displayed();
 			if ($forbidden_to_write)
+            {
 				$this->view->put_all([
 					'C_FORBIDDEN_TO_WRITE' => $forbidden_to_write,
 					'MESSAGE_HELPER' => MessageHelper::display($this->lang['shoutbox.error.post.unauthorized'], MessageHelper::WARNING)
 				]);
+            }
 		}
 
 		return $this->view;
 	}
 
-	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request)
+	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request): void
 	{
 		if ($request->get_string('delete-selected-elements', false))
 		{
@@ -151,13 +160,15 @@ class ShoutboxHomeController extends DefaultModuleController
 
 			$page = AppContext::get_request()->get_getint('page', 1);
 			if ($page > 1 && $deleted_messages_number == ShoutboxConfig::load()->get_items_per_page())
+            {
 				$page--;
+            }
 
 			AppContext::get_response()->redirect(ShoutboxUrlBuilder::home($page), LangLoader::get_message('warning.process.success', 'warning-lang'));
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!ShoutboxAuthorizationsService::check_authorizations()->read())
 		{
@@ -166,7 +177,7 @@ class ShoutboxHomeController extends DefaultModuleController
 		}
 	}
 
-	private function get_pagination($messages_number, $page)
+	private function get_pagination(int $messages_number, int|string $page): ModulePagination
 	{
 		$pagination = new ModulePagination($page, $messages_number, (int)ShoutboxConfig::load()->get_items_per_page());
 		$pagination->set_url(ShoutboxUrlBuilder::home('%d'));
@@ -180,7 +191,7 @@ class ShoutboxHomeController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$page = AppContext::get_request()->get_getint('page', 1);
 
@@ -196,7 +207,7 @@ class ShoutboxHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('shoutbox');
 		$object->check_authorizations();
