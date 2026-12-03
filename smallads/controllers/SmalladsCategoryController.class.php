@@ -3,23 +3,23 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsCategoryController extends DefaultModuleController
 {
-	private $category;
-	private $comments_config;
-	private $content_management_config;
+	private mixed $category = null;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('smallads/SmalladsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -27,13 +27,13 @@ class SmalladsCategoryController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 
@@ -42,16 +42,19 @@ class SmalladsCategoryController extends DefaultModuleController
 		$this->build_category_list();
 	}
 
-	private function build_category_list()
+	private function build_category_list(): void
 	{
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->are_summaries_displayed_to_guests(), 'smallads');
 
-		$result_cat = PersistenceContext::get_querier()->select('SELECT smallads_cat.*
-		FROM '. SmalladsSetup::$smallads_cats_table .' smallads_cat
-		WHERE smallads_cat.id IN :authorized_categories
-		ORDER BY id', [
-			'authorized_categories' => $authorized_categories
-		]);
+		$result_cat = PersistenceContext::get_querier()->select('
+            SELECT smallads_cat.*
+            FROM '. SmalladsSetup::$smallads_cats_table .' smallads_cat
+            WHERE smallads_cat.id IN :authorized_categories
+            ORDER BY id
+            ', [
+                'authorized_categories' => $authorized_categories
+            ]
+        );
 
 		while ($row_cat = $result_cat->fetch())
 		{
@@ -67,43 +70,43 @@ class SmalladsCategoryController extends DefaultModuleController
 		$result_cat->dispose();
 	}
 
-	private function build_items_listing_view(Date $now)
+	private function build_items_listing_view(Date $now): void
 	{
 		$authorized_categories = CategoriesService::get_authorized_categories($this->get_category()->get_id(), $this->config->are_summaries_displayed_to_guests(), 'smallads');
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-		AND archived = 0';
-		$parameters = [
-			'authorized_categories' => $authorized_categories,
-			'timestamp_now' => $now->get_timestamp()
-		];
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
+            AND archived = 0
+        ';
+        $parameters = [
+            'authorized_categories' => $authorized_categories,
+            'timestamp_now' => $now->get_timestamp()
+        ];
 
-		$result = PersistenceContext::get_querier()->select('SELECT smallads.*, member.*, com.comments_number
-		FROM ' . SmalladsSetup::$smallads_table . ' smallads
-		LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = smallads.author_user_id
-		LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = smallads.id AND com.module_id = \'smallads\'
-
-		' . $condition . '
-		ORDER BY smallads.creation_date DESC
-		', array_merge($parameters, [
-			'user_id' => AppContext::get_current_user()->get_id()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT smallads.*, member.*, com.comments_number
+            FROM ' . SmalladsSetup::$smallads_table . ' smallads
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = smallads.author_user_id
+            LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = smallads.id AND com.module_id = \'smallads\'
+            ' . $condition . '
+            ORDER BY smallads.creation_date DESC
+            ', array_merge($parameters, [
+                'user_id' => AppContext::get_current_user()->get_id()
+            ])
+        );
 
 		$category_description = FormatingHelper::second_parse($this->get_category()->get_description());
-		$category_thumbnail = $this->get_category()->get_thumbnail()->rel();
 
 		$this->view->put_all([
 			'C_CATEGORY'             => true,
 			'C_CATEGORY_THUMBNAIL'   => !$this->get_category()->get_id() == Category::ROOT_CATEGORY && !empty($this->get_category()->get_thumbnail()->rel()),
 			'C_ROOT_CATEGORY'        => $this->get_category()->get_id() == Category::ROOT_CATEGORY,
-			'C_CATEGORY_THUMBNAIL'   => !empty($category_thumbnail),
 			'C_CATEGORY_DESCRIPTION' => !empty($category_description),
 			'CATEGORY_NAME'          => $this->get_category()->get_name(),
 			'CATEGORY_PARENT_ID'   	 => $this->get_category()->get_id_parent(),
 			'CATEGORY_SUB_ORDER'   	 => $this->get_category()->get_order(),
 			'CATEGORY_DESCRIPTION'   => $category_description,
-			'U_CATEGORY_THUMBNAIL'   => $category_thumbnail,
 
 			'C_ITEMS'                => $result->get_rows_count() > 0,
 			'C_SEVERAL_ITEMS'        => $result->get_rows_count() > 1,
@@ -139,7 +142,7 @@ class SmalladsCategoryController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function build_sorting_smallad_type()
+	private function build_sorting_smallad_type(): void
 	{
 		$smallad_types = $this->config->get_smallad_types();
 		$type_nbr = count($smallad_types);
@@ -160,7 +163,7 @@ class SmalladsCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function build_sources_view(SmalladsItem $item)
+	private function build_sources_view(SmalladsItem $item): void
 	{
 		$sources = $item->get_sources();
 		$nbr_sources = count($sources);
@@ -181,16 +184,19 @@ class SmalladsCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function get_category()
+	private function get_category(): mixed
 	{
 		if ($this->category === null)
 		{
 			$id = AppContext::get_request()->get_getstring('id_category', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->category = CategoriesService::get_categories_manager('smallads')->get_categories_cache()->get_category($id);
-				} catch (CategoryNotFoundException $e) {
+				}
+                catch (CategoryNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -203,7 +209,7 @@ class SmalladsCategoryController extends DefaultModuleController
 		return $this->category;
 	}
 
-	private function build_keywords_view(SmalladsItem $item)
+	private function build_keywords_view(SmalladsItem $item): void
 	{
 		$keywords = $item->get_keywords();
 		$nbr_keywords = count($keywords);
@@ -221,7 +227,7 @@ class SmalladsCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (AppContext::get_current_user()->is_guest())
 		{
@@ -241,20 +247,26 @@ class SmalladsCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
 		$graphical_environment = $response->get_graphical_environment();
 
 		if ($this->category->get_id() != Category::ROOT_CATEGORY)
+        {
 			$graphical_environment->set_page_title($this->category->get_name(), $this->lang['smallads.module.title']);
+        }
 		else
+        {
 			$graphical_environment->set_page_title($this->lang['smallads.module.title'], '');
+        }
 
 		$description = $this->category->get_description();
 		if (empty($description))
+        {
 			$description = StringVars::replace_vars($this->lang['smallads.seo.description.root'], ['site' => GeneralConfig::load()->get_site_name()]) . ($this->category->get_id() != Category::ROOT_CATEGORY ? ' ' . LangLoader::get_message('category.category', 'category-lang') . ' ' . $this->category->get_name() : '');
+        }
 		$graphical_environment->get_seo_meta_data()->set_description($description);
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(SmalladsUrlBuilder::display_category($this->category->get_id(), $this->category->get_rewrited_name()));
 
@@ -265,13 +277,15 @@ class SmalladsCategoryController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), SmalladsUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name(), $category->get_id()));
+            }
 		}
 
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('smallads');
 		$object->init();

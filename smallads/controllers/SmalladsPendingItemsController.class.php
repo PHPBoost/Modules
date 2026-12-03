@@ -3,22 +3,22 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsPendingItemsController extends DefaultModuleController
 {
-	private $comments_config;
-	private $content_management_config;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('smallads/SmalladsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -26,34 +26,37 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->are_summaries_displayed_to_guests());
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
-		AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
-		AND archived = 0';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            ' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
+            AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
+            AND archived = 0
+        ';
 		$parameters = [
 			'authorized_categories' => $authorized_categories,
 			'user_id' => AppContext::get_current_user()->get_id(),
 			'timestamp_now' => $now->get_timestamp()
 		];
 
-		$result = PersistenceContext::get_querier()->select('SELECT smallads.*, member.*, com.comments_number
+		$result = PersistenceContext::get_querier()->select('
+            SELECT smallads.*, member.*, com.comments_number
 			FROM '. SmalladsSetup::$smallads_table .' smallads
 			LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = smallads.author_user_id
 			LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = smallads.id AND com.module_id = "smallads"
 			' . $condition . '
 			ORDER BY smallads.creation_date DESC
-			', array_merge($parameters)
+			', $parameters
 		);
 
 		$pending_items_number = $result->get_rows_count();
@@ -95,7 +98,7 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function build_sorting_smallad_type()
+	private function build_sorting_smallad_type(): void
 	{
 		$smallad_types = $this->config->get_smallad_types();
 		$type_nbr = count($smallad_types);
@@ -116,7 +119,7 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function build_sources_view(SmalladsItem $item)
+	private function build_sources_view(SmalladsItem $item): void
 	{
 		$sources = $item->get_sources();
 		$nbr_sources = count($sources);
@@ -137,7 +140,7 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function build_keywords_view(SmalladsItem $item)
+	private function build_keywords_view(SmalladsItem $item): void
 	{
 		$keywords = $item->get_keywords();
 		$nbr_keywords = count($keywords);
@@ -155,7 +158,7 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!(CategoriesAuthorizationsService::check_authorizations()->write() || CategoriesAuthorizationsService::check_authorizations()->contribution() || CategoriesAuthorizationsService::check_authorizations()->moderation()))
 		{
@@ -164,7 +167,7 @@ class SmalladsPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 

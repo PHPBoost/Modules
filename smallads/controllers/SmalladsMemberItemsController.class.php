@@ -3,22 +3,22 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsMemberItemsController extends DefaultModuleController
 {
-	private $member;
-	private $authorized_categories;
+	private User $member;
+	private array $authorized_categories;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('smallads/SmalladsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 
@@ -29,13 +29,13 @@ class SmalladsMemberItemsController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
         $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
 		$this->authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->are_summaries_displayed_to_guests());
     }
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$user = AppContext::get_current_user()->get_id();
@@ -60,7 +60,9 @@ class SmalladsMemberItemsController extends DefaultModuleController
         ]);
 
 		if ($this->member === null)
+        {
             $this->build_members_listing_view();
+        }
         else
         {
             $this->build_items_listing_view($now, $user);
@@ -68,16 +70,18 @@ class SmalladsMemberItemsController extends DefaultModuleController
         }
 	}
 
-	private function build_members_listing_view()
+	private function build_members_listing_view(): void
 	{
 		$now = new Date();
-        $result = PersistenceContext::get_querier()->select('SELECT smallads.*, member.*
+        $result = PersistenceContext::get_querier()->select('
+            SELECT smallads.*, member.*
             FROM ' . SmalladsSetup::$smallads_table . ' smallads
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = smallads.author_user_id
             WHERE id_category IN :authorized_categories
             AND smallads.archived = 0
             AND ((published = 0 AND archived = 1) OR (published = 1) OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-            ORDER BY member.display_name, smallads.creation_date DESC', [
+            ORDER BY member.display_name, smallads.creation_date DESC
+            ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
             ]
@@ -112,11 +116,12 @@ class SmalladsMemberItemsController extends DefaultModuleController
         }
     }
 
-	private function build_items_listing_view(Date $now, $user)
+	private function build_items_listing_view(Date $now, int $user_id): void
 	{
-		if(!empty($user))
+		if(!empty($user_id))
 		{
-			$result = PersistenceContext::get_querier()->select('SELECT smallads.*, member.*, com.comments_number
+			$result = PersistenceContext::get_querier()->select('
+                SELECT smallads.*, member.*, com.comments_number
                 FROM ' . SmalladsSetup::$smallads_table . ' smallads
                 LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = smallads.author_user_id
                 LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = smallads.id AND com.module_id = \'smallads\'
@@ -124,7 +129,8 @@ class SmalladsMemberItemsController extends DefaultModuleController
                 AND smallads.author_user_id = :user_id
                 AND smallads.archived = 0
                 AND ((published = 0 AND archived = 1) OR (published = 1) OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-                ORDER BY smallads.creation_date DESC', [
+                ORDER BY smallads.creation_date DESC
+                ', [
                     'authorized_categories' => $this->authorized_categories,
                     'timestamp_now' => $now->get_timestamp(),
                     'user_id' => $this->get_member()->get_id()
@@ -152,7 +158,7 @@ class SmalladsMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	protected function get_member()
+	protected function get_member(): User
 	{
 		if (!$this->member && $this->member !== null)
 		{
@@ -161,12 +167,12 @@ class SmalladsMemberItemsController extends DefaultModuleController
 		return $this->member;
 	}
 
-	protected function is_current_member_displayed()
+	protected function is_current_member_displayed(): bool
 	{
 		return $this->member && $this->member->get_id() == AppContext::get_current_user()->get_id();
 	}
 
-	private function build_sorting_smallad_type()
+	private function build_sorting_smallad_type(): void
 	{
 		$smallad_types = $this->config->get_smallad_types();
 		$type_nbr = count($smallad_types);
@@ -187,7 +193,7 @@ class SmalladsMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
         if (!CategoriesAuthorizationsService::check_authorizations()->read())
 		{
@@ -196,7 +202,7 @@ class SmalladsMemberItemsController extends DefaultModuleController
         }
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = AppContext::get_request()->get_getint('page', 1);
         $page_title = $this->member ? ($this->is_current_member_displayed() ? $this->lang['smallads.my.items'] : $this->get_member()->get_display_name()) : $this->lang['contribution.members.list'];
@@ -209,7 +215,7 @@ class SmalladsMemberItemsController extends DefaultModuleController
             $graphical_environment->get_seo_meta_data()->set_description(StringVars::replace_vars($this->lang['smallads.seo.description.member'], ['author' => $this->get_member()->get_id()]));
             $graphical_environment->get_seo_meta_data()->set_canonical_url(SmalladsUrlBuilder::display_member_items($this->get_member()->get_id(), $page));
         }
-        else 
+        else
         {
             $graphical_environment->get_seo_meta_data()->set_description($this->lang['contribution.members.list']);
             $graphical_environment->get_seo_meta_data()->set_canonical_url(SmalladsUrlBuilder::display_member_items());
@@ -219,7 +225,9 @@ class SmalladsMemberItemsController extends DefaultModuleController
 		$breadcrumb->add($this->lang['smallads.module.title'], SmalladsUrlBuilder::home());
 		$breadcrumb->add($this->lang['contribution.members.list'], SmalladsUrlBuilder::display_member_items());
         if ($this->member)
-            $breadcrumb->add($page_title, SmalladsUrlBuilder::display_member_items($this->member ? $this->get_member()->get_id() : null), $page);
+        {
+            $breadcrumb->add($page_title, SmalladsUrlBuilder::display_member_items($this->member ? $this->get_member()->get_id() : null));
+        }
 
 		return $response;
 	}

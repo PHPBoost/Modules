@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 		$this->build_form($request);
@@ -26,7 +26,7 @@ class SmalladsItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->is_new_item ? $this->lang['smallads.form.add'] : ($this->is_duplication ? $this->lang['smallads.form.duplicate'] : $this->lang['smallads.form.edit']));
@@ -69,9 +69,12 @@ class SmalladsItemFormController extends DefaultModuleController
 		{
 			$fieldset->add_field(new FormFieldCheckbox('personalize_rewrited_title', $this->lang['form.rewrited.title.personalize'], $this->item->rewrited_title_is_personalized(),
 				['events' => ['click' =>'
-					if (HTMLForms.getField("personalize_rewrited_title").getValue()) {
+					if (HTMLForms.getField("personalize_rewrited_title").getValue())
+                    {
 						HTMLForms.getField("rewrited_title").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("rewrited_title").disable();
 					}'
 				]]
@@ -108,9 +111,12 @@ class SmalladsItemFormController extends DefaultModuleController
 			[
 				'description' => StringVars::replace_vars($this->lang['smallads.form.enable.summary.clue'], ['number' => SmalladsConfig::load()->get_characters_number_to_cut()]),
 				'events' => ['click' => '
-					if (HTMLForms.getField("enable_summary").getValue()) {
+					if (HTMLForms.getField("enable_summary").getValue())
+                    {
 						HTMLForms.getField("summary").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("summary").disable();
 					}'
 				]
@@ -137,28 +143,36 @@ class SmalladsItemFormController extends DefaultModuleController
 		));
 
 		// County
-		if($this->config->is_location_displayed()) {
-			if($this->config->is_googlemaps_available()) {
+		if($this->config->is_location_displayed())
+        {
+			if($this->config->is_googlemaps_available())
+            {
 				$location_value = TextHelper::deserialize($this->item->get_location());
 
 				$location = '';
 				if (is_array($location_value) && isset($location_value['address']))
 					$location = $location_value['address'];
 				else if (!is_array($location_value))
+                {
 					$location = $location_value;
+                }
 
 				$fieldset->add_field(new GoogleMapsFormFieldSimpleAddress('location', $this->lang['location'], $location,
 					['description' => $this->lang['location.clue']]
 				));
 			}
-			else {
+			else
+            {
 				$location = $this->item->get_location();
 				$fieldset->add_field(new FormFieldSimpleSelectChoice('location', $this->lang['county'], $location, $this->list_counties(),
 					[
 						'events' => ['change' =>
-							'if (HTMLForms.getField("location").getValue() == "other") {
+							'if (HTMLForms.getField("location").getValue() == "other")
+                            {
 								HTMLForms.getField("other_location").enable();
-							} else {
+							}
+                            else
+                            {
 								HTMLForms.getField("other_location").disable();
 							}'
 						]
@@ -180,14 +194,19 @@ class SmalladsItemFormController extends DefaultModuleController
 		$other_fieldset->add_field(new FormFieldCheckbox('displayed_author_name', $this->lang['form.display.author'], $this->item->get_displayed_author_name(),
 			[
 				'events' => ['click' => '
-					if (HTMLForms.getField("displayed_author_name").getValue()) {
+					if (HTMLForms.getField("displayed_author_name").getValue())
+                    {
 						HTMLForms.getField("enabled_author_name_customization").enable();
-						if (HTMLForms.getField("enabled_author_name_customization").getValue()) {
+						if (HTMLForms.getField("enabled_author_name_customization").getValue())
+                        {
 							HTMLForms.getField("custom_author_name").enable();
 						}
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("enabled_author_name_customization").disable();
-						if (HTMLForms.getField("enabled_author_name_customization").getValue()) {
+						if (HTMLForms.getField("enabled_author_name_customization").getValue())
+                        {
 							HTMLForms.getField("custom_author_name").disable();
 						}
 					}'
@@ -199,9 +218,12 @@ class SmalladsItemFormController extends DefaultModuleController
 			[
 				'hidden' => ($request->is_post_method() ? !$request->get_postbool(self::class . '_displayed_author_name', false) : !$this->item->is_displayed_author_name()),
 				'events' => ['click' => '
-					if (HTMLForms.getField("enabled_author_name_customization").getValue()) {
+					if (HTMLForms.getField("enabled_author_name_customization").getValue())
+                    {
 						HTMLForms.getField("custom_author_name").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("custom_author_name").disable();
 					}'
 				]
@@ -232,14 +254,19 @@ class SmalladsItemFormController extends DefaultModuleController
 				$other_fieldset->add_field(new FormFieldCheckbox('displayed_author_email', $this->lang['smallads.form.display.author.email'], $this->item->get_displayed_author_email(),
 					[
 						'events' => ['click' => '
-							if (HTMLForms.getField("displayed_author_email").getValue()) {
+							if (HTMLForms.getField("displayed_author_email").getValue())
+                            {
 								HTMLForms.getField("enabled_author_email_customization").enable();
-									if (HTMLForms.getField("enabled_author_email_customization").getValue()) {
+									if (HTMLForms.getField("enabled_author_email_customization").getValue())
+                                    {
 										HTMLForms.getField("custom_author_email").enable();
 									}
-							} else {
+							}
+                            else
+                            {
 								HTMLForms.getField("enabled_author_email_customization").disable();
-									if (HTMLForms.getField("enabled_author_email_customization").getValue()) {
+									if (HTMLForms.getField("enabled_author_email_customization").getValue())
+                                    {
 										HTMLForms.getField("custom_author_email").disable();
 									}
 							}'
@@ -252,9 +279,12 @@ class SmalladsItemFormController extends DefaultModuleController
 						'description' => $this->lang['smallads.form.author.email.customization.clue'],
 						'hidden' => ($request->is_post_method() ? !$request->get_postbool(self::class . '_displayed_author_email', false) : !$this->item->is_displayed_author_email()),
 						'events' => ['click' => '
-							if (HTMLForms.getField("enabled_author_email_customization").getValue()) {
+							if (HTMLForms.getField("enabled_author_email_customization").getValue())
+                            {
 								HTMLForms.getField("custom_author_email").enable();
-							} else {
+							}
+                            else
+                            {
 								HTMLForms.getField("custom_author_email").disable();
 							}'
 						]
@@ -271,9 +301,12 @@ class SmalladsItemFormController extends DefaultModuleController
 				$other_fieldset->add_field(new FormFieldCheckbox('displayed_author_phone', $this->lang['smallads.form.display.author.phone'], $this->item->get_displayed_author_phone(),
 					[
 						'events' => ['click' => '
-							if (HTMLForms.getField("displayed_author_phone").getValue()) {
+							if (HTMLForms.getField("displayed_author_phone").getValue())
+                            {
 								HTMLForms.getField("author_phone").enable();
-							} else {
+							}
+                            else
+                            {
 								HTMLForms.getField("author_phone").disable();
 							}'
 						]
@@ -335,13 +368,17 @@ class SmalladsItemFormController extends DefaultModuleController
 				],
 				[
 					'events' => ['change' => '
-						if (HTMLForms.getField("publication_state").getValue() == 2) {
+						if (HTMLForms.getField("publication_state").getValue() == 2)
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").show();
 							HTMLForms.getField("end_date_enable").enable();
-							if (HTMLForms.getField("end_date_enable").getValue()) {
+							if (HTMLForms.getField("end_date_enable").getValue())
+                            {
 								HTMLForms.getField("publishing_end_date").enable();
 							}
-						} else {
+						}
+                        else
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").hide();
 							HTMLForms.getField("end_date_enable").disable();
 							HTMLForms.getField("publishing_end_date").disable();
@@ -358,9 +395,12 @@ class SmalladsItemFormController extends DefaultModuleController
 				[
 					'hidden' => ($request->is_post_method() ? ($request->get_postint(self::class . '_publishing_state', 0) != SmalladsItem::DEFERRED_PUBLICATION) : ($this->item->get_publishing_state() != SmalladsItem::DEFERRED_PUBLICATION)),
 					'events' => ['click' => '
-						if (HTMLForms.getField("end_date_enable").getValue()) {
+						if (HTMLForms.getField("end_date_enable").getValue())
+                        {
 							HTMLForms.getField("publishing_end_date").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("publishing_end_date").disable();
 						}'
 					]
@@ -391,14 +431,14 @@ class SmalladsItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-    private function get_duplication_source()
+    private function get_duplication_source(): string
     {
         $url = GeneralConfig::load()->get_site_url() . SmalladsService::get_item($this->request->get_value('id'))->get_item_url();
         $title = SmalladsService::get_item($this->request->get_value('id'))->get_title();
         return StringVars::replace_vars($this->lang['common.duplication.source'], ['url' => $url, 'title' => $title]);
     }
 
-	private function smallad_type_list()
+	private function smallad_type_list(): array
 	{
 		$options = [];
 		$this->config = SmalladsConfig::load();
@@ -436,7 +476,7 @@ class SmalladsItemFormController extends DefaultModuleController
 	// 	return $options;
 	// }
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
 		{
@@ -460,13 +500,13 @@ class SmalladsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): SmalladsItem
 	{
 		if ($this->item === null)
 		{
@@ -493,7 +533,7 @@ class SmalladsItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -513,7 +553,7 @@ class SmalladsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function list_counties()
+	private function list_counties(): array
 	{
 		$installed_lang = LangsManager::get_lang(LangsManager::get_default_lang())->get_configuration()->get_name();
 		$options = [];
@@ -531,7 +571,7 @@ class SmalladsItemFormController extends DefaultModuleController
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.2A'], '2A');
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.2B'], '2B');
 				}
-				else if ($i == 96)
+				elseif ($i == 96)
 				{
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.971'], '971');
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.972'], '972');
@@ -542,7 +582,7 @@ class SmalladsItemFormController extends DefaultModuleController
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.977'], '977');
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.978'], '978');
 				}
-				else if ($i == 97)
+				elseif ($i == 97)
 				{
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.984'], '984');
 					$options[] = new FormFieldSelectChoiceOption($this->lang['county.986'], '986');
@@ -565,24 +605,34 @@ class SmalladsItemFormController extends DefaultModuleController
 		return $options;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->item->set_title($this->form->get_value('title'));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$this->item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$this->item->set_summary(($this->form->get_value('enable_summary') ? $this->form->get_value('summary') : ''));
 
         if ($this->is_duplication)
+        {
             $this->item->set_content($this->form->get_value('content') . $this->get_duplication_source());
+        }
         else
+        {
             $this->item->set_content($this->form->get_value('content'));
+        }
 
 		if(empty($this->form->get_value('price')))
+        {
 			$this->item->set_price('0');
+        }
 		else
+        {
 			$this->item->set_price($this->form->get_value('price'));
+        }
 
 		$this->item->set_smallad_type($this->form->get_value('smallad_type')->get_raw_value());
 		// $this->item->set_brand($this->form->get_value('brand')->get_raw_value());
@@ -592,21 +642,32 @@ class SmalladsItemFormController extends DefaultModuleController
 		if($this->config->is_max_weeks_number_displayed())
 		{
 			if(empty($this->form->get_value('max_weeks')) || $this->form->get_value('max_weeks') === 0)
+            {
 				$this->item->set_max_weeks(SmalladsConfig::load()->get_max_weeks_number());
+            }
 			else
+            {
 				$this->item->set_max_weeks($this->form->get_value('max_weeks'));
+            }
 		}
 
 		if($this->config->is_location_displayed()) {
-			if($this->config->is_googlemaps_available()){
+			if($this->config->is_googlemaps_available())
+            {
 				$this->item->set_location($this->form->get_value('location'));
-			} else {
+			}
+            else
+            {
 				$location = $this->form->get_value('location')->get_raw_value();
 				$this->item->set_location($location);
 				if ($location === 'other')
+                {
 					$this->item->set_other_location($this->form->get_value('other_location'));
+                }
 				else
+                {
 					$this->item->set_other_location('');
+                }
 			}
 		}
 
@@ -614,7 +675,9 @@ class SmalladsItemFormController extends DefaultModuleController
 		$this->item->set_displayed_author_phone($displayed_author_phone);
 
 		if ($this->item->get_displayed_author_phone() == true)
+        {
 			$this->item->set_author_phone($this->form->get_value('author_phone'));
+        }
 
 		$displayed_author_pm = $this->form->get_value('displayed_author_pm') ? $this->form->get_value('displayed_author_pm') : SmalladsItem::NOT_DISPLAYED_AUTHOR_PM;
 		$this->item->set_displayed_author_pm($displayed_author_pm);
@@ -623,35 +686,48 @@ class SmalladsItemFormController extends DefaultModuleController
 		$this->item->set_displayed_author_email($displayed_author_email);
 
 		if ($this->item->get_displayed_author_email() == true)
+        {
 			$this->item->set_custom_author_email(($this->form->get_value('custom_author_email') && $this->form->get_value('custom_author_email') !== $this->item->get_author_user()->get_email() ? $this->form->get_value('custom_author_email') : ''));
+        }
 
 		$displayed_author_name = $this->form->get_value('displayed_author_name') ? $this->form->get_value('displayed_author_name') : SmalladsItem::NOT_DISPLAYED_AUTHOR_NAME;
 		$this->item->set_displayed_author_name($displayed_author_name);
 
 		if ($this->item->get_displayed_author_name() == true)
+        {
 			$this->item->set_custom_author_name(($this->form->get_value('custom_author_name') && $this->form->get_value('custom_author_name') !== $this->item->get_author_user()->get_display_name() ? $this->form->get_value('custom_author_name') : ''));
+        }
 
 		$this->item->set_sources($this->form->get_value('sources'));
 		$this->item->set_carousel($this->form->get_value('carousel'));
 
 		if($this->item->get_id() !== null)
+        {
 			$this->item->set_completed($this->form->get_value('completed'));
+        }
 
-		if ($this->item->is_archived()) {
+		if ($this->item->is_archived())
+        {
 			if ($this->form->get_value('unarchived'))
+            {
 				$this->item->set_archived(SmalladsItem::NOT_ARCHIVED);
+            }
 		}
 
 		if (!CategoriesAuthorizationsService::check_authorizations($this->item->get_id_category())->moderation())
 		{
 			if ($this->item->get_id() === null)
+            {
 				$this->item->set_creation_date(new Date());
+            }
 
 			$this->item->set_rewrited_title(Url::encode_rewrite($this->item->get_title()));
 			$this->item->clean_publication_start_and_end_date();
 
 			if (CategoriesAuthorizationsService::check_authorizations($this->item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($this->item->get_id_category())->write())
+            {
 				$this->item->set_publishing_state(SmalladsItem::NOT_PUBLISHED);
+            }
 		}
 		else
 		{
@@ -685,7 +761,9 @@ class SmalladsItemFormController extends DefaultModuleController
 				}
 
 				if (!in_array($start_date->get_timestamp(), $deferred_operations))
+                {
 					$deferred_operations[] = $start_date->get_timestamp();
+                }
 
 				if ($this->form->get_value('end_date_enable'))
 				{
@@ -700,7 +778,9 @@ class SmalladsItemFormController extends DefaultModuleController
 					}
 
 					if (!in_array($end_date->get_timestamp(), $deferred_operations))
+                    {
 						$deferred_operations[] = $end_date->get_timestamp();
+                    }
 				}
 				else
 				{
@@ -722,7 +802,9 @@ class SmalladsItemFormController extends DefaultModuleController
 			$this->item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($this->item->get_properties(), ['item_url' => $this->item->get_item_url()]));
+            }
 		}
 		elseif ($this->is_duplication)
 		{
@@ -734,7 +816,9 @@ class SmalladsItemFormController extends DefaultModuleController
 			$this->item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($this->item->get_properties(), ['item_url' => $this->item->get_item_url()]));
+            }
 		}
 		else
 		{
@@ -743,7 +827,9 @@ class SmalladsItemFormController extends DefaultModuleController
 			SmalladsService::update($this->item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($this->item->get_properties(), ['item_url' => $this->item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($this->item);
@@ -753,16 +839,20 @@ class SmalladsItemFormController extends DefaultModuleController
 		SmalladsService::clear_cache();
 	}
 
-	private function contribution_actions(SmalladsItem $item)
+	private function contribution_actions(SmalladsItem $item): void
 	{
+        $contribution = new Contribution();
 		if ($this->is_contributor_member())
 		{
-			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item)
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
 			else
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('edition_description')));
+            }
 
 			$contribution->set_entitled($item->get_title());
 			$contribution->set_fixing_url(SmalladsUrlBuilder::edit_item($item->get_id())->relative());
@@ -792,7 +882,7 @@ class SmalladsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$category = $this->item->get_category();
 
@@ -803,20 +893,28 @@ class SmalladsItemFormController extends DefaultModuleController
 		elseif ($this->item->is_published())
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(SmalladsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title()), StringVars::replace_vars($this->lang['smallads.message.success.add'], ['title' => $this->item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : SmalladsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title())), StringVars::replace_vars($this->lang['smallads.message.success.edit'], ['title' => $this->item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(SmalladsUrlBuilder::display_pending_items(), StringVars::replace_vars($this->lang['smallads.message.success.add'], ['title' => $this->item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : SmalladsUrlBuilder::display_pending_items()), StringVars::replace_vars($this->lang['smallads.message.success.edit'], ['title' => $this->item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$location_name = $this->is_duplication ? 'smallads-duplicate-' : 'smallads-edit-';
 		$location_id = $this->item->get_id() ? $location_name . $this->item->get_id() : '';
@@ -839,7 +937,9 @@ class SmalladsItemFormController extends DefaultModuleController
 			$page_title = $this->is_duplication ? $this->lang['smallads.duplicate.item'] : $this->lang['smallads.edit.item'];
             $page_url = $this->is_duplication ? SmalladsUrlBuilder::duplicate_item($this->item->get_id()) : SmalladsUrlBuilder::edit_item($this->item->get_id());
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($page_title . ': ' . $this->item->get_title(), $this->lang['smallads.module.title']);
 			$graphical_environment->get_seo_meta_data()->set_description($page_title);
@@ -849,7 +949,9 @@ class SmalladsItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), SmalladsUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $this->item->get_category();
 			$breadcrumb->add($this->item->get_title(), SmalladsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title()));

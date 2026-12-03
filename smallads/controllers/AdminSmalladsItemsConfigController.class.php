@@ -3,7 +3,7 @@
  * @copyright    &copy; 2005-2025 PHPBoost
  * @license      https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author       Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version      PHPBoost 6.0 - last update: 2026 05 19
+ * @version      PHPBoost 6.0 - last update: 2026 12 03
  * @since        PHPBoost 5.1 - 2019 11 04
  * @author       Julien BRISWALTER <j1.seth@phpboost.com>
  * @author       Mipel <mipel@phpboost.com>
@@ -11,9 +11,9 @@
 
 class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 {
-	private $comments_config;
+	private CommentsConfig $comments_config;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSmalladsDisplayResponse
 	{
 		$this->init();
 
@@ -32,12 +32,12 @@ class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 		return new AdminSmalladsDisplayResponse($this->view, $this->lang['smallads.items.config']);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -58,9 +58,12 @@ class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 			[
 				'class'=> 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("max_weeks_number_displayed").getValue()) {
+					if (HTMLForms.getField("max_weeks_number_displayed").getValue())
+                    {
 						HTMLForms.getField("max_weeks_number").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("max_weeks_number").disable();
 					}'
 				]
@@ -111,9 +114,12 @@ class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("enabled_items_suggestions").getValue()) {
+					if (HTMLForms.getField("enabled_items_suggestions").getValue())
+                    {
 						HTMLForms.getField("suggested_items_nb").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("suggested_items_nb").disable();
 					}'
 				]
@@ -149,7 +155,7 @@ class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_currency($this->form->get_value('currency')->get_raw_value());
 
@@ -162,40 +168,64 @@ class AdminSmalladsItemsConfigController extends DefaultAdminModuleController
 			$this->config->set_max_weeks_number($this->form->get_value('max_weeks_number'));
 		}
 		else
+        {
 			$this->config->hide_max_weeks_number();
+        }
 
 		$this->config->set_display_delay_before_delete($this->form->get_value('display_delay_before_delete'));
 
 		if ($this->form->get_value('contact_level'))
+        {
 			$this->config->visitor_allowed_to_contact();
+        }
 		else
+        {
 			$this->config->visitor_not_allowed_to_contact();
+        }
 
 		if ($this->form->get_value('display_email_enabled'))
+        {
 			$this->config->display_email();
+        }
 		else
+        {
 			$this->config->hide_email();
+        }
 
 		if ($this->form->get_value('display_pm_enabled'))
+        {
 			$this->config->display_pm();
+        }
 		else
+        {
 			$this->config->hide_pm();
+        }
 
 		if ($this->form->get_value('display_phone_enabled'))
+        {
 			$this->config->display_phone();
+        }
 		else
+        {
 			$this->config->hide_phone();
+        }
 
 		$this->config->set_enabled_items_suggestions($this->form->get_value('enabled_items_suggestions'));
 		if($this->form->get_value('enabled_items_suggestions'))
+        {
 			$this->config->set_suggested_items_nb($this->form->get_value('suggested_items_nb'));
+        }
 
 		$this->config->set_enabled_navigation_links($this->form->get_value('enabled_navigation_links'));
 
 		if ($this->form->get_value('display_location_enabled'))
+        {
 			$this->config->display_location();
+        }
 		else
+        {
 			$this->config->hide_location();
+        }
 
 		$this->config->set_default_content($this->form->get_value('default_content'));
 

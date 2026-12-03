@@ -3,19 +3,17 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 11
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.0 - 2016 02 02
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class SmalladsCache implements CacheData
 {
-	private $items = [];
+	private array $items = [];
 
-	/**
-	 * {@inheritdoc}
-		*/
-	public function synchronize(): void {
+	public function synchronize(): void
+    {
 		$this->items = [];
 		$now = new Date();
 
@@ -24,7 +22,8 @@ class SmalladsCache implements CacheData
 			FROM ' . SmalladsSetup::$smallads_table . ' smallads
 			WHERE (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
 			ORDER BY creation_date DESC
-			LIMIT :module_mini_items_nb OFFSET 0', [
+			LIMIT :module_mini_items_nb OFFSET 0
+            ', [
 				'timestamp_now' => $now->get_timestamp(),
 				'module_mini_items_nb' => (int)SmalladsConfig::load()->get_mini_menu_items_nb()
 		]);
@@ -36,17 +35,17 @@ class SmalladsCache implements CacheData
 		$result->dispose();
 	}
 
-	public function get_items()
+	public function get_items(): array
 	{
 		return $this->items;
 	}
 
-	public function item_exists($id)
+	public function item_exists(int $id): bool
 	{
 		return array_key_exists($id, $this->items);
 	}
 
-	public function get_item($id)
+	public function get_item(int $id): ?SmalladsItem
 	{
 		if ($this->item_exists($id))
 		{
@@ -55,7 +54,7 @@ class SmalladsCache implements CacheData
 		return null;
 	}
 
-	public function get_items_number()
+	public function get_items_number(): int
 	{
 		return count($this->items);
 	}
@@ -64,7 +63,7 @@ class SmalladsCache implements CacheData
 	 * Loads and returns the smallads cached data.
 		* @return SmalladsCache The cached data
 		*/
-	public static function load()
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'smallads', 'minimenu');
 	}
@@ -72,7 +71,7 @@ class SmalladsCache implements CacheData
 	/**
 	 * Invalidates the current smallads cached data.
 		*/
-	public static function invalidate()
+	public static function invalidate(): void
 	{
 		CacheManager::invalidate('smallads', 'minimenu');
 	}

@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class AdminSmalladsMiniMenuConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSmalladsDisplayResponse
 	{
 		$this->build_form();
 
@@ -27,7 +27,7 @@ class AdminSmalladsMiniMenuConfigController extends DefaultAdminModuleController
 		return new AdminSmalladsDisplayResponse($this->view, $this->lang['smallads.mini.config']);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -49,10 +49,13 @@ class AdminSmalladsMiniMenuConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("mini_menu_autoplay").getValue()) {
+					if (HTMLForms.getField("mini_menu_autoplay").getValue())
+                    {
 						HTMLForms.getField("mini_menu_autoplay_speed").enable();
 						HTMLForms.getField("mini_menu_autoplay_hover").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("mini_menu_autoplay_speed").disable();
 						HTMLForms.getField("mini_menu_autoplay_hover").disable();
 					}'
@@ -81,7 +84,7 @@ class AdminSmalladsMiniMenuConfigController extends DefaultAdminModuleController
 	}
 
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_mini_menu_items_nb($this->form->get_value('mini_menu_items_nb'));
 		$this->config->set_mini_menu_animation_speed($this->form->get_value('mini_menu_animation_speed'));
@@ -91,9 +94,13 @@ class AdminSmalladsMiniMenuConfigController extends DefaultAdminModuleController
 			$this->config->play_mini_menu_autoplay();
 			$this->config->set_mini_menu_autoplay_speed($this->form->get_value('mini_menu_autoplay_speed'));
 			if ($this->form->get_value('mini_menu_autoplay_hover'))
+            {
 				$this->config->play_mini_menu_autoplay_hover();
+            }
 			else
+            {
 				$this->config->stop_mini_menu_autoplay_hover();
+            }
 		}
 		else
 		{

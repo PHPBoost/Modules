@@ -133,7 +133,7 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	public function execute()
+	public function execute(): void
 	{
 		parent::execute();
 		if (ModulesManager::is_module_installed('smallads'))
@@ -147,19 +147,21 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 			}
 
 			if (in_array(PREFIX . 'smallads', $tables))
+            {
 				$this->update_smallads_table();
+            }
 
 			$this->delete_old_mini_menu();
 			self::pics_to_upload();
 		}
 	}
 
-	private function create_smallads_cats_table()
+	private function create_smallads_cats_table(): void
 	{
 		RichCategory::create_categories_table(PREFIX . 'smallads_cats');
 	}
 
-	private function insert_smallads_cats_data()
+	private function insert_smallads_cats_data(): void
 	{
 		$messages = LangLoader::get('install', 'smallads');
 		$this->querier->insert(PREFIX . 'smallads_cats', [
@@ -174,14 +176,15 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 		]);
 	}
 
-	private function update_smallads_table()
+	private function update_smallads_table(): void
 	{
 		$folder = new Folder(PATH_TO_ROOT . '/modules/smallads/pics/');
 		if ($folder->exists())
 		{
 			$messages = LangLoader::get('install', 'smallads');
 			$result = $this->querier->select_rows(PREFIX . 'smallads', ['id', 'title']);
-			while ($row = $result->fetch()) {
+			while ($row = $result->fetch())
+            {
 				$this->querier->update(PREFIX . 'smallads', [
 					'rewrited_title' => Url::encode_rewrite($row['title']),
 					'smallad_type' => Url::encode_rewrite($messages['default.smallad.type']),
@@ -192,12 +195,14 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 		}
 	}
 
-	private function delete_old_mini_menu()
+	private function delete_old_mini_menu(): void
 	{
 		$menu_id = 0;
-		try {
+		try
+        {
 			$menu_id = $this->querier->get_column_value(DB_TABLE_MENUS, 'id', 'WHERE title = "smallads/SmalladsModuleMiniMenu"');
-		} catch (RowNotFoundException $e) {}
+		}
+        catch (RowNotFoundException $e) {}
 
 		if ($menu_id)
 		{
@@ -207,7 +212,7 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 		}
 	}
 
-	private static function pics_to_upload()
+	private static function pics_to_upload(): void
 	{
 		// Move pics content to upload and delete pics
 		$source = PATH_TO_ROOT . '/modules/smallads/pics/';
@@ -215,10 +220,14 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 		if ($folder->exists())
 		{
 			$dest = PATH_TO_ROOT . '/upload/';
-			if (is_dir($source)) {
-				if ($dh = opendir($source)) {
-					while (($file = readdir($dh)) !== false) {
-						if ($file != '.' && $file != '..') {
+			if (is_dir($source))
+            {
+				if ($dh = opendir($source))
+                {
+					while (($file = readdir($dh)) !== false)
+                    {
+						if ($file != '.' && $file != '..')
+                        {
 							rename($source . $file, $dest . $file);
 						}
 					}
@@ -229,12 +238,16 @@ class SmalladsModuleUpdateVersion extends ModuleUpdateVersion
 
 			// update thumbnail_url files to /upload/files
 			$result = PersistenceContext::get_querier()->select_rows(PREFIX . 'smallads', ['id', 'thumbnail_url']);
-			while ($row = $result->fetch()) {
-				if ($row['thumbnail_url'] != "") {
+			while ($row = $result->fetch())
+            {
+				if ($row['thumbnail_url'] != "")
+                {
 					PersistenceContext::get_querier()->update(PREFIX . 'smallads', [
 						'thumbnail_url' => '/upload/' . $row['thumbnail_url'],
 					], 'WHERE id = :id', ['id' => $row['id']]);
-				} else {
+				}
+                else
+                {
 					PersistenceContext::get_querier()->update(PREFIX . 'smallads', [
 						'thumbnail_url' => '/smallads/templates/images/no-thumb.webp',
 					], 'WHERE id = :id', ['id' => $row['id']]);

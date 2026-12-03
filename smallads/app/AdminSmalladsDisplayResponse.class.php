@@ -8,7 +8,7 @@
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
-class SmalladsAdminMenu extends AdminMenuDisplayResponse
+class AdminSmalladsDisplayResponse extends AdminMenuDisplayResponse
 {
 	public function __construct(View $view, string $page_title)
 	{

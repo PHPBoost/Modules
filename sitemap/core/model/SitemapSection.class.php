@@ -14,11 +14,11 @@ class SitemapSection extends SitemapElement
 	/**
 	 * @var SitemapLink Link associated to the section
 	 */
-	protected $link;
+	protected SitemapLink $link;
 	/**
 	 * @var SitemapElement[] List of the elements contained by the module map
 	 */
-	protected $elements = [];
+	protected array $elements = [];
 
 	/**
 	 * Builds a SitemapSection object
@@ -29,7 +29,7 @@ class SitemapSection extends SitemapElement
 		$this->set_link($link);
 	}
 
-	public function get_name()
+	public function get_name(): string
 	{
 		return $this->link->get_name();
 	}
@@ -38,7 +38,7 @@ class SitemapSection extends SitemapElement
 	 * Returns the link associated to the section
 	 * @return SitemapLink the link
 	 */
-	public function get_link()
+	public function get_link(): SitemapLink
 	{
 		return $this->link;
 	}
@@ -47,7 +47,7 @@ class SitemapSection extends SitemapElement
 	 * Sets the link associated to the section
 	 * @param SitemapLink $link the link
 	 */
-	public function set_link(SitemapLink  $link)
+	public function set_link(SitemapLink  $link): void
 	{
 		$this->link = $link;
 	}
@@ -56,7 +56,7 @@ class SitemapSection extends SitemapElement
 	 * @warning the description is not protected for XML displaying (but usefulless in sitemap.xml)
 	 * @param int $depth The depth of the element
 	 */
-	public function set_depth($depth)
+	public function set_depth(int $depth): void
 	{
 		parent::set_depth($depth);
 		//We set the depth to all the sections contained by the module map
@@ -70,7 +70,7 @@ class SitemapSection extends SitemapElement
 	 * Adds an elemement to the section
 	 * @param SitemapElement $element element to add
 	 */
-	public function add($element)
+	public function add(SitemapElement $element): void
 	{
 		//We assign to the element its depth
 		$element->set_depth($this->depth + 1);
@@ -91,7 +91,7 @@ class SitemapSection extends SitemapElement
 	 * @param SitemapExportConfig $export_config Export configuration
 	 * @return Template the exported section
 	 */
-	public function export(SitemapExportConfig  $export_config)
+	public function export(SitemapExportConfig  $export_config): Template
 	{
 		//We get the stream in which we are going to write
 		$template = $export_config->get_section_stream();

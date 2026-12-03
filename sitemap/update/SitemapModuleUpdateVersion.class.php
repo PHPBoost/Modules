@@ -12,7 +12,7 @@ class SitemapModuleUpdateVersion extends ModuleUpdateVersion
 	public function __construct()
 	{
 		parent::__construct('sitemap');
-		
+
 		self::$delete_old_files_list = [
 			'/phpboost/SitemapHomePageExtensionPoint.class.php'
 		];

@@ -6,7 +6,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 24
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 06 16
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -17,18 +17,18 @@ class ModuleMap extends SitemapSection
 	/**
 	 * @var string Description of the module
 	 */
-	private $description = '';
+	private string $description = '';
 	/**
 	 * @var string id of the corresponding module
 	 */
-	private $module_id;
+	private string $module_id;
 
 	/**
 	 * Builds a ModuleMap object
 	 * @param SitemapLink $link Link associated to the root of the module
 	 * @param string $module_id Id of the corresponding module
 	 */
-	public function __construct(SitemapLink  $link, $module_id = '')
+	public function __construct(SitemapLink  $link, string $module_id = '')
 	{
 		parent::__construct($link);
 		$this->module_id = $module_id;
@@ -38,7 +38,7 @@ class ModuleMap extends SitemapSection
 	 * Return the module description
 	 * @return string
 	 */
-	public function get_description()
+	public function get_description(): string
 	{
 		return $this->description;
 	}
@@ -47,7 +47,7 @@ class ModuleMap extends SitemapSection
 	 * Sets the description of the module
 	 * @param string $description Description of the module
 	 */
-	public function set_description($description)
+	public function set_description(string $description): void
 	{
 		$this->description = $description;
 	}
@@ -70,7 +70,7 @@ class ModuleMap extends SitemapSection
 	 * @param SitemapExportConfig $export_config export configuration
 	 * @return Template the template
 	 */
-	public function export(SitemapExportConfig $export_config)
+	public function export(SitemapExportConfig $export_config): Template
 	{
 		//We get the stream in which we are going to write
 		$template = $export_config->get_module_map_stream();
@@ -78,18 +78,20 @@ class ModuleMap extends SitemapSection
 		$module_icon = new File(PATH_TO_ROOT . '/modules/' . $this->get_module_id() . '/' . $this->get_module_id() . '.png');
 		$is_picture = false;
 		if($module_icon->exists())
+        {
 			$is_picture = true;
+        }
 
 		$template->put_all([
-			'C_ICON_IS_PICTURE'   => $is_picture,
-			'MODULE_ID' => $this->get_module_id(),
-			'C_MODULE_ID' => $this->get_module_id() != '',
-			'MODULE_NAME' => TextHelper::htmlspecialchars($this->get_name(), ENT_QUOTES),
+			'C_ICON_IS_PICTURE'  => $is_picture,
+			'MODULE_ID'          => $this->get_module_id(),
+			'C_MODULE_ID'        => $this->get_module_id() != '',
+			'MODULE_NAME'        => TextHelper::htmlspecialchars($this->get_name(), ENT_QUOTES),
 			'MODULE_DESCRIPTION' => FormatingHelper::second_parse($this->description ?? ''),
-            'MODULE_URL' => !empty($this->link) ? $this->link->get_url() : '',
-			'FA_ICON' => $this->get_module_id() != '' ? ModulesManager::get_module($this->get_module_id())->get_configuration()->get_fa_icon() : 'fa fa-cube',
-			'DEPTH' => $this->depth,
-            'C_MODULE_MAP' => true
+            'MODULE_URL'         => !empty($this->link) ? $this->link->get_url() : '',
+			'FA_ICON'            => $this->get_module_id() != '' ? ModulesManager::get_module($this->get_module_id())->get_configuration()->get_fa_icon() : 'fa fa-cube',
+			'DEPTH'              => $this->depth,
+            'C_MODULE_MAP'       => true
 		]);
 
 		if ($this->link != null)
@@ -111,7 +113,7 @@ class ModuleMap extends SitemapSection
 	 * Returns the corresponding module's identifier
 	 * @return string The identifier
 	 */
-	public function get_module_id()
+	public function get_module_id(): string
 	{
 		return $this->module_id;
 	}

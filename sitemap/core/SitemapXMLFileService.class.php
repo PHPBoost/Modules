@@ -18,7 +18,7 @@ class SitemapXMLFileService
 	/**
 	 * Generates the sitemap.xml file if needed.
 	 */
-	public static function generate_if_needed()
+	public static function generate_if_needed(): void
 	{
 		if (self::is_xml_file_generation_enabled() && self::is_out_of_date())
 		{
@@ -29,7 +29,7 @@ class SitemapXMLFileService
 	/**
 	 * @return SitemapExportConfig
 	 */
-	public static function get_export_config()
+	public static function get_export_config(): SitemapExportConfig
 	{
 		$export_config = new SitemapExportConfig(
 			'sitemap/export/sitemap.xml.tpl',
@@ -43,19 +43,19 @@ class SitemapXMLFileService
 	 * Tells whether the sitemap.xml file automatical generation is enabled.
 	 * @return bool true if enabled, false otherwise
 	 */
-	public static function is_xml_file_generation_enabled()
+	public static function is_xml_file_generation_enabled(): bool
 	{
 		return SitemapConfig::load()->is_sitemap_xml_generation_enabled();
 	}
 
-	private static function is_out_of_date()
+	private static function is_out_of_date(): bool
 	{
 		$last_date = SitemapConfig::load()->get_last_generation_date();
 		$reference_date = self::get_reference_date();
 		return $last_date->is_anterior_to($reference_date);
 	}
 
-	private static function get_reference_date()
+	private static function get_reference_date(): Date
 	{
 		$reference_date = new Date();
 		$life_time = self::get_life_time();
@@ -63,7 +63,7 @@ class SitemapXMLFileService
 		return $reference_date;
 	}
 
-	public static function get_life_time()
+	public static function get_life_time(): int
 	{
 		return SitemapConfig::load()->get_sitemap_xml_life_time();
 	}
@@ -72,7 +72,7 @@ class SitemapXMLFileService
 	 * Generates if possible the file and if errors occur, writes them in the log file
 	 * without throwing any exception.
 	 */
-	public static function generate()
+	public static function generate(): void
 	{
 		try
 		{
@@ -94,7 +94,7 @@ class SitemapXMLFileService
 	 * Tries to generate the sitemap.xml file and throws an exception if it can't be done.
 	 * @throws IOException
 	 */
-	public static function try_to_generate()
+	public static function try_to_generate(): void
 	{
 		DBFactory::load_config();
 		$sitemap = SitemapService::get_public_sitemap();
@@ -107,11 +107,11 @@ class SitemapXMLFileService
 		self::update_last_generation_date();
 	}
 
-	private static function update_last_generation_date()
+	private static function update_last_generation_date(): void
 	{
 		$sitemap_config = SitemapConfig::load();
 		$sitemap_config->set_last_generation_date(new Date());
-		SitemapConfig::save($sitemap_config);
+		SitemapConfig::save();
 	}
 }
 ?>

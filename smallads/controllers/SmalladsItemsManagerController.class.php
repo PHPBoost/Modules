@@ -3,17 +3,17 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsItemsManagerController extends DefaultModuleController
 {
-	private $elements_number = 0;
-	private $ids = [];
+	private int $elements_number = 0;
+	private array $ids = [];
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -24,7 +24,7 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		return $this->generate_response($current_page);
 	}
 
-	private function build_table()
+	private function build_table(): int
 	{
 		$display_categories = CategoriesService::get_categories_manager()->get_categories_cache()->has_categories();
 
@@ -39,7 +39,9 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		];
 
 		if (!$display_categories)
+        {
 			unset($columns[1]);
+        }
 
 		$table_model = new SQLHTMLTableModel(SmalladsSetup::$smallads_table, 'items-manager', $columns, new HTMLTableSortingRule('creation_date', HTMLTableSortingRule::DESC));
 
@@ -50,7 +52,9 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		$table_model->add_filter(new HTMLTableDateLessThanOrEqualsToSQLFilter('creation_date', 'filter2', $this->lang['common.creation.date'] . ' ' . TextHelper::lcfirst($this->lang['common.maximum'])));
 		$table_model->add_filter(new HTMLTableAjaxUserAutoCompleteSQLFilter('display_name', 'filter3', $this->lang['common.author']));
 		if ($display_categories)
+        {
 			$table_model->add_filter(new HTMLTableCategorySQLFilter('filter4'));
+        }
 
 		$status_list = [Item::PUBLISHED => $this->lang['common.status.published.alt'], Item::NOT_PUBLISHED => $this->lang['common.status.draft'], Item::DEFERRED_PUBLICATION => $this->lang['common.status.deffered.date']];
 		$table_model->add_filter(new HTMLTableEqualsFromListSQLFilter('published', 'filter5', $this->lang['common.status.publication'], $status_list));
@@ -89,25 +93,32 @@ class SmalladsItemsManagerController extends DefaultModuleController
 			else
 			{
 				if ($item->get_publishing_start_date() != null)
+                {
 					$dates = $item->get_publishing_start_date()->format(Date::FORMAT_DAY_MONTH_YEAR);
+                }
 				else
 				{
 					if ($item->get_publishing_end_date() != null)
+                    {
 						$dates = $this->lang['common.until'] . ' ' . $item->get_publishing_end_date()->format(Date::FORMAT_DAY_MONTH_YEAR);
+                    }
 				}
 			}
 
 			$start_and_end_dates = new SpanHTMLElement($dates, [], 'smaller');
 
-			if($item->is_completed()) {
+			if($item->is_completed())
+            {
 				$final_status =  $this->lang['common.status.finished.alt'];
 				$final_status_class = 'bgc-full error';
 			}
-			else if ($item->is_archived()) {
+			else if ($item->is_archived())
+            {
 				$final_status =  $this->lang['common.status.archived.alt'];
 				$final_status_class = 'bgc-full warning';
 			}
-			else {
+			else
+            {
 				$final_status = '';
 				$final_status_class = '';
 			}
@@ -123,7 +134,9 @@ class SmalladsItemsManagerController extends DefaultModuleController
 			];
 
 			if (!$display_categories)
+            {
 				unset($row[1]);
+            }
 
 			$results[] = new HTMLTableRow($row);
 		}
@@ -134,7 +147,7 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		return $table->get_page_number();
 	}
 
-	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request)
+	private function execute_multiple_delete_if_needed(HTTPRequestCustom $request): void
 	{
 		if ($request->get_string('delete-selected-elements', false))
 		{
@@ -157,7 +170,7 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->moderation())
 		{
@@ -166,7 +179,7 @@ class SmalladsItemsManagerController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response($page = 1)
+	private function generate_response(int|string $page = 1): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 

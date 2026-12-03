@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
@@ -49,10 +49,12 @@ class SmalladsFeedProvider implements FeedProvider
                 LEFT JOIN '. SmalladsSetup::$smallads_cats_table .' cat ON cat.id = smallads.id_category
                 WHERE smallads.id_category IN :cats_ids
                 AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-                ORDER BY smallads.creation_date DESC', [
+                ORDER BY smallads.creation_date DESC
+                ', [
                     'cats_ids' => $ids_categories,
                     'timestamp_now' => $now->get_timestamp()
-            ]);
+                ]
+            );
 
 			foreach ($results as $row)
 			{

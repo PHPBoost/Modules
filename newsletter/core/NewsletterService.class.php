@@ -14,8 +14,7 @@ class NewsletterService
 {
 	private static array $lang;
 	public static string $errors;
-
-	private static CategoriesManager $streams_manager;
+	private static ?CategoriesManager $streams_manager = null;
 
 	public static function __static(): void
 	{

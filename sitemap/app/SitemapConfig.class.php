@@ -4,10 +4,10 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 11
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 3.0 - 2009 12 22
-* @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class SitemapConfig extends AbstractConfigData
@@ -16,7 +16,7 @@ class SitemapConfig extends AbstractConfigData
 	 * Returns the last generation date
 	 * @return Date the last generation date
 	 */
-	public function get_last_generation_date()
+	public function get_last_generation_date(): Date
 	{
 		return $this->get_property('last_generation_date');
 	}
@@ -25,7 +25,7 @@ class SitemapConfig extends AbstractConfigData
 	 * Sets the last generation date to a date
 	 * @param Date $date The date
 	 */
-	public function set_last_generation_date(Date $date)
+	public function set_last_generation_date(Date $date): void
 	{
 		$this->set_property('last_generation_date', $date);
 	}
@@ -35,7 +35,7 @@ class SitemapConfig extends AbstractConfigData
 	 * this duration (in number of days).
 	 * @return int The number of days of validity.
 	 */
-	public function get_sitemap_xml_life_time()
+	public function get_sitemap_xml_life_time(): int
 	{
 		return $this->get_property('sitemap_xml_life_time');
 	}
@@ -44,7 +44,7 @@ class SitemapConfig extends AbstractConfigData
 	 * Sets the sitemap.xml file time life.
 	 * @param int $num_days The number of days of validity.
 	 */
-	public function set_sitemap_xml_life_time($num_days)
+	public function set_sitemap_xml_life_time(int $num_days): void
 	{
 		$this->set_property('sitemap_xml_life_time', $num_days);
 	}
@@ -53,7 +53,7 @@ class SitemapConfig extends AbstractConfigData
 	 * Tells whether the sitemap.xml file generation is enabled.
 	 * @return bool true if it is, false otherwise.
 	 */
-	public function is_sitemap_xml_generation_enabled()
+	public function is_sitemap_xml_generation_enabled(): bool
 	{
 		return $this->get_property('enable_sitemap_xml');
 	}
@@ -61,7 +61,7 @@ class SitemapConfig extends AbstractConfigData
 	/**
 	 * Enables the sitemap.xml file generation.
 	 */
-	public function enable_sitemap_xml_generation()
+	public function enable_sitemap_xml_generation(): void
 	{
 		$this->set_property('enable_sitemap_xml', true);
 	}
@@ -69,20 +69,17 @@ class SitemapConfig extends AbstractConfigData
 	/**
 	 * Disables the sitemap.xml file generation.
 	 */
-	public function disable_sitemap_xml_generation()
+	public function disable_sitemap_xml_generation(): void
 	{
 		$this->set_property('enable_sitemap_xml', false);
 	}
 
-	/**
-	 * {@inheritdoc}
-	 */
 	public function get_default_values(): array
 	{
 		return [
-			'last_generation_date' => new Date(),
+			'last_generation_date'  => new Date(),
 			'sitemap_xml_life_time' => 3,
-			'enable_sitemap_xml' => false
+			'enable_sitemap_xml'    => false
 		];
 	}
 
@@ -90,7 +87,7 @@ class SitemapConfig extends AbstractConfigData
 	 * Returns the configuration.
 	 * @return SitemapConfig
 	 */
-	public static function load()
+	public static function load(): self
 	{
 		return ConfigManager::load(self::class, 'sitemap', 'config');
 	}
@@ -98,7 +95,7 @@ class SitemapConfig extends AbstractConfigData
 	/**
 	 * Saves the configuration in the database. Has it become persistent.
 	 */
-	public static function save()
+	public static function save(): void
 	{
 		ConfigManager::save('sitemap', self::load(), 'config');
 	}

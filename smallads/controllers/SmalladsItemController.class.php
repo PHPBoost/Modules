@@ -3,23 +3,23 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class SmalladsItemController extends DefaultModuleController
 {
-	private $category;
+	private mixed $category = null;
 
-	private $email_form;
+	private HTMLForm$email_form;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('smallads/SmalladsItemController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -30,7 +30,7 @@ class SmalladsItemController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function get_item()
+	private function get_item(): SmalladsItem
 	{
 		if ($this->item === null)
 		{
@@ -48,18 +48,20 @@ class SmalladsItemController extends DefaultModuleController
 				}
 			}
 			else
+            {
 				$this->item = new SmalladsItem();
+            }
 		}
 		return $this->item;
 	}
 
-	private function check_pending_items(HTTPRequestCustom $request)
+	private function check_pending_items(HTTPRequestCustom $request): void
 	{
 		if(!$this->item->is_published() && $this->item->is_archived())
 		{
 			$this->view->put('NOT_VISIBLE_MESSAGE', MessageHelper::display($this->lang['smallads.item.is.archived'], MessageHelper::ERROR));
 		}
-		else if (!$this->item->is_published())
+		elseif (!$this->item->is_published())
 		{
 			$this->view->put('NOT_VISIBLE_MESSAGE', MessageHelper::display(LangLoader::get_message('warning.element.not.visible', 'warning-lang'), MessageHelper::WARNING));
 		}
@@ -73,7 +75,7 @@ class SmalladsItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$comments_config = CommentsConfig::load();
 		$content_management_config = ContentManagementConfig::load();
@@ -110,13 +112,15 @@ class SmalladsItemController extends DefaultModuleController
 				$this->view->put('C_SMALLAD_EMAIL_SENT', true);
 			}
 			else
+            {
 				$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['smallads.message.error.email'], MessageHelper::ERROR, 5));
+            }
 		}
 
 		$this->view->put('EMAIL_FORM', $this->email_form->display());
 	}
 
-	private function build_sources_view()
+	private function build_sources_view(): void
 	{
 		$sources = $this->item->get_sources();
 		$nbr_sources = count($sources);
@@ -134,7 +138,7 @@ class SmalladsItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_carousel_view()
+	private function build_carousel_view(): void
 	{
 		$carousel = $this->item->get_carousel();
 		$nbr_pictures = count($carousel);
@@ -153,7 +157,7 @@ class SmalladsItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_keywords_view()
+	private function build_keywords_view(): void
 	{
 		$keywords = $this->item->get_keywords();
 		$nbr_keywords = count($keywords);
@@ -171,23 +175,26 @@ class SmalladsItemController extends DefaultModuleController
 		}
 	}
 
-	private function build_suggested_items(SmalladsItem $item)
+	private function build_suggested_items(SmalladsItem $item): void
 	{
 		$now = new Date();
 
-		$result = PersistenceContext::get_querier()->select('SELECT
-			id, title, id_category, rewrited_title, thumbnail_url, completed, archived, creation_date, update_date,
-			(2 * FT_SEARCH_RELEVANCE(title, :search_content) + FT_SEARCH_RELEVANCE(content, :search_content) / 3) AS relevance
-		FROM ' . SmalladsSetup::$smallads_table . '
-		WHERE (FT_SEARCH(title, :search_content) OR FT_SEARCH(content, :search_content)) AND id <> :excluded_id
-		AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-		AND completed = 0 AND archived = 0
-		ORDER BY relevance DESC LIMIT 0, :limit_nb', [
-			'excluded_id' => $item->get_id(),
-			'search_content' => $item->get_title() .','. $item->get_content(),
-			'timestamp_now' => $now->get_timestamp(),
-			'limit_nb' => (int)SmalladsConfig::load()->get_suggested_items_nb()
-		]);
+		$result = PersistenceContext::get_querier()->select('
+            SELECT
+                id, title, id_category, rewrited_title, thumbnail_url, completed, archived, creation_date, update_date,
+                (2 * FT_SEARCH_RELEVANCE(title, :search_content) + FT_SEARCH_RELEVANCE(content, :search_content) / 3) AS relevance
+            FROM ' . SmalladsSetup::$smallads_table . '
+            WHERE (FT_SEARCH(title, :search_content) OR FT_SEARCH(content, :search_content)) AND id <> :excluded_id
+            AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
+            AND completed = 0 AND archived = 0
+            ORDER BY relevance DESC LIMIT 0, :limit_nb
+            ', [
+                'excluded_id' => $item->get_id(),
+                'search_content' => $item->get_title() .','. $item->get_content(),
+                'timestamp_now' => $now->get_timestamp(),
+                'limit_nb' => (int)SmalladsConfig::load()->get_suggested_items_nb()
+            ]
+        );
 
 		$this->view->put('C_SUGGESTED_ITEMS', $result->get_rows_count() > 0 && SmalladsConfig::load()->get_enabled_items_suggestions());
 
@@ -206,7 +213,7 @@ class SmalladsItemController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function build_navigation_links(SmalladsItem $item)
+	private function build_navigation_links(SmalladsItem $item): void
 	{
 		$now = new Date();
 		$item_timestamp = $item->get_creation_date()->get_timestamp();
@@ -243,12 +250,16 @@ class SmalladsItemController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function build_email_form()
+	private function build_email_form(): void
 	{
 		if(!empty($this->item->get_custom_author_name()))
+        {
 			$author_name = $this->item->get_custom_author_name();
+        }
 		else
+        {
 			$author_name = $this->item->get_author_user()->get_display_name();
+        }
 
 		$email_form = new HTMLForm(self::class);
 
@@ -276,7 +287,7 @@ class SmalladsItemController extends DefaultModuleController
 		$this->email_form = $email_form;
 	}
 
-	private function send_item_email()
+	private function send_item_email(): bool
 	{
 		$item_message = '';
 		$item_subject = $this->item->get_title();
@@ -297,7 +308,7 @@ class SmalladsItemController extends DefaultModuleController
 		return $send_email->try_to_send($item_email);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -312,29 +323,29 @@ class SmalladsItemController extends DefaultModuleController
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case SmalladsItem::NOT_PUBLISHED:
 				if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case SmalladsItem::DEFERRED_PUBLICATION:
 				if (!$item->is_published() && ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL)))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			default:
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
-			break;
+                break;
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
@@ -350,7 +361,9 @@ class SmalladsItemController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), SmalladsUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
 		}
 		$breadcrumb->add($this->item->get_title(), SmalladsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title()));
 

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 3.0 - 2009 12 09
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class ViewSitemapController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$view = $this->build_view();
 
@@ -23,7 +23,7 @@ class ViewSitemapController extends DefaultModuleController
 		return $response;
 	}
 
-	private function build_view()
+	private function build_view(): FileTemplate
 	{
 		$config_html = new SitemapExportConfig(
 			'sitemap/export/sitemap.html.tpl',
@@ -40,7 +40,7 @@ class ViewSitemapController extends DefaultModuleController
 		return $view;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('sitemap');
 		return $object->build_view();

@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
 
 class AdminSmalladsUsageTermsController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSmalladsDisplayResponse
 	{
 		$this->build_form();
 
@@ -26,7 +26,7 @@ class AdminSmalladsUsageTermsController extends DefaultAdminModuleController
 		return new AdminSmalladsDisplayResponse($this->view, $this->lang['smallads.usage.terms.management']);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -37,9 +37,12 @@ class AdminSmalladsUsageTermsController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("usage_terms_displayed").getValue()) {
+					if (HTMLForms.getField("usage_terms_displayed").getValue())
+                    {
 						HTMLForms.getField("usage_terms").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("usage_terms").disable();
 					}'
 				]
@@ -60,7 +63,7 @@ class AdminSmalladsUsageTermsController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		if ($this->form->get_value('usage_terms_displayed'))
 		{
@@ -68,7 +71,9 @@ class AdminSmalladsUsageTermsController extends DefaultAdminModuleController
 			$this->config->set_usage_terms($this->form->get_value('usage_terms'));
 		}
 		else
+        {
 			$this->config->hide_usage_terms();
+        }
 
 		SmalladsConfig::save();
 		CategoriesService::get_categories_manager()->regenerate_cache();

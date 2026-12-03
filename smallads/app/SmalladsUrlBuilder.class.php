@@ -11,46 +11,30 @@
 class SmalladsUrlBuilder
 {
 
-	private static $dispatcher = '/smallads';
+	private static string $dispatcher = '/smallads';
 
     // Administration
-
-	/**
-	 * @return Url
-	 */
-	public static function categories_configuration()
+	public static function categories_configuration(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/display/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function items_configuration()
+	public static function items_configuration(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/items/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function mini_configuration()
+	public static function mini_configuration(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/mini/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function usage_terms_configuration()
+	public static function usage_terms_configuration(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/admin/terms/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display_category($id, $rewrited_name)
+	public static function display_category(int $id, string $rewrited_name): Url
 	{
 		$category = $id > 0 ? $id . '-' . $rewrited_name .'/' : '';
 		return DispatchManager::get_url(self::$dispatcher, '/' . $category);
@@ -58,116 +42,74 @@ class SmalladsUrlBuilder
 
     // Items
 
-	/**
-	 * @return Url
-	 */
-	public static function manage_items()
+	public static function manage_items(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/manage/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function print_item($id_smallad, $rewrited_title)
+	public static function print_item(int $id_smallad, string $rewrited_title): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/print/' . $id_smallad . '-' . $rewrited_title . '/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function add_item($id_category = null)
+	public static function add_item(?int $id_category = null): Url
 	{
 		$id_category = !empty($id_category) ? $id_category . '/' : '';
 		return DispatchManager::get_url(self::$dispatcher, '/add/' . $id_category);
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function edit_item($id)
+	public static function edit_item(int $id): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id . '/edit/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function duplicate_item($id)
+	public static function duplicate_item(int $id): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id . '/duplicate/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function delete_item($id)
+	public static function delete_item(int $id): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id . '/delete/?' . 'token=' . AppContext::get_session()->get_token());
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display($id_category, $rewrited_name_category, $id_smallad, $rewrited_title)
+	public static function display(int $id_category, string $rewrited_name_category, int $id_smallad, string $rewrited_title): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id_category . '-' . $rewrited_name_category . '/' . $id_smallad . '-' .$rewrited_title . '/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display_items_comments($id_category, $rewrited_name_category, $id_smallad, $rewrited_title)
+	public static function display_items_comments(int $id_category, string $rewrited_name_category, int $id_smallad, string $rewrited_title): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id_category . '-' . $rewrited_name_category . '/' . $id_smallad . '-' . $rewrited_title . '/#comments-list');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display_pending_items()
+	public static function display_pending_items(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/pending/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function archived_items()
+	public static function archived_items(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/archives/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display_tag($rewrited_name)
+	public static function display_tag(string $rewrited_name): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/tag/'. $rewrited_name);
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function display_member_items($user_id = null, $page = 1)
+	public static function display_member_items(?int $user_id = null, int|string $page = 1): Url
 	{
 		$page = $page !== 1 ? $page . '/' : '';
 		return DispatchManager::get_url(self::$dispatcher, '/member/' . $user_id. '/'  . $page);
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function usage_terms()
+	public static function usage_terms(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/terms/');
 	}
 
-	/**
-	 * @return Url
-	 */
-	public static function home()
+	public static function home(): Url
 	{
 		return DispatchManager::get_url(self::$dispatcher, '/');
 	}

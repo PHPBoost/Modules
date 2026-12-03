@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminSmalladsCategoriesConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminSmalladsDisplayResponse
 	{
 		$this->build_form();
 
@@ -28,7 +28,7 @@ class AdminSmalladsCategoriesConfigController extends DefaultAdminModuleControll
 		return new AdminSmalladsDisplayResponse($this->view, $this->lang['smallads.categories.config']);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -61,13 +61,18 @@ class AdminSmalladsCategoriesConfigController extends DefaultAdminModuleControll
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-					if (HTMLForms.getField("display_type").getValue() === \'' . SmalladsConfig::GRID_VIEW . '\') {
+					if (HTMLForms.getField("display_type").getValue() === \'' . SmalladsConfig::GRID_VIEW . '\')
+                    {
 						HTMLForms.getField("characters_number_to_cut").enable();
 						HTMLForms.getField("items_per_row").enable();
-					} else if (HTMLForms.getField("display_type").getValue() === \'' . SmalladsConfig::LIST_VIEW . '\') {
+					}
+                        else if (HTMLForms.getField("display_type").getValue() === \'' . SmalladsConfig::LIST_VIEW . '\')
+                    {
 						HTMLForms.getField("characters_number_to_cut").enable();
 						HTMLForms.getField("items_per_row").disable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("characters_number_to_cut").disable();
 						HTMLForms.getField("items_per_row").disable();
 					}'
@@ -117,28 +122,43 @@ class AdminSmalladsCategoriesConfigController extends DefaultAdminModuleControll
 	{
 
 		if ($this->form->get_value('display_sort_filters'))
+        {
 			$this->config->enable_sort_filters();
+        }
 		else
+        {
 			$this->config->disable_sort_filters();
+        }
 
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 		if ($this->form->get_value('display_icon_cats'))
+        {
 			$this->config->enable_cats_icon();
+        }
 		else
+        {
 			$this->config->disable_cats_icon();
+        }
 
 		$this->config->set_display_type($this->form->get_value('display_type')->get_raw_value());
-		if($this->config->get_display_type() == SmalladsConfig::GRID_VIEW) {
+		if($this->config->get_display_type() == SmalladsConfig::GRID_VIEW)
+            {
 			$this->config->set_characters_number_to_cut($this->form->get_value('characters_number_to_cut'));
 			$this->config->set_items_per_row($this->form->get_value('items_per_row'));
-		} else if ($this->config->get_display_type() == SmalladsConfig::LIST_VIEW) {
+		}
+        elseif ($this->config->get_display_type() == SmalladsConfig::LIST_VIEW)
+        {
 			$this->config->set_characters_number_to_cut($this->form->get_value('characters_number_to_cut'));
 		}
 
 		if ($this->form->get_value('display_summaries_to_guests'))
+        {
 			$this->config->display_summaries_to_guests();
+        }
 		else
+        {
 			$this->config->hide_summaries_to_guests();
+        }
 
 
 		$this->config->set_root_category_description($this->form->get_value('root_category_description'));

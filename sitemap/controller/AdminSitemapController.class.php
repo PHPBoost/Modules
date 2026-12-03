@@ -11,7 +11,7 @@
 
 class AdminSitemapController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request):AdminSitemapResponse
+	public function execute(HTTPRequestCustom $request): AdminSitemapResponse
 	{
 		$this->build_form();
 

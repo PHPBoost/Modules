@@ -4,26 +4,20 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Benoit SAUTEL <ben.popeye@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 3.0 - 2009 12 12
 */
 
 class SitemapService
 {
-	/**
-	 * @return Sitemap
-	 */
-	public static function get_public_sitemap()
+	public static function get_public_sitemap(): Sitemap
 	{
 		$sitemap = new Sitemap();
 		$sitemap->build();
 		return $sitemap;
 	}
 
-	/**
-	 * @return Sitemap
-	 */
-	public static function get_personal_sitemap()
+	public static function get_personal_sitemap(): Sitemap
 	{
 		$sitemap = new Sitemap();
 		$sitemap->build(Sitemap::USER_MODE, Sitemap::AUTH_USER);
