@@ -17,7 +17,7 @@ class SitemapUrlBuilder
 	 */
 	public static function get_general_config()
 	{
-		return DispatchManager::get_url(self::$dispatcher, '/admin/config');
+		return DispatchManager::get_url(self::$dispatcher, '/admin/config/');
 	}
 
 	/**
@@ -25,7 +25,7 @@ class SitemapUrlBuilder
 	 */
 	public static function get_xml_file_generation()
 	{
-		return DispatchManager::get_url(self::$dispatcher, '/admin/generate');
+		return DispatchManager::get_url(self::$dispatcher, '/admin/generate/');
 	}
 
 	/**
@@ -33,7 +33,7 @@ class SitemapUrlBuilder
 	 */
 	public static function view_sitemap_xml()
 	{
-		return DispatchManager::get_url(self::$dispatcher, '/view/xml');
+		return DispatchManager::get_url(self::$dispatcher, '/view/xml/');
 	}
 
 	/**

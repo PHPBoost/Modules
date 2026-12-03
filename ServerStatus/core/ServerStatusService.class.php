@@ -3,13 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.0 - 2013 08 04
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class ServerStatusService
 {
-	public static function check_servers_status($force_check = false)
+	public static function check_servers_status(bool $force_check = false): void
 	{
 		$config = ServerStatusConfig::load();
 		$servers_list = $config->get_servers_list();
@@ -17,18 +18,20 @@ class ServerStatusService
 		foreach ($servers_list as $id => &$server)
 		{
 			if ($server->is_displayed())
+            {
 				$server->check_status($force_check);
+            }
 		}
 
 		$config->set_servers_list($servers_list);
 		ServerStatusConfig::save();
 	}
 
-	public static function get_types()
+	public static function get_types(): array
 	{
 		$types = [];
 
-		$folder = new Folder(PATH_TO_ROOT . '/modules/ServerStatus/services/types');
+		$folder = new Folder(PATH_TO_ROOT . '/modules/ServerStatus/core/types');
 		if ($folder->exists())
 		{
 			foreach ($folder->get_folders() as $f)

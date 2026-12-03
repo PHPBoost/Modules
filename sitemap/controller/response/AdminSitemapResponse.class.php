@@ -12,7 +12,7 @@
 
 class AdminSitemapResponse extends AdminMenuDisplayResponse
 {
-	public function __construct($view)
+	public function __construct(Template $view)
 	{
 		parent::__construct($view);
 

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.0 - 2013 08 04
  * @author      mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminServerStatusConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminServerStatusDisplayResponse
 	{
 		$this->build_form();
 
@@ -34,7 +34,7 @@ class AdminServerStatusConfigController extends DefaultAdminModuleController
 		return new AdminServerStatusDisplayResponse($this->view, $this->lang['form.configuration']);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -81,7 +81,7 @@ class AdminServerStatusConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_refresh_delay($this->form->get_value('refresh_delay'));
 		$this->config->set_timeout($this->form->get_value('timeout'));
@@ -91,7 +91,9 @@ class AdminServerStatusConfigController extends DefaultAdminModuleController
 			$this->config->display_address();
 		}
 		else
+        {
 			$this->config->hide_address();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 

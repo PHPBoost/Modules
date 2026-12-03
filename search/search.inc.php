@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 02 05
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -19,7 +19,7 @@ define ('RESULTS_PER_PAGE', $config->get_nb_results_per_page());
 /**
  *  Exécute la recherche
  */
-function execute_search($search, &$search_modules, &$modules_args, &$results)
+function execute_search(Search $search, array &$search_modules, array &$modules_args, array &$results): void
 {
 	$requests = [];
 
@@ -42,7 +42,7 @@ function execute_search($search, &$search_modules, &$modules_args, &$results)
  *  Exécute la recherche si les résultats ne sont pas dans le cache et
  *  renvoie les résultats.
  */
-function get_search_results($search_string, &$search_modules, &$modules_args, &$results, &$ids_search, $just_insert = false)
+function get_search_results(string $search_string, array &$search_modules, array &$modules_args, array &$results, array &$ids_search, bool $just_insert = false): mixed
 {
 	$modules_options = [];
 
@@ -61,13 +61,15 @@ function get_search_results($search_string, &$search_modules, &$modules_args, &$
 		return $search->get_results($results, $modules_ids);
 	}
 	else
+    {
 		return -1;
+    }
 }
 
 /**
  *  Renvoie une chaine contenant les resultats
  */
-function get_html_results(&$results, &$html_results, &$results_name)
+function get_html_results(array &$results, string &$html_results, string &$results_name): void
 {
 	$provider_service = AppContext::get_extension_provider_service();
 	$display_all_results = ($results_name == 'all');
@@ -105,7 +107,9 @@ function get_html_results(&$results, &$html_results, &$results_name)
 		{
 			$num_item = $num_page * RESULTS_PER_PAGE + $i;
 			if (($num_item) >= $nb_results)
+            {
 				break;
+            }
 
 			if ($display_all_results || !$personnal_parse_results)
 			{

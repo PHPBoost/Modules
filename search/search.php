@@ -3,10 +3,11 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 01 27
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
@@ -14,6 +15,9 @@ define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 //------------------------------------------------------------------- Language
 require_once(PATH_TO_ROOT . '/kernel/begin.php');
 $lang = LangLoader::get_all_langs('search');
+
+//------------------------------------------------------------- Other includes
+require_once(PATH_TO_ROOT . '/modules/search/search.inc.php');
 
 //------------------------------------------------------------- Authorizations
 if (!SearchAuthorizationsService::check_authorizations()->read())
@@ -40,7 +44,7 @@ if ($search_in !== 'all')
 {
 	$selected_modules = [$search_in];
 }
-else if (count($selected_modules) == 1)
+elseif (count($selected_modules) == 1)
 {
 	$module = $selected_modules['0'];
 	$search_in = $module;
@@ -73,7 +77,7 @@ $providers = $provider_service->get_providers(SearchableExtensionPoint::EXTENSIO
 
 foreach (ModulesManager::get_installed_modules_map_sorted_by_localized_name() as $id => $module)
 {
-	if (isset($providers[$module->get_id()]) && $providers[$module->get_id()]->search() !== false && in_array($module->get_id(), $search_extensions_point_modules))
+	if (isset($providers[$module->get_id()]) && $providers[$module->get_id()]->get_extension_point(SearchableExtensionPoint::EXTENSION_POINT) !== false && in_array($module->get_id(), $search_extensions_point_modules))
 	{
 		$module_configuration = $module->get_configuration();
 		if (!in_array($module->get_id(), $config->get_all_unauthorized_providers()))
@@ -182,26 +186,28 @@ if (!empty($search))
 	foreach ($used_modules as $module_id => $extension_point)
 	{
 		$view->assign_block_vars('results', [
-			'MODULE_NAME' => $module_id,
-			'ID_SEARCH' => $idsSearch[$module_id],
+			'MODULE_NAME'   => $module_id,
+			'ID_SEARCH'     => $idsSearch[$module_id],
 			'L_MODULE_NAME' => TextHelper::ucfirst(ModulesManager::get_module($module_id)->get_configuration()->get_name()),
 		]);
 	}
 
 	$all_html_result = '';
 	if ( $nbResults > 0 )
+    {
 		get_html_results($results, $all_html_result, $search_in);
+    }
 
-	$view->assign_vars(Array(
-		'C_SIMPLE_SEARCH' => ($search_in == 'all'),
-		'C_HAS_RESULTS' => $nbResults > 0,
+	$view->assign_vars([
+		'C_SIMPLE_SEARCH'   => ($search_in == 'all'),
+		'C_HAS_RESULTS'     => $nbResults > 0,
 		'C_SEVERAL_RESULTS' => $nbResults > 1,
 
-		'ALL_RESULTS' => $all_html_result,
-		'SEARCH_IN' => $search_in,
+		'ALL_RESULTS'      => $all_html_result,
+		'SEARCH_IN'        => $search_in,
 		'RESULTS_PER_PAGE' => RESULTS_PER_PAGE,
-		'RESULTS_NUMBER' => $nbResults,
-	));
+		'RESULTS_NUMBER'   => $nbResults,
+	]);
 
 	$view->display();
 }

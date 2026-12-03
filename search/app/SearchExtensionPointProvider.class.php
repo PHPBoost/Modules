@@ -3,9 +3,10 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 07 07
  * @author      Arnaud GENET <elenwii@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class SearchExtensionPointProvider extends ExtensionPointProvider
@@ -15,7 +16,7 @@ class SearchExtensionPointProvider extends ExtensionPointProvider
 		parent::__construct('search');
 	}
 
-	public function css_files()
+	public function css_files(): ModuleCssFiles
 	{
 		$module_css_files = new ModuleCssFiles();
 		$module_css_files->adding_always_displayed_file('search_mini.css');
@@ -23,19 +24,24 @@ class SearchExtensionPointProvider extends ExtensionPointProvider
 		return $module_css_files;
 	}
 
-	public function menus()
+	public function menus(): ModuleMenus
 	{
 		return new ModuleMenus([new SearchModuleMiniMenu()]);
 	}
 
-	public function scheduled_jobs()
+	public function scheduled_jobs(): SearchScheduledJobs
 	{
 		return new SearchScheduledJobs();
 	}
 
-	public function tree_links()
+	public function tree_links(): SearchTreeLinks
 	{
 		return new SearchTreeLinks();
+	}
+
+	public function url_mappings(): UrlMappings
+	{
+		return new UrlMappings([new DispatcherUrlMapping('/search/index.php')]);
 	}
 }
 ?>

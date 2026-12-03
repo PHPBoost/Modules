@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 4.0 - 2013 08 04
  * @author      mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,10 +11,10 @@
 
 class AdminServerStatusServerFormController extends DefaultAdminModuleController
 {
-	private $server;
-	private $id;
+	private ?ServerStatusDefaultServer $server = null;
+	private string $id;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): AdminServerStatusDisplayResponse
 	{
 		$this->init($request);
 		$this->build_form();
@@ -22,9 +22,13 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		if ($this->submit_button->has_been_submited() && $this->form->validate())
 		{
 			if ($this->save())
+            {
 				AppContext::get_response()->redirect(ServerStatusUrlBuilder::servers_management());
+            }
 			else
+            {
 				$this->view->put('MESSAGE_HELPER', MessageHelper::display($this->lang['server.warning.empty.address'], MessageHelper::ERROR));
+            }
 		}
 
 		$this->view->put('CONTENT', $this->form->display());
@@ -32,12 +36,12 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		return new AdminServerStatusDisplayResponse($this->view, !empty($this->id) ? $this->lang['server.edit.item'] : $this->lang['server.add.item']);
 	}
 
-	private function init(HTTPRequestCustom $request)
+	private function init(HTTPRequestCustom $request): void
 	{
 		$this->id = $request->get_getint('id', 0);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$server = $this->get_server();
 
@@ -61,10 +65,13 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 			],
 			[
 				'events' => ['change' => '
-					if (HTMLForms.getField("address_type").getValue() == \'' . AbstractServerStatusServer::DNS . '\') {
+					if (HTMLForms.getField("address_type").getValue() == \'' . AbstractServerStatusServer::DNS . '\')
+                    {
 						HTMLForms.getField("ip_address").disable();
 						HTMLForms.getField("dns_address").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("dns_address").disable();
 						HTMLForms.getField("ip_address").enable();
 					}'
@@ -126,7 +133,7 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function get_server()
+	private function get_server(): ServerStatusDefaultServer
 	{
 		if ($this->server === null)
 		{
@@ -145,7 +152,7 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		return $this->server;
 	}
 
-	private function get_types_properties()
+	private function get_types_properties(): array
 	{
 		$array_select = [new FormFieldSelectChoiceOption('', 'ServerStatusDefaultServer')];
 		$events = 'if (HTMLForms.getField("type").getValue() == "ServerStatusDefaultServer") {
@@ -164,22 +171,31 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 			foreach ($type as $id => $options)
 			{
 				if ($types_number > 1)
+                {
 					$array_options[] = new FormFieldSelectChoiceOption($options['name'], $id);
+                }
 				else
+                {
 					$array_select[] = new FormFieldSelectChoiceOption($options['name'], $id);
+                }
 
-				$events .= 'if (HTMLForms.getField("type").getValue() == "' . $id . '") {
-					HTMLForms.getField("port").setValue(\'' . $options['default_port'] . '\');
-					' . ($options['icon'] ? 'jQuery(\'#preview_icon\').attr(\'src\', \'' . $options['icon'] . '\');
-					jQuery(\'#preview_icon\').show();
-					jQuery(\'#preview_icon_none\').hide();' : 'jQuery(\'#preview_icon\').attr(\'src\', \'\');
-					jQuery(\'#preview_icon\').hide();
-					jQuery(\'#preview_icon_none\').show();') . '
-				}';
+				$events .= '
+                    if (HTMLForms.getField("type").getValue() == "' . $id . '")
+                    {
+                        HTMLForms.getField("port").setValue(\'' . $options['default_port'] . '\');
+                        ' . ($options['icon'] ? 'jQuery(\'#preview_icon\').attr(\'src\', \'' . $options['icon'] . '\');
+                        jQuery(\'#preview_icon\').show();
+                        jQuery(\'#preview_icon_none\').hide();' : 'jQuery(\'#preview_icon\').attr(\'src\', \'\');
+                        jQuery(\'#preview_icon\').hide();
+                        jQuery(\'#preview_icon_none\').show();') . '
+                    }
+                ';
 			}
 
 			if ($types_number > 1)
+            {
 				$array_select[] = new FormFieldSelectChoiceGroupOption($this->lang['server.' . $type_id], $array_options);
+            }
 		}
 
 		return ['array_select' => $array_select, 'events' => $events];
@@ -191,13 +207,17 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		$address = $this->form->get_value($address_type . '_address');
 
 		if (empty($address))
+        {
 			return false;
+        }
 
 		$server = $this->get_server();
 
 		$type = $this->form->get_value('type')->get_raw_value();
 		if ($type != $server->get_type())
+        {
 			$server = new $type();
+        }
 
 		$server->set_name($this->form->get_value('name'));
 		$server->set_rewrited_name($this->form->get_value('name'));
@@ -209,9 +229,13 @@ class AdminServerStatusServerFormController extends DefaultAdminModuleController
 		$server->set_port($this->form->get_value('port'));
 
 		if ((bool)$this->form->get_value('display'))
+        {
 			$server->displayed();
+        }
 		else
+        {
 			$server->not_displayed();
+        }
 
 		$server->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 		$server->check_status(true);

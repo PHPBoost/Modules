@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 01 27
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -43,18 +43,22 @@ if (($id_search >= 0) && ($module_id != ''))
 		$providers = $provider_service->get_providers(SearchableExtensionPoint::EXTENSION_POINT);
 		foreach ($provider_service->get_extension_point(SearchableExtensionPoint::EXTENSION_POINT) as $id => $extension_point)
 		{
-			if (isset($providers[$id]) && $providers[$id]->search() !== false && in_array($id, $selected_modules))
+			if (isset($providers[$id]) && $providers[$id]->get_extension_point(SearchableExtensionPoint::EXTENSION_POINT) !== false && in_array($id, $selected_modules))
+            {
 				$search_modules[] = $extension_point;
+            }
 		}
 
 		// Ajout du paramètre search à tous les modules
 		foreach ($search_modules as $id => $extension_point)
+        {
 			$modules_args[$id] = ['search' => $search_txt];
+        }
 
 		// Ajout de la liste des paramètres de recherches spécifiques à chaque module
 		foreach ($search_modules as $id => $extension_point)
 		{
-			if ($form_module->has_search_options())
+			if ($extension_point->has_search_options())
 			{
 				// Récupération de la liste des paramètres
 				$form_module_args = $extension_point->get_search_args();
@@ -63,7 +67,9 @@ if (($id_search >= 0) && ($module_id != ''))
 				foreach ($form_module_args as $arg)
 				{
 					if ($request->has_postparameter($arg))
+                    {
 						$modules_args[$id][$arg] = $request->get_postvalue($arg);
+                    }
 				}
 			}
 		}

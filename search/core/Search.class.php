@@ -3,10 +3,11 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 2.0 - 2008 02 01
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 define('CACHE_TIME', SearchConfig::load()->get_cache_lifetime());
@@ -14,14 +15,14 @@ define('CACHE_TIMES_USED', SearchConfig::load()->get_cache_max_uses());
 
 class Search
 {
-	public $id_search = [];
-	private $cache;
-	private $search;
-	private $modules;
-	private $modules_conditions;
-	private $id_user;
-	private $errors;
-	private $db_querier;
+	public array $id_search = [];
+	private array $cache;
+	private string $search;
+	private array $modules;
+	private string $modules_conditions;
+	private int $id_user;
+	private string $errors;
+	private DBQuerier $db_querier;
 
 	//----------------------------------------------------------------- PUBLIC
 	//----------------------------------------------------------- Constructors
@@ -35,7 +36,7 @@ class Search
 	 * This argument is an array which keys are module id's and values are arrays
 	 * containing the specialized search arguments for a particular module.
 	 */
-	public function __construct($search = '', $modules = [])
+	public function __construct(string $search = '', array $modules = [])
 	{
 		$this->errors = 0;
 		$this->search = md5($search); // Generating a search id;
@@ -56,12 +57,15 @@ class Search
 		// Lists old results to delete
 		$nbIdsToDelete = 0;
 		$idsToDelete = [];
-		$result = $this->db_querier->select('SELECT id_search
-		FROM ' . SearchSetup::$search_index_table . '
-		WHERE last_search_use <= :time OR times_used >= :times_used', [
-			'time' => (time() - (CACHE_TIME * 60)),
-			'times_used' => CACHE_TIMES_USED
-		]);
+		$result = $this->db_querier->select('
+            SELECT id_search
+            FROM ' . SearchSetup::$search_index_table . '
+            WHERE last_search_use <= :time OR times_used >= :times_used
+            ', [
+                'time' => (time() - (CACHE_TIME * 60)),
+                'times_used' => CACHE_TIMES_USED
+            ]
+        );
 		while ($row = $result->fetch())
 		{
 			$idsToDelete[] = $row['id_search'];
@@ -81,12 +85,15 @@ class Search
 		if ($this->search != '')
 		{
 			// Checks cache results meta-inf
-			$result = $this->db_querier->select("SELECT id_search, module
-			FROM " . SearchSetup::$search_index_table . "
-			WHERE search=:search AND id_user=:id_user" . ($this->modules_conditions != '' ? " AND " . $this->modules_conditions : ''), [
-				'search' => $this->search,
-				'id_user' => $this->id_user
-			]);
+			$result = $this->db_querier->select("
+                SELECT id_search, module
+                FROM " . SearchSetup::$search_index_table . "
+                WHERE search=:search AND id_user=:id_user" . ($this->modules_conditions != '' ? " AND " . $this->modules_conditions : '')
+                , [
+                    'search' => $this->search,
+                    'id_user' => $this->id_user
+                ]
+            );
 			while ($row = $result->fetch())
 			{   // retrieves cache result meta-inf
 				array_push($this->cache, $row['module']);
@@ -134,12 +141,15 @@ class Search
 				}
 
 				// Checks and retrieves cache meta-informations
-				$result = $this->db_querier->select("SELECT id_search, module
-				FROM " . SearchSetup::$search_index_table . "
-				WHERE search=:search AND id_user=:id_user" . ($this->modules_conditions != '' ? " AND " . $this->modules_conditions : ''), [
-					'search' => $this->search,
-					'id_user' => $this->id_user
-				]);
+				$result = $this->db_querier->select("
+                    SELECT id_search, module
+                    FROM " . SearchSetup::$search_index_table . "
+                    WHERE search=:search AND id_user=:id_user" . ($this->modules_conditions != '' ? " AND " . $this->modules_conditions : '')
+                    , [
+                        'search' => $this->search,
+                        'id_user' => $this->id_user
+                    ]
+                );
 				while ($row = $result->fetch())
 				{   // Ajout des résultats s'ils font partie de la liste des modules à traiter
 					$this->id_search[$row['module']] = $row['id_search'];
@@ -160,30 +170,33 @@ class Search
 	 * @param int $offset the offset from which return results
 	 * @return int The number of results
 	 */
-	public function get_results_by_id(&$results, $id_search = 0, $nb_lines = 0, $offset = 0)
+	public function get_results_by_id(array &$results, int $id_search = 0, int $nb_lines = 0, int $offset = 0): int
 	{
 		$results = [];
 
 		// Building request
-		$reqResults = "SELECT module, id_content, title, relevance, link
-						FROM " . SearchSetup::$search_index_table . " idx, " . SearchSetup::$search_results_table . " rst
-						WHERE idx.id_search = '" . $id_search . "' AND rst.id_search = '" . $id_search . "'
-						AND id_user = '".$this->id_user."' ORDER BY relevance DESC ";
+		$req_results = "
+            SELECT module, id_content, title, relevance, link
+            FROM " . SearchSetup::$search_index_table . " idx, " . SearchSetup::$search_results_table . " rst
+            WHERE idx.id_search = '" . $id_search . "' AND rst.id_search = '" . $id_search . "'
+            AND id_user = '".$this->id_user."' ORDER BY relevance DESC
+            "
+        ;
 		if ($nb_lines > 0)
 		{
-			$reqResults .= 'LIMIT ' . $nb_lines . ' OFFSET ' . $offset;
+			$req_results .= 'LIMIT ' . $nb_lines . ' OFFSET ' . $offset;
 		}
 
 		// Retrieves results
-		$result = $this->db_querier->select($reqResults);
+		$result = $this->db_querier->select($req_results);
 		while ($row = $result->fetch())
 		{
 			$results[] = $row;
 		}
-		$nbResults = $result->get_rows_count();
+		$nb_results = $result->get_rows_count();
 		$result->dispose();
 
-		return $nbResults;
+		return $nb_results;
 	}
 
 
@@ -197,7 +210,7 @@ class Search
 	 * @param int $offset the offset from which return results
 	 * @return int The number of results
 	 */
-	public function get_results(&$results, $module_ids, $nb_lines = 0, $offset = 0 )
+	public function get_results(array &$results, array $module_ids, int $nb_lines = 0, int $offset = 0): int
 	{
 		$results = [];
 		$num_modules = 0;
@@ -220,47 +233,50 @@ class Search
 		}
 
 		// Builds search results retrieval request
-		$reqResults  = "SELECT module, id_content, title, relevance, link
-						FROM " . SearchSetup::$search_index_table . " idx, " . SearchSetup::$search_results_table . " rst
-						WHERE (idx.id_search = rst.id_search) ";
+		$req_results = "
+            SELECT module, id_content, title, relevance, link
+            FROM " . SearchSetup::$search_index_table . " idx, " . SearchSetup::$search_results_table . " rst
+            WHERE (idx.id_search = rst.id_search)
+            "
+        ;
 		if ($modules_conditions != '')
 		{
-			$reqResults .= " AND rst.id_search  IN (" . $modules_conditions . ")";
+			$req_results .= " AND rst.id_search  IN (" . $modules_conditions . ")";
 		}
-		$reqResults .= " ORDER BY relevance DESC ";
+		$req_results .= " ORDER BY relevance DESC ";
 		if ( $nb_lines > 0 )
 		{
-			$reqResults .= 'LIMIT ' . $nb_lines . ' OFFSET ' . $offset;
+			$req_results .= 'LIMIT ' . $nb_lines . ' OFFSET ' . $offset;
 		}
 
 		// Executes search
-		$result = $this->db_querier->select($reqResults);
+		$result = $this->db_querier->select($req_results);
 		while ($row = $result->fetch())
 		{
 			$results[] = $row;
 		}
-		$nbResults = $result->get_rows_count();
+		$nb_results = $result->get_rows_count();
 
 		$result->dispose();
 
-		return $nbResults;
+		return $nb_results;
 	}
 
 
 	/**
 	 * Inserts search results in the database cache in order to speed up next searches.
 	 * Query complexity: 1 + k / 10 queries. (k represent the number of results to insert in the database)
-	 * @param mixed[] $requestAndResults This parameters is an array with keys that are
+	 * @param mixed[] $request_and_results This parameters is an array with keys that are
 	 * modules ids and values that could be both a SQL query or a results array.
 	 */
-	public function insert_results($requestAndResults)
+	public function insert_results($request_and_results): void
 	{
 		$nbReqSEARCH = 0;
 		$reqSEARCH = "";
 		$results = [];
 
 		// Checks results in cache
-		foreach ($requestAndResults as $module_name => $request)
+		foreach ($request_and_results as $module_name => $request)
 		{
 			if (!empty($request))
 			{
@@ -279,7 +295,7 @@ class Search
 				}
 				else
 				{
-					$results += $requestAndResults[$module_name];
+					$results += $request_and_results[$module_name];
 				}
 			}
 		}
@@ -333,7 +349,7 @@ class Search
 	 * @param int $id_search the search id to check.
 	 * @return bool true if the id_search is in cache, else, false.
 	 */
-	public function is_search_id_in_cache($id_search)
+	public function is_search_id_in_cache(int $id_search): bool
 	{
 		if (in_array($id_search, $this->id_search))
 		{
@@ -358,7 +374,7 @@ class Search
 	 * @param string $module_id the module to check.
 	 * @return bool true if the module results are in cache, else, false.
 	 */
-	public function is_in_cache($module_id)
+	public function is_in_cache(string $module_id): bool
 	{
 		return in_array($module_id, $this->cache);
 	}
@@ -368,16 +384,16 @@ class Search
 	 * Returns the list of the modules ids present in the cache
 	 * @return string[] the list of the modules present in the cache
 	 */
-	public function modules_in_cache()
+	public function modules_in_cache(): array
 	{
 		return array_keys($this->id_search);
 	}
 
 	/**
 	 * Returns the search id
-	 * @return int the search id
+	 * @return array the search id
 	 */
-	public function get_ids()
+	public function get_ids(): array
 	{
 		return $this->id_search;
 	}
@@ -389,7 +405,7 @@ class Search
 	 * containings modules specifics options.
 	 * @return string The condition to put in a query WHERE clause
 	 */
-	private function get_modules_conditions($modules)
+	private function get_modules_conditions(mixed $modules): string
 	/**
 	 *  Génère les conditions de la clause WHERE pour limiter les requêtes
 	 *  aux seuls modules avec les bonnes options de recherches concernés.

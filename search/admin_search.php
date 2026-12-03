@@ -57,7 +57,7 @@ if ($valid)
 		$provider_service = AppContext::get_extension_provider_service();
 		foreach ($provider_service->get_providers(SearchableExtensionPoint::EXTENSION_POINT) as $module_id => $provider)
 		{
-			if ($provider->search() !== false)
+			if ($provider->get_extension_point(SearchableExtensionPoint::EXTENSION_POINT) !== false)
 				$search_weightings->add_module_weighting($module_id, $request->get_postvalue($module_id, SearchWeightings::DEFAULT_WEIGHTING));
 		}
 		SearchConfig::load()->set_weightings($search_weightings);
@@ -88,13 +88,17 @@ if (!$weighting)
 
 	foreach (ModulesManager::get_activated_modules_map_sorted_by_localized_name() as $id => $module)
 	{
-		if (isset($providers[$module->get_id()]) && $providers[$module->get_id()]->search() !== false && in_array($module->get_id(), $search_extensions_point_modules))
+		if (isset($providers[$module->get_id()]) && $providers[$module->get_id()]->get_extension_point(SearchableExtensionPoint::EXTENSION_POINT) !== false && in_array($module->get_id(), $search_extensions_point_modules))
 		{
 			$module_configuration = $module->get_configuration();
 			if (in_array($module->get_id(), $config->get_unauthorized_providers()))
+            {
 				$selected = ' selected="selected"';
+            }
 			else
+            {
 				$selected = '';
+            }
 
 			$view->assign_block_vars('authorized_modules', [
 				'MODULE'      => $module->get_id(),
