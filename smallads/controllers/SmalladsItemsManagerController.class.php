@@ -112,7 +112,7 @@ class SmalladsItemsManagerController extends DefaultModuleController
 				$final_status =  $this->lang['common.status.finished.alt'];
 				$final_status_class = 'bgc-full error';
 			}
-			else if ($item->is_archived())
+			elseif ($item->is_archived())
             {
 				$final_status =  $this->lang['common.status.archived.alt'];
 				$final_status_class = 'bgc-full warning';
