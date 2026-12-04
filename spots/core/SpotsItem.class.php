@@ -17,7 +17,7 @@ class SpotsItem
     private string $location;
     private float $location_latitude;
     private float $location_longitude;
-    private ?string $route = '';
+    private bool $route = false;
     private ?string $travel_type = '';
     private ?string $phone = '';
     private ?string $spot_email = '';
@@ -158,7 +158,7 @@ class SpotsItem
 		$this->location_longitude = $location_longitude;
 	}
 
-	public function get_phone(): string
+	public function get_phone(): ?string
 	{
 		return $this->phone;
 	}
@@ -168,7 +168,7 @@ class SpotsItem
 		$this->phone = $phone;
 	}
 
-	public function get_spot_email(): string
+	public function get_spot_email(): ?string
 	{
 		return $this->spot_email;
 	}
