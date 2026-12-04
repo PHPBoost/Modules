@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsItemsManagerController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -18,7 +18,7 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 		return $this->generate_response();
 	}
 
-	private function build_table()
+	private function build_table(): int
 	{
 		$display_categories = CategoriesService::get_categories_manager()->get_categories_cache()->has_categories();
 
@@ -36,7 +36,9 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 		$table_model->add_filter(new HTMLTableDateLessThanOrEqualsToSQLFilter('creation_date', 'filter2', $this->lang['common.creation.date'] . ' ' . TextHelper::lcfirst($this->lang['common.maximum'])));
 		$table_model->add_filter(new HTMLTableAjaxUserAutoCompleteSQLFilter('display_name', 'filter3', $this->lang['common.author']));
 		// if ($display_categories)
-		// 	$table_model->add_filter(new HTMLTableCategorySQLFilter('filter4'));
+        // {
+		// 	    $table_model->add_filter(new HTMLTableCategorySQLFilter('filter4'));
+        // }
 
 		$status_list = [Item::PUBLISHED => $this->lang['common.status.published.alt'], Item::NOT_PUBLISHED => $this->lang['common.status.draft'], Item::DEFERRED_PUBLICATION => $this->lang['common.status.deffered.date']];
 		$table_model->add_filter(new HTMLTableEqualsFromListSQLFilter('published', 'filter5', $this->lang['common.status'], $status_list));
@@ -47,7 +49,8 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 		$table_model->set_layout_title($this->lang['spots.management']);
 
 		$results = [];
-		$result = $table_model->get_sql_results('spots
+		$result = $table_model->get_sql_results('
+            spots
 			LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = spots.author_user_id',
 			['*', 'spots.id']
 		);
@@ -78,16 +81,20 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 			];
 
 			if (!$display_categories)
+            {
 				unset($row[1]);
+            }
 
 			$results[] = new HTMLTableRow($row);
 		}
 		$table->set_rows($table_model->get_number_of_matching_rows(), $results);
 
 		$this->view->put('CONTENT', $table->display());
+
+		return $table->get_page_number();
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->moderation())
 		{
@@ -96,7 +103,7 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 

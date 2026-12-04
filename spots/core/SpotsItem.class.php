@@ -3,100 +3,102 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 09 08
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsItem
 {
-	private $id;
-	private $id_category;
-	private $title;
-	private $rewrited_title;
-	private $website_url;
-    private $location;
-    private $location_latitude;
-    private $location_longitude;
-    private $route;
-    private $travel_type;
-    private $phone;
-    private $spot_email;
-	private $content;
+	private int $id = 0;
+	private int $id_category;
+	private string $title = '';
+	private string $rewrited_title = '';
+	private Url|string $website_url;
+    private string $location;
+    private float $location_latitude;
+    private float $location_longitude;
+    private ?string $route = '';
+    private ?string $travel_type = '';
+    private ?string $phone = '';
+    private ?string $spot_email = '';
+	private ?string $content = '';
 
-	private $published;
+	private int $published;
 
-	private $creation_date;
-	private $update_date;
-	private $author_user;
-	private $views_number;
-	private $visits_number;
-	private $thumbnail_url;
+	private ?Date $creation_date = null;
+	private ?Date $update_date = null;
+	private ?User $author_user = null;
+	private int $views_number;
+	private int $visits_number;
+	private Url|string $thumbnail_url;
 
-    private $facebook;
-    private $twitter;
-    private $instagram;
-    private $youtube;
+    private URl|string $facebook;
+    private URl|string $twitter;
+    private URl|string $instagram;
+    private URl|string $youtube;
 
 	const THUMBNAIL_URL = '/templates/__default__/images/default_item.webp';
 
 	const NOT_PUBLISHED = 0;
 	const PUBLISHED = 1;
 
-	const TRAVEL_TYPE = 'travel_type';
-	const TRAVEL_TYPE_DRIVING = 'DRIVING';
-	const TRAVEL_TYPE_WALKING = 'WALKING';
+	const TRAVEL_TYPE           = 'travel_type';
+	const TRAVEL_TYPE_DRIVING   = 'DRIVING';
+	const TRAVEL_TYPE_WALKING   = 'WALKING';
 	const TRAVEL_TYPE_BICYCLING = 'BICYCLING';
-	const TRAVEL_TYPE_TRANSIT = 'TRANSIT';
+	const TRAVEL_TYPE_TRANSIT   = 'TRANSIT';
 
-	public function get_id()
+	public function get_id(): int
 	{
 		return $this->id;
 	}
 
-	public function set_id($id)
+	public function set_id(int $id): void
 	{
 		$this->id = $id;
 	}
 
-	public function get_id_category()
+	public function get_id_category(): int
 	{
 		return $this->id_category;
 	}
 
-	public function set_id_category($id_category)
+	public function set_id_category(int $id_category): void
 	{
 		$this->id_category = $id_category;
 	}
 
-	public function get_category()
+	public function get_category(): mixed
 	{
 		return CategoriesService::get_categories_manager('spots')->get_categories_cache()->get_category($this->id_category);
 	}
 
-	public function get_title()
+	public function get_title(): string
 	{
 		return $this->title;
 	}
 
-	public function set_title($title)
+	public function set_title(string $title): void
 	{
 		$this->title = $title;
 	}
 
-	public function get_rewrited_title()
+	public function get_rewrited_title(): string
 	{
 		return $this->rewrited_title;
 	}
 
-	public function set_rewrited_title($rewrited_title)
+	public function set_rewrited_title(string $rewrited_title): void
 	{
 		$this->rewrited_title = $rewrited_title;
 	}
 
-	public function get_website_url()
+	public function get_website_url(): Url
 	{
 		if (!$this->website_url instanceof Url)
+        {
 			return new Url('');
+        }
 
 		return $this->website_url;
 	}
@@ -106,115 +108,115 @@ class SpotsItem
 		$this->website_url = $website_url;
 	}
 
-	public function get_location()
+	public function get_location(): string
 	{
 		return $this->location;
 	}
 
-	public function set_location($location)
+	public function set_location(string $location): void
 	{
 		$this->location = $location;
 	}
 
-	public function is_route_enabled()
+	public function is_route_enabled(): bool
 	{
 		return $this->route;
 	}
 
-	public function set_route($route)
+	public function set_route(bool $route): void
 	{
 		$this->route = $route;
 	}
 
-	public function get_travel_type()
+	public function get_travel_type(): string
 	{
 		return $this->travel_type;
 	}
 
-	public function set_travel_type($travel_type)
+	public function set_travel_type(string $travel_type): void
 	{
 		$this->travel_type = $travel_type;
 	}
 
-	public function get_location_latitude()
+	public function get_location_latitude(): float
 	{
 		return $this->location_latitude;
 	}
 
-	public function set_location_latitude($location_latitude)
+	public function set_location_latitude(float $location_latitude): void
 	{
 		$this->location_latitude = $location_latitude;
 	}
 
-	public function get_location_longitude()
+	public function get_location_longitude(): float
 	{
 		return $this->location_longitude;
 	}
 
-	public function set_location_longitude($location_longitude)
+	public function set_location_longitude(float $location_longitude)
 	{
 		$this->location_longitude = $location_longitude;
 	}
 
-	public function get_phone()
+	public function get_phone(): string
 	{
 		return $this->phone;
 	}
 
-	public function set_phone($phone)
+	public function set_phone(string $phone): void
 	{
 		$this->phone = $phone;
 	}
 
-	public function get_spot_email()
+	public function get_spot_email(): string
 	{
 		return $this->spot_email;
 	}
 
-	public function set_spot_email($spot_email)
+	public function set_spot_email(string $spot_email): void
 	{
 		$this->spot_email = $spot_email;
 	}
 
-	public function get_content()
+	public function get_content(): string
 	{
 		return $this->content;
 	}
 
-	public function set_content($content)
+	public function set_content(string $content): void
 	{
 		$this->content = $content;
 	}
 
-	public function get_published()
+	public function get_published(): int
 	{
 		return $this->published;
 	}
 
-	public function set_published($published)
+	public function set_published(int $published): void
 	{
 		$this->published = $published;
 	}
 
-	public function is_published()
+	public function is_published(): bool
 	{
-		$now = new Date();
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->read() && ($this->get_published() == self::PUBLISHED );
 	}
 
-	public function get_status()
+	public function get_status(): string
 	{
-		switch ($this->published) {
+		switch ($this->published)
+        {
 			case self::PUBLISHED:
 				return LangLoader::get_message('common.status.approved', 'common-lang');
-			break;
 			case self::NOT_PUBLISHED:
 				return LangLoader::get_message('common.status.draft', 'common-lang');
-			break;
+            default:
+                return '';
 		}
 	}
 
-	public function get_creation_date()
+	public function get_creation_date(): ?Date
 	{
 		return $this->creation_date;
 	}
@@ -229,227 +231,241 @@ class SpotsItem
 		$this->update_date = $update_date;
 	}
 
-	public function get_update_date()
+	public function get_update_date(): ?Date
 	{
 		return $this->update_date;
 	}
 
-	public function has_update_date()
+	public function has_update_date(): bool
 	{
 		return ($this->update_date !== null) && ($this->update_date > $this->creation_date);
 	}
 
-	public function get_author_user()
+	public function get_author_user(): ?User
 	{
 		return $this->author_user;
 	}
 
-	public function set_author_user(User $user)
+	public function set_author_user(User $user): void
 	{
 		$this->author_user = $user;
 	}
 
-	public function get_views_number()
+	public function get_views_number(): int
 	{
 		return $this->views_number;
 	}
 
-	public function set_views_number($views_number)
+	public function set_views_number(int $views_number): void
 	{
 		$this->views_number = $views_number;
 	}
 
-	public function get_visits_number()
+	public function get_visits_number(): int
 	{
 		return $this->visits_number;
 	}
 
-	public function set_visits_number($visits_number)
+	public function set_visits_number(int $visits_number): void
 	{
 		$this->visits_number = $visits_number;
 	}
 
-	public function get_thumbnail()
+	public function get_thumbnail(): Url
 	{
 		if (!$this->thumbnail_url instanceof Url)
+        {
 			return new Url($this->thumbnail_url == FormFieldThumbnail::DEFAULT_VALUE ? FormFieldThumbnail::get_default_thumbnail_url(self::THUMBNAIL_URL) : $this->thumbnail_url);
+        }
 
 		return $this->thumbnail_url;
 	}
 
-	public function set_thumbnail($thumbnail)
+	public function set_thumbnail(Url $thumbnail): void
 	{
 		$this->thumbnail_url = $thumbnail;
 	}
 
-	public function has_thumbnail()
+	public function has_thumbnail(): bool
 	{
 		$thumbnail = ($this->thumbnail_url instanceof Url) ? $this->thumbnail_url->rel() : $this->thumbnail_url;
 		return !empty($thumbnail);
 	}
 
-	public function get_facebook()
+	public function get_facebook(): Url
 	{
 		if (!$this->facebook instanceof Url)
+        {
 			return new Url('');
+        }
 
 		return $this->facebook;
 	}
 
-	public function set_facebook(Url $facebook)
+	public function set_facebook(Url $facebook): void
 	{
 		$this->facebook = $facebook;
 	}
 
-	public function get_twitter()
+	public function get_twitter(): Url
 	{
 		if (!$this->twitter instanceof Url)
+        {
 			return new Url('');
+        }
 
 		return $this->twitter;
 	}
 
-	public function set_twitter(Url $twitter)
+	public function set_twitter(Url $twitter): void
 	{
 		$this->twitter = $twitter;
 	}
 
-	public function get_instagram()
+	public function get_instagram(): Url
 	{
 		if (!$this->instagram instanceof Url)
+        {
 			return new Url('');
+        }
 
 		return $this->instagram;
 	}
 
-	public function set_instagram(Url $instagram)
+	public function set_instagram(Url $instagram): void
 	{
 		$this->instagram = $instagram;
 	}
 
-	public function get_youtube()
+	public function get_youtube(): Url
 	{
 		if (!$this->youtube instanceof Url)
+        {
 			return new Url('');
+        }
 
 		return $this->youtube;
 	}
 
-	public function set_youtube(Url $youtube)
+	public function set_youtube(Url $youtube): void
 	{
 		$this->youtube = $youtube;
 	}
 
-	public function is_authorized_to_add()
+	public function is_authorized_to_add(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution();
 	}
 
-	public function is_authorized_to_edit()
+	public function is_authorized_to_edit(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function is_authorized_to_duplicate()
+	public function is_authorized_to_duplicate(): bool
 	{
 		return ModulesManager::get_module('spots')->get_configuration()->has_duplication() && (CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && CategoriesAuthorizationsService::check_authorizations($this->id_category)->duplication()));
 	}
 
-	public function is_authorized_to_delete()
+	public function is_authorized_to_delete(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && !$this->is_published())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function get_properties()
+	public function get_properties(): array
 	{
 		return [
-			'id' => $this->get_id(),
-			'id_category' => $this->get_id_category(),
-			'title' => $this->get_title(),
+			'id'             => $this->get_id(),
+			'id_category'    => $this->get_id_category(),
+			'title'          => $this->get_title(),
 			'rewrited_title' => $this->get_rewrited_title(),
-			'website_url' => $this->get_website_url()->absolute(),
-			'phone' => $this->get_phone(),
-			'spot_email' => $this->get_spot_email(),
-			'location' => $this->get_location(),
-			'route_enabled' => $this->is_route_enabled(),
-			'travel_type' => $this->get_travel_type(),
-			'latitude' => $this->get_location_latitude(),
-			'longitude' => $this->get_location_longitude(),
-			'facebook' => $this->get_facebook()->absolute(),
-			'twitter' => $this->get_twitter()->absolute(),
-			'instagram' => $this->get_instagram()->absolute(),
-			'youtube' => $this->get_youtube()->absolute(),
-			'content' => $this->get_content(),
-			'published' => $this->get_published(),
-			'creation_date' => $this->get_creation_date()->get_timestamp(),
-			'update_date' => $this->get_update_date() !== null ? $this->get_update_date()->get_timestamp() : $this->get_creation_date()->get_timestamp(),
+			'website_url'    => $this->get_website_url()->absolute(),
+			'phone'          => $this->get_phone(),
+			'spot_email'     => $this->get_spot_email(),
+			'location'       => $this->get_location(),
+			'route_enabled'  => $this->is_route_enabled(),
+			'travel_type'    => $this->get_travel_type(),
+			'latitude'       => $this->get_location_latitude(),
+			'longitude'      => $this->get_location_longitude(),
+			'facebook'       => $this->get_facebook()->absolute(),
+			'twitter'        => $this->get_twitter()->absolute(),
+			'instagram'      => $this->get_instagram()->absolute(),
+			'youtube'        => $this->get_youtube()->absolute(),
+			'content'        => $this->get_content(),
+			'published'      => $this->get_published(),
+			'creation_date'  => $this->get_creation_date()->get_timestamp(),
+			'update_date'    => $this->get_update_date() !== null ? $this->get_update_date()->get_timestamp() : $this->get_creation_date()->get_timestamp(),
 			'author_user_id' => $this->get_author_user()->get_id(),
-			'views_number' => $this->get_views_number(),
-			'visits_number' => $this->get_visits_number(),
-			'thumbnail' => $this->get_thumbnail()->relative(),
+			'views_number'   => $this->get_views_number(),
+			'visits_number'  => $this->get_visits_number(),
+			'thumbnail'      => $this->get_thumbnail()->relative(),
 		];
 	}
 
 	public function set_properties(array $properties)
 	{
-		$this->id = $properties['id'];
-		$this->id_category = $properties['id_category'];
-		$this->title = $properties['title'];
-		$this->rewrited_title = $properties['rewrited_title'];
-		$this->website_url = new Url($properties['website_url']);
-		$this->phone = $properties['phone'];
-		$this->spot_email = $properties['spot_email'];
-        $this->location = $properties['location'];
-        $this->route = $properties['route_enabled'];
-        $this->travel_type = $properties['travel_type'];
-        $this->location_latitude = $properties['latitude'];
+		$this->id                 = $properties['id'];
+		$this->id_category        = $properties['id_category'];
+		$this->title              = $properties['title'];
+		$this->rewrited_title     = $properties['rewrited_title'];
+		$this->website_url        = new Url($properties['website_url']);
+		$this->phone              = $properties['phone'];
+		$this->spot_email         = $properties['spot_email'];
+        $this->location           = $properties['location'];
+        $this->route              = $properties['route_enabled'];
+        $this->travel_type        = $properties['travel_type'];
+        $this->location_latitude  = $properties['latitude'];
         $this->location_longitude = $properties['longitude'];
-        $this->facebook = new Url($properties['facebook']);
-        $this->twitter = new Url($properties['twitter']);
-        $this->instagram = new Url($properties['instagram']);
-        $this->youtube = new Url($properties['youtube']);
-		$this->content = $properties['content'];
-		$this->published = $properties['published'];
-		$this->creation_date = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
-		$this->update_date = !empty($properties['update_date']) ? new Date($properties['update_date'], Timezone::SERVER_TIMEZONE) : null;
-		$this->views_number = $properties['views_number'];
-		$this->visits_number = $properties['visits_number'];
-		$this->thumbnail_url = $properties['thumbnail'];
+        $this->facebook           = new Url($properties['facebook']);
+        $this->twitter            = new Url($properties['twitter']);
+        $this->instagram          = new Url($properties['instagram']);
+        $this->youtube            = new Url($properties['youtube']);
+		$this->content            = $properties['content'];
+		$this->published          = $properties['published'];
+		$this->creation_date      = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
+		$this->update_date        = !empty($properties['update_date']) ? new Date($properties['update_date'], Timezone::SERVER_TIMEZONE) : null;
+		$this->views_number       = $properties['views_number'];
+		$this->visits_number      = $properties['visits_number'];
+		$this->thumbnail_url      = $properties['thumbnail'];
 
 		$user = new User();
 		if (!empty($properties['user_id']))
+        {
 			$user->set_properties($properties);
+        }
 		else
+        {
 			$user->init_visitor_user();
+        }
 
 		$this->set_author_user($user);
 	}
 
-	public function init_default_properties($id_category = Category::ROOT_CATEGORY)
+	public function init_default_properties(int $id_category = Category::ROOT_CATEGORY): void
 	{
-		$this->id_category = $id_category;
-		$this->published = self::PUBLISHED;
-		$this->author_user = AppContext::get_current_user();
+		$this->id_category   = $id_category;
+		$this->published     = self::PUBLISHED;
+		$this->author_user   = AppContext::get_current_user();
 		$this->creation_date = new Date();
-		$this->views_number = 0;
+		$this->views_number  = 0;
 		$this->visits_number = 0;
 		$this->thumbnail_url = FormFieldThumbnail::DEFAULT_VALUE;
-		$this->route = 1;
-		$this->travel_type = self::TRAVEL_TYPE_DRIVING;
-		$this->website_url = new Url('');
-        $this->facebook = new Url('');
-        $this->twitter = new Url('');
-        $this->instagram = new Url('');
-        $this->youtube = new Url('');
+		$this->route         = 1;
+		$this->travel_type   = self::TRAVEL_TYPE_DRIVING;
+		$this->website_url   = new Url('');
+        $this->facebook      = new Url('');
+        $this->twitter       = new Url('');
+        $this->instagram     = new Url('');
+        $this->youtube       = new Url('');
 	}
 
-	public function get_item_url()
+	public function get_item_url(): string
 	{
 		$category = $this->get_category();
 		return SpotsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->id, $this->rewrited_title)->rel();
 	}
 
-	public function get_template_vars()
+	public function get_template_vars(): array
 	{
 		$category = $this->get_category();
 		$content = FormatingHelper::second_parse($this->content);
@@ -464,9 +480,13 @@ class SpotsItem
         $loca_lat = $this->location_latitude;
 
         if($loca_lat > 0)
+        {
             $card_lat = 'N';
+        }
         else
+        {
             $card_lat = 'S';
+        }
 
         $loca_lat = abs($loca_lat);
         $loca_lat_deg = intval($loca_lat);
@@ -477,9 +497,13 @@ class SpotsItem
         $loca_lng = $this->location_longitude;
 
         if($loca_lng > 0)
+        {
             $card_lng = 'E';
+        }
         else
+        {
             $card_lng = 'W';
+        }
 
         $loca_lng = abs($loca_lng);
         $loca_lng_deg = intval($loca_lng);
@@ -532,7 +556,7 @@ class SpotsItem
                 'CATEGORY_NAME'        => $category->get_name(),
                 'CATEGORY_COLOR'   	   => !$root_category ? $category->get_color() : $config->get_default_color(),
                 'CATEGORY_INNER_ICON'  => !$root_category ? (!empty($category->get_inner_icon()) ? $category->get_inner_icon() : $config->get_default_inner_icon()) : $config->get_default_inner_icon(),
-                'CATEGORY_LATITUDE'    => 
+                'CATEGORY_LATITUDE'    =>
 					$root_category && ModulesManager::is_module_activated('GoogleMaps')
                         ? GoogleMapsConfig::load()->get_default_marker_latitude()
                         : (
@@ -540,7 +564,7 @@ class SpotsItem
 								? $category_address_values['latitude']
                                 : 0
                         ),
-                'CATEGORY_LONGITUDE'   => 
+                'CATEGORY_LONGITUDE'   =>
 					$root_category && ModulesManager::is_module_activated('GoogleMaps')
                         ? GoogleMapsConfig::load()->get_default_marker_longitude()
                         : (
@@ -549,7 +573,7 @@ class SpotsItem
                             : 0
                         ),
 
-                'U_EDIT_CATEGORY'      => $root_category ? SpotsUrlBuilder::configuration()->rel() : CategoriesUrlBuilder::edit($category->get_id(), 'spots')->rel(),
+                'U_EDIT_CATEGORY' => $root_category ? SpotsUrlBuilder::configuration()->rel() : CategoriesUrlBuilder::edit($category->get_id(), 'spots')->rel(),
 
                 'C_COMMENTS'      => !empty($comments_number),
                 'L_COMMENTS'      => CommentsService::get_lang_comments('spots', $this->id),
@@ -598,7 +622,6 @@ class SpotsItem
                 'U_COMMENTS'       => SpotsUrlBuilder::display_comments($category->get_id(), $category->get_rewrited_name(), $this->id, $this->rewrited_title)->rel()
 			]
 		);
-
 	}
 }
 ?>

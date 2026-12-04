@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 01
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -27,7 +27,7 @@ class SpotsItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->is_new_item ? $this->lang['spots.add'] : ($this->is_duplication ? $this->lang['spots.duplicate'] : $this->lang['spots.edit']));
@@ -65,9 +65,12 @@ class SpotsItemFormController extends DefaultModuleController
 				[
 					'description' => $this->lang['spots.display.route.clue'],
 					'events' => ['change' =>
-						'if (HTMLForms.getField("route").getValue()) {
+						'if (HTMLForms.getField("route").getValue())
+                        {
 							HTMLForms.getField("travel_type").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("travel_type").disable();
 						}'
 					]
@@ -87,10 +90,12 @@ class SpotsItemFormController extends DefaultModuleController
 				]
 			));
         }
-        elseif (ModulesManager::is_module_activated('GoogleMaps')) {
+        elseif (ModulesManager::is_module_activated('GoogleMaps'))
+        {
             $fieldset->add_field(new FormFieldFree('location', $this->lang['spots.location'], $this->lang['spots.no.default.gmap']));
         }
-        else {
+        else
+        {
             $fieldset->add_field(new FormFieldFree('location', $this->lang['spots.location'], $this->lang['spots.no.gmap']));
         }
 
@@ -150,7 +155,7 @@ class SpotsItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
 		{
@@ -174,22 +179,25 @@ class SpotsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): SpotsItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = SpotsService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -204,7 +212,7 @@ class SpotsItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -225,7 +233,7 @@ class SpotsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -233,7 +241,9 @@ class SpotsItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$item->set_website_url(new Url($this->form->get_value('website_url')));
 		$item->set_thumbnail($this->form->get_value('thumbnail'));
@@ -245,18 +255,25 @@ class SpotsItemFormController extends DefaultModuleController
 		$item->set_instagram(new Url($this->form->get_value('instagram')));
 		$item->set_youtube(new Url($this->form->get_value('youtube')));
         if ($this->is_duplication)
+        {
             $item->set_content($this->form->get_value('content') . $this->get_duplication_source());
+        }
         else
+        {
             $item->set_content($this->form->get_value('content'));
+        }
 
-        if(SpotsService::is_gmap_enabled()) {
+        if(SpotsService::is_gmap_enabled())
+        {
             $location = new GoogleMapsMarker();
 			$location->set_properties(TextHelper::unserialize($this->form->get_value('gps')));
 
 			$item->set_location($location->get_address());
 			$item->set_route($this->form->get_value('route'));
 			if ($this->form->get_value('route'))
+            {
 				$item->set_travel_type($this->form->get_value('travel_type')->get_raw_value());
+            }
 			$item->set_location_latitude($location->get_latitude());
 			$item->set_location_longitude($location->get_longitude());
         }
@@ -264,10 +281,14 @@ class SpotsItemFormController extends DefaultModuleController
 		if (!CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->moderation())
 		{
 			if ($item->get_id() === null )
+            {
 				$item->set_creation_date(new Date());
+            }
 
 			if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+            {
 				$item->set_published(SpotsItem::NOT_PUBLISHED);
+            }
 		}
 		else
 		{
@@ -288,7 +309,9 @@ class SpotsItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		elseif ($this->is_duplication)
 		{
@@ -299,7 +322,9 @@ class SpotsItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		else
 		{
@@ -307,7 +332,9 @@ class SpotsItemFormController extends DefaultModuleController
 			SpotsService::update($item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($item);
@@ -329,9 +356,13 @@ class SpotsItemFormController extends DefaultModuleController
 			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
 			else
+            {
 				$contribution->set_description(stripslashes($this->form->get_value('edition_description')));
+            }
 
 			$contribution->set_entitled($item->get_title());
 			$contribution->set_fixing_url(SpotsUrlBuilder::edit($item->get_id())->relative());
@@ -362,7 +393,7 @@ class SpotsItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -374,20 +405,28 @@ class SpotsItemFormController extends DefaultModuleController
 		elseif ($item->is_published())
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(SpotsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['spots.message.success.add'], ['name' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : SpotsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['spots.message.success.edit'], ['name' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(SpotsUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['spots.message.success.add'], ['name' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : SpotsUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['spots.message.success.edit'], ['name' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 
@@ -412,7 +451,9 @@ class SpotsItemFormController extends DefaultModuleController
             $page_title = $this->is_duplication ? $this->lang['spots.duplicate'] : $this->lang['spots.edit'];
             $page_url = $this->is_duplication ? SpotsUrlBuilder::duplicate($item->get_id()) : SpotsUrlBuilder::edit($item->get_id());
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
             $graphical_environment->set_page_title($page_title . ': ' . $item->get_title(), $this->lang['spots.module.title']);
 			$graphical_environment->get_seo_meta_data()->set_description($page_title);
@@ -422,7 +463,9 @@ class SpotsItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), SpotsUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $item->get_category();
 			$breadcrumb->add($item->get_title(), SpotsUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));

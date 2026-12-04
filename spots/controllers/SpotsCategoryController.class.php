@@ -3,20 +3,20 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 07 01
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsCategoryController extends DefaultModuleController
 {
-	private $category;
+	private mixed $category = null;
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('spots/SpotsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -30,19 +30,20 @@ class SpotsCategoryController extends DefaultModuleController
 		$now = new Date();
 
 		$this->view->put_all([
-			'C_CATEGORY' => true,
-            'C_NO_GMAP' => !ModulesManager::is_module_activated('GoogleMaps'),
+			'C_CATEGORY'     => true,
+            'C_NO_GMAP'      => !ModulesManager::is_module_activated('GoogleMaps'),
             'C_GMAP_ENABLED' => SpotsService::is_gmap_enabled(),
 
-			'C_GRID_VIEW' => $this->config->get_display_type() == SpotsConfig::GRID_VIEW,
-			'C_TABLE_VIEW' => $this->config->get_display_type() == SpotsConfig::TABLE_VIEW,
-			'MODULE_NAME' => $this->config->get_module_name(),
+			'C_GRID_VIEW'        => $this->config->get_display_type() == SpotsConfig::GRID_VIEW,
+			'C_TABLE_VIEW'       => $this->config->get_display_type() == SpotsConfig::TABLE_VIEW,
+			'MODULE_NAME'        => $this->config->get_module_name(),
 			'ROOT_CATEGORY_DESC' => $this->config->get_root_category_description(),
 			'CATEGORIES_PER_ROW' => $this->config->get_categories_per_row(),
-			'ITEMS_PER_ROW' => $this->config->get_items_per_row(),
+			'ITEMS_PER_ROW'      => $this->config->get_items_per_row(),
         ]);
 
-        if (ModulesManager::is_module_activated('GoogleMaps')) {
+        if (ModulesManager::is_module_activated('GoogleMaps'))
+        {
             $this->view->put_all([
                 'GMAP_API_KEY' => GoogleMapsConfig::load()->get_api_key(),
                 'DEFAULT_LAT' => GoogleMapsConfig::load()->get_default_marker_latitude(),
@@ -81,7 +82,10 @@ class SpotsCategoryController extends DefaultModuleController
 			}
 		}
 
-		$condition = 'WHERE id_category IN :authorised_categories AND published = 1';
+		$condition = '
+            WHERE id_category IN :authorised_categories
+            AND published = 1
+        ';
 
 		$parameters = [
 			'authorised_categories' => $authorized_categories,
@@ -91,16 +95,19 @@ class SpotsCategoryController extends DefaultModuleController
 
 		$pagination = $this->get_pagination($condition, $parameters, $page, $subcategories_page);
 
-		$result = PersistenceContext::get_querier()->select('SELECT spots.*, member.*
-		FROM '. SpotsSetup::$spots_table .' spots
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
-		' . $condition . '
-		ORDER BY spots.title ASC
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'user_id' => AppContext::get_current_user()->get_id(),
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT spots.*, member.*
+            FROM '. SpotsSetup::$spots_table .' spots
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
+            ' . $condition . '
+            ORDER BY spots.title ASC
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'user_id' => AppContext::get_current_user()->get_id(),
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$root_category = $this->get_category()->get_id() == Category::ROOT_CATEGORY;
 
@@ -108,7 +115,8 @@ class SpotsCategoryController extends DefaultModuleController
         {
 			$category_address_values = TextHelper::deserialize($this->get_category()->get_category_address());
 
-            if (ModulesManager::is_module_activated('GoogleMaps')) {
+            if (ModulesManager::is_module_activated('GoogleMaps'))
+            {
                 $this->view->put_all([
                     'CATEGORY_LATITUDE' => TextHelper::is_serialized($this->get_category()->get_category_address()) && !empty($this->get_category()->get_category_address()) ? $category_address_values['latitude'] : GoogleMapsConfig::load()->get_default_marker_latitude(),
                     'CATEGORY_LONGITUDE' => TextHelper::is_serialized($this->get_category()->get_category_address()) && !empty($this->get_category()->get_category_address()) ? $category_address_values['longitude'] : GoogleMapsConfig::load()->get_default_marker_longitude(),
@@ -150,7 +158,11 @@ class SpotsCategoryController extends DefaultModuleController
 	{
 		$now = new Date();
 		$page = AppContext::get_request()->get_getint('page', 1);
-		$condition = 'WHERE id_category = :id_category AND published = 1';
+
+        $condition = '
+            WHERE id_category = :id_category
+            AND published = 1
+        ';
 
 		$parameters = [
 			'id_category' => $this->get_category()->get_id(),
@@ -159,16 +171,19 @@ class SpotsCategoryController extends DefaultModuleController
 
 		$pagination = $this->get_pagination($condition, $parameters, $page, '');
 
-		$result = PersistenceContext::get_querier()->select('SELECT spots.*, member.*
-		FROM '. SpotsSetup::$spots_table .' spots
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
-		' . $condition . '
-		ORDER BY spots.title ASC
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'user_id' => AppContext::get_current_user()->get_id(),
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT spots.*, member.*
+            FROM '. SpotsSetup::$spots_table .' spots
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
+            ' . $condition . '
+            ORDER BY spots.title ASC
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'user_id' => AppContext::get_current_user()->get_id(),
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$this->view->put_all([
 			'C_SELF_ITEMS' => $result->get_rows_count() > 0
@@ -184,7 +199,7 @@ class SpotsCategoryController extends DefaultModuleController
 
 	}
 
-	private function get_pagination($condition, $parameters, $page, $subcategories_page)
+	private function get_pagination(string $condition, array $parameters, int|string $page, int|string $subcategories_page): ModulePagination
 	{
 		$items_number = SpotsService::count($condition, $parameters);
 
@@ -200,7 +215,7 @@ class SpotsCategoryController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function get_subcategories_pagination($subcategories_number, $categories_per_page, $page, $subcategories_page)
+	private function get_subcategories_pagination(int $subcategories_number, int $categories_per_page, int|string $page, int|string $subcategories_page): ModulePagination
 	{
 		$pagination = new ModulePagination($subcategories_page, $subcategories_number, (int)$categories_per_page);
 		$pagination->set_url(SpotsUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), $page, '%d'));

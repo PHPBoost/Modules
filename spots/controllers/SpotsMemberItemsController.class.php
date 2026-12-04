@@ -3,21 +3,21 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsMemberItemsController extends DefaultModuleController
 {
-	private $member;
-	private $authorized_categories;
+	private ?User $member = null;
+	private array $authorized_categories = [];
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('spots/SpotsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->init();
 		$this->check_authorizations();
@@ -25,28 +25,34 @@ class SpotsMemberItemsController extends DefaultModuleController
 		$this->view->put('C_MEMBER_ITEMS', true);
 
 		if ($this->member === null)
+        {
             $this->build_members_listing_view();
+        }
         else
+        {
             $this->build_view($request);
+        }
 
 		return $this->generate_response($request);
 	}
 
-	private function init()
+	private function init(): void
 	{
         $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
 		$this->authorized_categories = CategoriesService::get_authorized_categories();
     }
 
-	private function build_members_listing_view()
+	private function build_members_listing_view(): void
 	{
 		$now = new Date();
-        $result = PersistenceContext::get_querier()->select('SELECT spots.*, member.*
+        $result = PersistenceContext::get_querier()->select('
+            SELECT spots.*, member.*
             FROM ' . SpotsSetup::$spots_table . ' spots
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = spots.author_user_id
             WHERE id_category IN :authorized_categories
             AND published = 1
-            ORDER BY member.display_name, spots.creation_date DESC', [
+            ORDER BY member.display_name, spots.creation_date DESC
+            ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
             ]
@@ -82,14 +88,16 @@ class SpotsMemberItemsController extends DefaultModuleController
         }
     }
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$config = SpotsConfig::load();
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		AND author_user_id = :user_id
-		AND published = 1';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            AND author_user_id = :user_id
+            AND published = 1
+        ';
 		$parameters = [
 			'user_id' => $this->get_member()->get_id(),
 			'authorized_categories' => $this->authorized_categories,
@@ -99,28 +107,31 @@ class SpotsMemberItemsController extends DefaultModuleController
 		$page = AppContext::get_request()->get_getint('page', 1);
 		$pagination = $this->get_pagination($condition, $parameters, $page);
 
-		$result = PersistenceContext::get_querier()->select('SELECT spots.*, member.*
-		FROM '. SpotsSetup::$spots_table .' spots
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
-		' . $condition . '
-		ORDER BY spots.creation_date DESC
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT spots.*, member.*
+            FROM '. SpotsSetup::$spots_table .' spots
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
+            ' . $condition . '
+            ORDER BY spots.creation_date DESC
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$this->view->put_all([
-			'C_MY_ITEMS'         => $this->is_current_member_displayed(),
-			'C_SELF_ITEMS'       => $result->get_rows_count() > 0,
-			'C_CONTROLS'         => CategoriesAuthorizationsService::check_authorizations()->moderation(),
-			'C_SEVERAL_ITEMS'    => $result->get_rows_count() > 1,
-			'C_GRID_VIEW'        => $config->get_display_type() == SpotsConfig::GRID_VIEW,
-			'C_TABLE_VIEW'       => $config->get_display_type() == SpotsConfig::TABLE_VIEW,
-			'C_PAGINATION'       => $pagination->has_several_pages(),
+			'C_MY_ITEMS'      => $this->is_current_member_displayed(),
+			'C_SELF_ITEMS'    => $result->get_rows_count() > 0,
+			'C_CONTROLS'      => CategoriesAuthorizationsService::check_authorizations()->moderation(),
+			'C_SEVERAL_ITEMS' => $result->get_rows_count() > 1,
+			'C_GRID_VIEW'     => $config->get_display_type() == SpotsConfig::GRID_VIEW,
+			'C_TABLE_VIEW'    => $config->get_display_type() == SpotsConfig::TABLE_VIEW,
+			'C_PAGINATION'    => $pagination->has_several_pages(),
 
-			'ITEMS_PER_ROW'      => $config->get_items_per_row(),
-			'PAGINATION'         => $pagination->display(),
-			'MEMBER_NAME'        => $this->get_member()->get_display_name()
+			'ITEMS_PER_ROW'   => $config->get_items_per_row(),
+			'PAGINATION'      => $pagination->display(),
+			'MEMBER_NAME'     => $this->get_member()->get_display_name()
 		]);
 
 		while ($row = $result->fetch())
@@ -133,7 +144,7 @@ class SpotsMemberItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	protected function get_member()
+	protected function get_member(): User
 	{
 		if (!$this->member && $this->member !== null)
 		{
@@ -142,12 +153,12 @@ class SpotsMemberItemsController extends DefaultModuleController
 		return $this->member;
 	}
 
-	protected function is_current_member_displayed()
+	protected function is_current_member_displayed(): bool
 	{
 		return $this->member && $this->member->get_id() == AppContext::get_current_user()->get_id();
 	}
 
-	private function get_pagination($condition, $parameters, $page)
+	private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
 	{
 		$items_number = SpotsService::count($condition, $parameters);
 
@@ -163,7 +174,7 @@ class SpotsMemberItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!CategoriesAuthorizationsService::check_authorizations()->read())
 		{
@@ -172,7 +183,7 @@ class SpotsMemberItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$page = $request->get_getint('page', 1);
 		$page_title = $this->member ? ($this->is_current_member_displayed() ? $this->lang['spots.my.items'] : $this->get_member()->get_display_name()) : $this->lang['contribution.members.list'];
@@ -195,7 +206,9 @@ class SpotsMemberItemsController extends DefaultModuleController
 		$breadcrumb->add($this->config->get_module_name(), SpotsUrlBuilder::home());
 		$breadcrumb->add($this->lang['contribution.members.list'], SpotsUrlBuilder::display_member_items());
         if ($this->member)
+        {
             $breadcrumb->add($page_title, SpotsUrlBuilder::display_member_items($this->get_member()->get_id(), $page));
+        }
 
 		return $response;
 	}

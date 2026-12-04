@@ -34,7 +34,9 @@ class SpotsCategoriesCache extends DefaultRichCategoriesCache
 	{
 		$description = SpotsConfig::load()->get_root_category_description();
 		if (empty($description))
+        {
 			$description = StringVars::replace_vars(LangLoader::get_message('spots.seo.description.root', 'common', 'spots'), ['site' => GeneralConfig::load()->get_site_name()]);
+        }
 		return $description;
 	}
 }

@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 03
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class AdminSpotsConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -25,7 +25,7 @@ class AdminSpotsConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -54,9 +54,9 @@ class AdminSpotsConfigController extends DefaultAdminModuleController
 
 		$fieldset->add_field(new FormFieldCheckbox('new_window', $this->lang['form.new.window'], $this->config->get_new_window(),
 			[
-	            'description' => $this->lang['form.new.window.clue'],
-				'class' => 'custom-checkbox'
-        	]
+				'class' => 'custom-checkbox',
+                'description' => $this->lang['form.new.window.clue']
+            ]
 		));
 
         $fieldset->add_field(new FormFieldSimpleSelectChoice('display_type', $this->lang['form.display.type'], $this->config->get_display_type(),
@@ -67,9 +67,12 @@ class AdminSpotsConfigController extends DefaultAdminModuleController
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-					if (HTMLForms.getField("display_type").getValue() == \'' . SpotsConfig::GRID_VIEW . '\') {
+					if (HTMLForms.getField("display_type").getValue() == \'' . SpotsConfig::GRID_VIEW . '\')
+                    {
 						HTMLForms.getField("items_per_row").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("items_per_row").disable();
 					}'
 				]
@@ -125,7 +128,7 @@ class AdminSpotsConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_module_name($this->form->get_value('module_name'));
 		$this->config->set_new_window($this->form->get_value('new_window'));
@@ -133,7 +136,9 @@ class AdminSpotsConfigController extends DefaultAdminModuleController
 		$this->config->set_display_type($this->form->get_value('display_type')->get_raw_value());
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 		if ($this->form->get_value('display_type')->get_raw_value() == SpotsConfig::GRID_VIEW)
+        {
 			$this->config->set_items_per_row($this->form->get_value('items_per_row'));
+        }
 		$this->config->set_default_color($this->form->get_value('default_color'));
 		$this->config->set_default_inner_icon($this->form->get_value('default_inner_icon'));
 		$this->config->set_default_content($this->form->get_value('default_content'));

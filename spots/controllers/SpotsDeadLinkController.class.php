@@ -3,23 +3,26 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsDeadLinkController extends AbstractController
 {
-	private $item;
+	private ?SpotsItem $item = null;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		$id = $request->get_getint('id', 0);
 
 		if (!empty($id) && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL))
 		{
-			try {
-				$this->item = SpotsService::get_item('WHERE spots.id = :id', ['id' => $id]);
-			} catch (RowNotFoundException $e) {
+			try
+            {
+				$this->item = SpotsService::get_item($id);
+			}
+            catch (RowNotFoundException $e)
+            {
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
 			}
@@ -30,7 +33,7 @@ class SpotsDeadLinkController extends AbstractController
 			$error_controller = PHPBoostErrors::user_not_authorized();
 			DispatchManager::redirect($error_controller);
 		}
-		else if ($this->item !== null && $this->item->is_published())
+		elseif ($this->item !== null && $this->item->is_published())
 		{
 			if (!PersistenceContext::get_querier()->row_exists(PREFIX . 'events', 'WHERE id_in_module=:id_in_module AND module=\'spots\' AND current_status = 0', ['id_in_module' => $this->item->get_id()]))
 			{
@@ -59,6 +62,7 @@ class SpotsDeadLinkController extends AbstractController
 			$error_controller = PHPBoostErrors::unexisting_page();
 			DispatchManager::redirect($error_controller);
 		}
+        return null;
 	}
 }
 ?>

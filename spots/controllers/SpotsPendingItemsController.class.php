@@ -3,19 +3,19 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 08 22
 */
 
 class SpotsPendingItemsController extends DefaultModuleController
 {
 
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('spots/SpotsSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -24,15 +24,17 @@ class SpotsPendingItemsController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$config = SpotsConfig::load();
 		$authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY);
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
-		AND published = 0';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            ' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
+            AND published = 0
+        ';
 		$parameters = [
 			'user_id' => AppContext::get_current_user()->get_id(),
 			'authorized_categories' => $authorized_categories,
@@ -42,15 +44,18 @@ class SpotsPendingItemsController extends DefaultModuleController
 		$page = AppContext::get_request()->get_getint('page', 1);
 		$pagination = $this->get_pagination($condition, $parameters, $page);
 
-		$result = PersistenceContext::get_querier()->select('SELECT spots.*, member.*
-		FROM '. SpotsSetup::$spots_table .' spots
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
-		' . $condition . '
-		ORDER BY spots.creation_date DESC
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT spots.*, member.*
+            FROM '. SpotsSetup::$spots_table .' spots
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = spots.author_user_id
+            ' . $condition . '
+            ORDER BY spots.creation_date DESC
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$number_columns_display_per_line = $config->get_items_per_row();
 
@@ -63,8 +68,8 @@ class SpotsPendingItemsController extends DefaultModuleController
 			'C_TABLE_VIEW'    => $config->get_display_type() == SpotsConfig::TABLE_VIEW,
 			'C_PAGINATION'    => $pagination->has_several_pages(),
 
-			'ITEMS_PER_ROW'   => $number_columns_display_per_line,
-			'PAGINATION'      => $pagination->display()
+			'ITEMS_PER_ROW' => $number_columns_display_per_line,
+			'PAGINATION'    => $pagination->display()
 		]);
 
 		while ($row = $result->fetch())
@@ -77,7 +82,7 @@ class SpotsPendingItemsController extends DefaultModuleController
 		$result->dispose();
 	}
 
-	private function get_pagination($condition, $parameters, $page)
+	private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
 	{
 		$items_number = SpotsService::count($condition, $parameters);
 
@@ -93,7 +98,7 @@ class SpotsPendingItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!(CategoriesAuthorizationsService::check_authorizations()->write() || CategoriesAuthorizationsService::check_authorizations()->contribution() || CategoriesAuthorizationsService::check_authorizations()->moderation()))
 		{
@@ -102,7 +107,7 @@ class SpotsPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
