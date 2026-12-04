@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 4.1 - 2014 09 24
  * @author      mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,7 +11,7 @@
 
 class AdminTeamspeakConfigController extends DefaultAdminModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->build_form();
 
@@ -26,7 +26,7 @@ class AdminTeamspeakConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -99,7 +99,7 @@ class AdminTeamspeakConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_ip($this->form->get_value('ts_ip'));
 		$this->config->set_voice($this->form->get_value('ts_voice'));
@@ -109,9 +109,13 @@ class AdminTeamspeakConfigController extends DefaultAdminModuleController
 		$this->config->set_refresh_delay($this->form->get_value('ts_refresh_delay'));
 
 		if ($this->form->get_value('clients_number_displayed'))
+        {
 			$this->config->display_clients_number();
+        }
 		else
+        {
 			$this->config->hide_clients_number();
+        }
 
 		$this->config->set_authorizations($this->form->get_value('authorizations')->build_auth_array());
 

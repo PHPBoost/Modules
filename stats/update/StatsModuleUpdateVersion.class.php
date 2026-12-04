@@ -43,7 +43,9 @@ class StatsModuleUpdateVersion extends ModuleUpdateVersion
 			{
 				$stats_array = TextHelper::unserialize($line[0]);
 				if (isset($stats_array['unknow_bot']))
+                {
 					unset($stats_array['unknow_bot']);
+                }
 
 				$file = @fopen($file_path, 'r+');
 				fwrite($file, TextHelper::serialize($stats_array));
@@ -62,7 +64,9 @@ class StatsModuleUpdateVersion extends ModuleUpdateVersion
 				foreach ($stats_array as $id => $value)
 				{
 					if (in_array($id, ['aix', 'irix', 'hp-ux', 'os2', 'playstation3', 'psp', 'wii', 'sunos', 'freebsd', 'netbsd', 'windowsold', 'windowsxp', 'windowsserver2003', 'windowsvista', 'windowsphone']))
+                    {
 						unset($stats_array[$id]);
+                    }
 				}
 
 				$file = @fopen($file_path, 'r+');

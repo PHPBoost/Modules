@@ -10,12 +10,12 @@
 
 class TeamspeakHomeController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('teamspeak/TeamspeakHomeController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -24,7 +24,7 @@ class TeamspeakHomeController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$this->view->put_all([
 			'C_REFRESH_ENABLED' => $this->config->get_refresh_delay(),
@@ -32,7 +32,7 @@ class TeamspeakHomeController extends DefaultModuleController
 		]);
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!TeamspeakAuthorizationsService::check_authorizations()->read())
 		{
@@ -55,7 +55,7 @@ class TeamspeakHomeController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
@@ -69,7 +69,7 @@ class TeamspeakHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('teamspeak');
 		$object->check_authorizations();

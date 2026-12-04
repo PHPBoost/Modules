@@ -3,28 +3,29 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2021 11 23
+ * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Maxence CAUDERLIER <mxkoder@phpboost.com>
 */
 
 class StatsDisplayController extends DefaultModuleController
 {
-    private $db_querier;
-    private $year;
-    private $month;
-    private $current_year;
-    private $current_month;
-    private $year_requested;
-    private $month_requested;
-    private $next_year;
-    private $previous_year;
-    private $next_month;
-    private $previous_month;
-    private $array_month;
-    private $bissextile;
+    private DBQuerier $db_querier;
+    private int $year;
+    private int $month;
+    private int $current_year = 0;
+    private int $current_month = 0;
+    private int $year_requested = 0;
+    private int $month_requested = 0;
+    private int $next_year = 0;
+    private int $previous_year = 0;
+    private int $next_month = 0;
+    private int $previous_month = 0;
+    private array $array_month;
+    private int $bissextile;
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
         $this->check_erase($request);
@@ -33,7 +34,7 @@ class StatsDisplayController extends DefaultModuleController
         return $this->generate_response($request);
     }
 
-    private function build_view(HTTPRequestCustom $request)
+    private function build_view(HTTPRequestCustom $request): void
     {
         $section = $request->get_string('section', '');
         $visit   = ($section == 'visit');
@@ -115,7 +116,9 @@ class StatsDisplayController extends DefaultModuleController
         {
             $file = new File(PATH_TO_ROOT . '/modules/stats/cache/robots.txt');
             if ($file->exists())
+            {
                 $file->delete();
+            }
         }
 
         if ($erase_occasional) //Erase occasional robots
@@ -134,7 +137,9 @@ class StatsDisplayController extends DefaultModuleController
                 foreach ($robots_visits as $key => $value)
                 {
                     if (NumberHelper::round(($value/$robots_visits_number*100), 1) == 0)
+                    {
                         unset($array_robot[$key]);
+                    }
                 }
             }
 
@@ -144,42 +149,42 @@ class StatsDisplayController extends DefaultModuleController
         }
     }
 
-    private function affect_vars(HTTPRequestCustom $request)
+    private function affect_vars(HTTPRequestCustom $request): void
     {
         $this->db_querier = PersistenceContext::get_querier();
         $now = new Date();
 
-        $this->year = $request->has_postparameter('year') ? $request->get_postint('year', '') : $request->get_getint('year', '');
-        $this->month = $request->has_postparameter('month') ? $request->get_postint('month', '') : $request->get_getint('month', '');
+        $this->year  = $request->has_postparameter('year') ? $request->get_postint('year', 0) : $request->get_getint('year', 0);
+        $this->month = $request->has_postparameter('month') ? $request->get_postint('month', 0) : $request->get_getint('month', 0);
 
-        $this->current_year = NumberHelper::numeric($this->year ? $this->year : $now->get_year());
+        $this->current_year  = NumberHelper::numeric($this->year ? $this->year : $now->get_year());
         $this->current_month = NumberHelper::numeric($this->month ? $this->month : $now->get_month());
 
-        $this->year_requested = (bool)$this->year;
+        $this->year_requested  = (bool)$this->year;
         $this->month_requested = (bool)$this->month;
 
         $this->month = $this->month ? $this->month : $this->current_month;
-        $this->year = $this->year ? $this->year : $this->current_year;
+        $this->year  = $this->year ? $this->year : $this->current_year;
 
         if (!$this->year_requested && $this->month_requested)
         {
             // Next & prev month
-            $this->next_month = ($this->month < 12) ? $this->month + 1 : 1;
-            $this->next_year = ($this->month < 12) ? $this->year : $this->year + 1;
+            $this->next_month     = ($this->month < 12) ? $this->month + 1 : 1;
+            $this->next_year      = ($this->month < 12) ? $this->year : $this->year + 1;
             $this->previous_month = ($this->month > 1) ? $this->month - 1 : 12;
-            $this->previous_year = ($this->month > 1) ? $this->year : $this->year - 1;
+            $this->previous_year  = ($this->month > 1) ? $this->year : $this->year - 1;
         }
         else
         {
-            $this->next_year = $this->year + 1;
+            $this->next_year     = $this->year + 1;
             $this->previous_year = $this->year - 1;
         }
         // Days number for each month (with leap years)
-        $this->bissextile = (date("L", mktime(0, 0, 0, 1, 1, $this->year)) == 1) ? 29 : 28;
+        $this->bissextile  = (date("L", mktime(0, 0, 0, 1, 1, $this->year)) == 1) ? 29 : 28;
         $this->array_month = [31, $this->bissextile, 31, 30, 31, 30 , 31, 31, 30, 31, 30, 31];
     }
 
-    private function build_members_view()
+    private function build_members_view(): void
     {
         $stats_cache = StatsCache::load();
         $last_user_group_color = User::get_group_color($stats_cache->get_stats_properties('last_member_groups'), $stats_cache->get_stats_properties('last_member_level'));
@@ -207,24 +212,27 @@ class StatsDisplayController extends DefaultModuleController
         }
 
         $gender_stats_array = [];
-        $result = $this->db_querier->select("SELECT count(ext_field.user_sex) as compt, ext_field.user_sex
-        FROM " . PREFIX . "member member
-        LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = member.user_id
-        GROUP BY ext_field.user_sex
-        ORDER BY compt");
+        $result = $this->db_querier->select("
+            SELECT count(ext_field.user_sex) as compt, ext_field.user_sex
+            FROM " . PREFIX . "member member
+            LEFT JOIN " . DB_TABLE_MEMBER_EXTENDED_FIELDS . " ext_field ON ext_field.user_id = member.user_id
+            GROUP BY ext_field.user_sex
+            ORDER BY compt
+            "
+        );
         while ($row = $result->fetch())
         {
             switch ($row['user_sex'])
             {
                 case 0:
-                $name = $this->lang['common.unknown'];
-                break;
+                    $name = $this->lang['common.unknown'];
+                    break;
                 case 1:
-                $name = $this->lang['user.male'];
-                break;
+                    $name = $this->lang['user.male'];
+                    break;
                 case 2:
-                $name = $this->lang['user.female'];
-                break;
+                    $name = $this->lang['user.female'];
+                    break;
             }
             $gender_stats_array[$name] = (int)$row['compt'];
         }
@@ -232,7 +240,9 @@ class StatsDisplayController extends DefaultModuleController
         {
             $number_unknown = $users_number - ($gender_stats_array[$this->lang['user.male']] ?? 0) - ($gender_stats_array[$this->lang['user.female']] ?? 0);
             if ($number_unknown > 0)
+            {
                 $gender_stats_array[$this->lang['common.unknown']] = $number_unknown;
+            }
         }
         $gender_chart = new StatsPieChart('gender');
         $dataset = new ChartDataset($this->lang['user.members']);
@@ -264,8 +274,11 @@ class StatsDisplayController extends DefaultModuleController
             ]);
         }
         $i = 1;
-        $result = $this->db_querier->select("SELECT user_id, display_name, level, user_groups, posted_msg 
-        FROM " . DB_TABLE_MEMBER . " ORDER BY posted_msg DESC LIMIT 10 OFFSET 0");
+        $result = $this->db_querier->select("
+            SELECT user_id, display_name, level, user_groups, posted_msg 
+            FROM " . DB_TABLE_MEMBER . " ORDER BY posted_msg DESC LIMIT 10 OFFSET 0
+            "
+        );
         while ($row = $result->fetch())
         {
             $modules = AppContext::get_extension_provider_service()->get_extension_point(UserExtensionPoint::EXTENSION_POINT);
@@ -273,7 +286,9 @@ class StatsDisplayController extends DefaultModuleController
             foreach ($modules as $module)
             {
                 if($module->get_publications_module_id() != 'forum')
+                {
                     $contributions_number += $module->get_publications_number($row['user_id']);
+                }
             }
             $user_group_color = User::get_group_color($row['user_groups'], $row['level']);
 
@@ -293,35 +308,41 @@ class StatsDisplayController extends DefaultModuleController
         $result->dispose();
     }
 
-    private function build_visits_view()
+    private function build_visits_view(): void
     {
         // Display all visitors of the active day
         $visit_counter = ['nbr_ip' => 0, 'total' => 0];
-        try {
+        try
+        {
             $visit_counter = $this->db_querier->select_single_row(DB_TABLE_VISIT_COUNTER, ['ip AS nbr_ip', 'total'], 'WHERE id = :id', ['id' => 1]);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         $visit_counter_total = !empty($visit_counter['nbr_ip']) ? $visit_counter['nbr_ip'] : 1;
         $visit_counter_day = !empty($visit_counter['total']) ? $visit_counter['total'] : 1;
 
         $this->month = $this->month ? $this->month : $this->current_month;
-        $this->year = $this->year ? $this->year : $this->current_year;
+        $this->year  = $this->year ? $this->year : $this->current_year;
 
         if ($this->year_requested && !$this->month_requested) // Visits per month sorted by years.
         {
             // Get days number in table and the best of the month
             $info = ['max_month' => 0, 'sum_month' => 0, 'nbr_month' => 0];
 
-            try {
+            try
+            {
                 $info = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(nbr) as max_month', 'SUM(nbr) as sum_month', 'COUNT(DISTINCT(stats_month)) as nbr_month'], 'WHERE stats_year=:year GROUP BY stats_year', ['year' => $this->year]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             $average = !empty($info['nbr_month']) ? NumberHelper::round($info['sum_month']/$info['nbr_month'], 1) : 1;
 
             // Max year
             $info_year = ['max_year' => 0, 'min_year' => 0];
-            try {
+            try
+            {
                 $info_year = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(stats_year) as max_year', 'MIN(stats_year) as min_year'], '');
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             for ($i = $info_year['min_year']; $i <= $info_year['max_year']; $i++)
             {
                 $this->view->assign_block_vars('year_select', [
@@ -332,13 +353,15 @@ class StatsDisplayController extends DefaultModuleController
             }
 
             $array_stats = [];
-            $result = PersistenceContext::get_querier()->select("SELECT SUM(nbr) as total, stats_month
-            FROM " . StatsSetup::$stats_table . "
-            WHERE stats_year = :year
-            GROUP BY stats_month
-            ORDER BY stats_month", [
-                'year' => $this->year
-            ]);
+            $result = PersistenceContext::get_querier()->select("
+                SELECT SUM(nbr) as total, stats_month
+                FROM " . StatsSetup::$stats_table . "
+                WHERE stats_year = :year
+                GROUP BY stats_month
+                ORDER BY stats_month", [
+                    'year' => $this->year
+                ]
+            );
             while ($row = $result->fetch())
             {
                 $array_stats[$row['stats_month']] = $row['total'];
@@ -393,9 +416,11 @@ class StatsDisplayController extends DefaultModuleController
         {
             // Get days number in table and the best of the month
             $info = ['max_nbr' => 0, 'min_day' => 0, 'sum_nbr' => 0, 'avg_nbr' => 0];
-            try {
+            try
+            {
                 $info = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(nbr) as max_nbr', 'MIN(stats_day) as min_day', 'SUM(nbr) as sum_nbr', 'AVG(nbr) as avg_nbr'], 'WHERE stats_year=:year AND stats_month=:month GROUP BY stats_month', ['year' => $this->year, 'month' => $this->month]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             $average = NumberHelper::round($info['avg_nbr'], 1);
 
             for ($i = 1; $i <= 12; $i++)
@@ -409,9 +434,11 @@ class StatsDisplayController extends DefaultModuleController
 
             // Max year
             $info_year = ['max_year' => 0, 'min_year' => 0];
-            try {
+            try
+            {
                 $info_year = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(stats_year) as max_year', 'MIN(stats_year) as min_year'], '');
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             for ($i = $info_year['min_year']; $i <= $info_year['max_year']; $i++)
             {
                 $this->view->assign_block_vars('year_select', [
@@ -423,13 +450,16 @@ class StatsDisplayController extends DefaultModuleController
 
             $array_stats = [];
             // List the daily visits
-            $result = $this->db_querier->select("SELECT nbr, stats_day AS day
+            $result = $this->db_querier->select("
+                SELECT nbr, stats_day AS day
                 FROM " . StatsSetup::$stats_table . "
                 WHERE stats_year = :year AND stats_month = :month
-                GROUP BY stats_day, nbr", [
+                GROUP BY stats_day, nbr
+                ", [
                     'year' => $this->year,
                     'month' => $this->month
-            ]);
+                ]
+            );
             while ($row = $result->fetch())
             {
                 $date_day = ($row['day'] < 10) ? 0 . $row['day'] : $row['day'];
@@ -478,7 +508,7 @@ class StatsDisplayController extends DefaultModuleController
         }
     }
 
-    private function build_pages_view()
+    private function build_pages_view(): void
     {
         $condition = 'WHERE stats_year=:year' . ($this->month || !$this->year ? ' AND stats_month=:month' : '') . ' AND pages_detail <> \'\' GROUP BY stats_month';
 
@@ -489,9 +519,11 @@ class StatsDisplayController extends DefaultModuleController
 
         // look for the number of days present in the table, and the monthly record
         $info = ['max_nbr' => 0, 'min_day' => 0, 'sum_nbr' => 0, 'avg_nbr' => 0];
-        try {
+        try
+        {
             $info = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(pages) as max_nbr', 'MIN(stats_day) as min_day', 'SUM(pages) as sum_nbr', 'AVG(pages) as avg_nbr', 'COUNT(DISTINCT(stats_month)) as nbr_month'], $condition, $parameters);
-        } catch (RowNotFoundException $e) {}
+        }
+        catch (RowNotFoundException $e) {}
 
         // Display the total visitors and of the day
         $pages_total = $this->db_querier->get_column_value(StatsSetup::$stats_table, 'SUM(pages)', '');
@@ -513,16 +545,20 @@ class StatsDisplayController extends DefaultModuleController
         {
             // look for the number of days present in the table, and the monthly record
             $info = ['max_nbr' => 0, 'sum_nbr' => 0, 'nbr_month' => 0];
-            try {
+            try
+            {
                 $info = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(pages) as max_nbr', 'SUM(pages) as sum_nbr', 'COUNT(DISTINCT(stats_month)) as nbr_month'], 'WHERE stats_year = :year AND pages_detail <> \'\' GROUP BY stats_year', ['year' => $this->year]);
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             $average = !empty($info['nbr_month']) ? NumberHelper::round($info['sum_nbr']/$info['nbr_month'], 1) : 0;
 
             // Max year
             $info_year = ['max_year' => 0, 'min_year' => 0];
-            try {
+            try
+            {
                 $info_year = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(stats_year) as max_year', 'MIN(stats_year) as min_year'], '');
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
 
             for ($i = $info_year['min_year']; $i <= $info_year['max_year']; $i++)
             {
@@ -535,12 +571,15 @@ class StatsDisplayController extends DefaultModuleController
 
             $array_stats = [];
             // List the dayly visitors
-            $result = $this->db_querier->select("SELECT stats_month, SUM(pages) AS total
+            $result = $this->db_querier->select("
+                SELECT stats_month, SUM(pages) AS total
                 FROM " . StatsSetup::$stats_table . "
                 WHERE stats_year = :year
-                GROUP BY stats_month", [
+                GROUP BY stats_month
+                ", [
                     'year' => $this->year
-            ]);
+                ]
+            );
             while ($row = $result->fetch())
             {
                 // Display the stats numerically in a table below
@@ -583,9 +622,11 @@ class StatsDisplayController extends DefaultModuleController
 
             // Max year
             $info_year = ['max_year' => 0, 'min_year' => 0];
-            try {
+            try
+            {
                 $info_year = $this->db_querier->select_single_row(StatsSetup::$stats_table, ['MAX(stats_year) as max_year', 'MIN(stats_year) as min_year'], '');
-            } catch (RowNotFoundException $e) {}
+            }
+            catch (RowNotFoundException $e) {}
             for ($i = $info_year['min_year']; $i <= $info_year['max_year']; $i++)
             {
                 $this->view->assign_block_vars('year_select', [
@@ -596,13 +637,16 @@ class StatsDisplayController extends DefaultModuleController
             }
 
             // List the dayly visits
-            $result = $this->db_querier->select("SELECT pages, stats_day, stats_month, stats_year
+            $result = $this->db_querier->select("
+                SELECT pages, stats_day, stats_month, stats_year
                 FROM " . StatsSetup::$stats_table . "
                 WHERE stats_year = :stats_year AND stats_month = :stats_month
-                GROUP BY stats_day, pages, stats_month, stats_year", [
+                GROUP BY stats_day, pages, stats_month, stats_year
+                ", [
                     'stats_year' => $this->year,
                     'stats_month' => $this->month,
-            ]);
+                ]
+            );
 
             $array_stats = [];
             while ($row = $result->fetch())
@@ -639,7 +683,7 @@ class StatsDisplayController extends DefaultModuleController
         }
     }
 
-    private function build_referers_view(HTTPRequestCustom $request)
+    private function build_referers_view(HTTPRequestCustom $request): void
     {
         $nbr_referer = $this->db_querier->count(StatsSetup::$stats_referer_table, 'WHERE type = :type', ['type' => 0], 'DISTINCT(url)');
 
@@ -653,15 +697,18 @@ class StatsDisplayController extends DefaultModuleController
             DispatchManager::redirect($error_controller);
         }
 
-        $result = $this->db_querier->select("SELECT id, COUNT(*) as count, url, relative_url, SUM(total_visit) as total_visit, SUM(today_visit) as today_visit, SUM(yesterday_visit) as yesterday_visit, nbr_day, MAX(last_update) as last_update
+        $result = $this->db_querier->select("
+            SELECT id, COUNT(*) as count, url, relative_url, SUM(total_visit) as total_visit, SUM(today_visit) as today_visit, SUM(yesterday_visit) as yesterday_visit, nbr_day, MAX(last_update) as last_update
             FROM " . PREFIX . "stats_referer
             WHERE type = 0
             GROUP BY url, id, relative_url, nbr_day
             ORDER BY total_visit DESC
-            LIMIT :number_items_per_page OFFSET :display_from", [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ", [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
-            ]);
+            ]
+        );
         while ($row = $result->fetch())
         {
             $trend_parameters = StatsDisplayService::get_trend_parameters($row['total_visit'], $row['nbr_day'], $row['yesterday_visit'], $row['today_visit']);
@@ -688,7 +735,7 @@ class StatsDisplayController extends DefaultModuleController
         ]);
     }
 
-    private function build_robots_view()
+    private function build_robots_view(): void
     {
         $array_robot = StatsSaver::retrieve_stats('robots');
 
@@ -703,10 +750,13 @@ class StatsDisplayController extends DefaultModuleController
 
         foreach ($array_robot as $key => $value)
         {
-            if (is_array($value)) {
+            if (is_array($value))
+                {
                 // Safely get visits_number with default 0
                 $visits = isset($value['visits_number']) ? (int)$value['visits_number'] : 0;
-            } else {
+            }
+            else
+            {
                 // Old scalar format
                 $visits = (int)$value;
             }
@@ -750,7 +800,7 @@ class StatsDisplayController extends DefaultModuleController
         ]);
     }
 
-    private function build_keyword_view(HTTPRequestCustom $request)
+    private function build_keyword_view(HTTPRequestCustom $request): void
     {
         $nbr_keyword = $this->db_querier->count(StatsSetup::$stats_referer_table, 'WHERE type = :type', ['type' => 1], 'DISTINCT(relative_url)');
 
@@ -764,15 +814,18 @@ class StatsDisplayController extends DefaultModuleController
             DispatchManager::redirect($error_controller);
         }
 
-        $result = $this->db_querier->select("SELECT id, count(*) as count, relative_url, SUM(total_visit) as total_visit, SUM(today_visit) as today_visit, SUM(yesterday_visit) as yesterday_visit, nbr_day, MAX(last_update) as last_update
+        $result = $this->db_querier->select("
+            SELECT id, count(*) as count, relative_url, SUM(total_visit) as total_visit, SUM(today_visit) as today_visit, SUM(yesterday_visit) as yesterday_visit, nbr_day, MAX(last_update) as last_update
             FROM " . PREFIX . "stats_referer
             WHERE type = 1
             GROUP BY relative_url, id, nbr_day
             ORDER BY total_visit DESC
-            LIMIT :number_items_per_page OFFSET :display_from", [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ", [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
-        ]);
+            ]
+        );
 
         while ($row = $result->fetch())
         {
@@ -799,7 +852,7 @@ class StatsDisplayController extends DefaultModuleController
         ]);
     }
 
-    private function build_pie_stats_view($stats_menu)
+    private function build_pie_stats_view(string $stats_menu): void
     {
         $path = $stats_menu . '/';
         $array_stats_info = LangLoader::get($stats_menu, 'stats');
@@ -866,7 +919,8 @@ class StatsDisplayController extends DefaultModuleController
         }
     }
 
-    private function get_translated_month($month_number):string {
+    private function get_translated_month(int $month_number): string
+    {
         $months = [
             '1'  => 'january',
             '2'  => 'february',
@@ -884,7 +938,7 @@ class StatsDisplayController extends DefaultModuleController
         return $this->lang['date.' . $months[$month_number]];
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!StatsAuthorizationsService::check_authorizations()->read())
         {
@@ -893,15 +947,12 @@ class StatsDisplayController extends DefaultModuleController
         }
     }
 
-    /**
-     * @return Template
-     */
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('stats/stats.tpl');
     }
 
-    private function generate_response(HTTPRequestCustom $request)
+    private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $section = $request->get_string('section', '');
         $page    = $request->get_getint('page', 1);
@@ -935,7 +986,7 @@ class StatsDisplayController extends DefaultModuleController
         return $response;
     }
 
-    public static function get_view()
+    public static function get_view(): FileTemplate
     {
         $object = new self('stats');
         $object->check_authorizations();

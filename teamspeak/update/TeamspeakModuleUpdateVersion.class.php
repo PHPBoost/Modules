@@ -13,7 +13,7 @@ class TeamspeakModuleUpdateVersion extends ModuleUpdateVersion
 	public function __construct()
 	{
 		parent::__construct('teamspeak');
-		
+
 		self::$delete_old_files_list = [
 			'/phpboost/TeamspeakHomePageExtensionPoint.class.php',
 			'/util/AdminTeamspeakDisplayResponse.class.php'
