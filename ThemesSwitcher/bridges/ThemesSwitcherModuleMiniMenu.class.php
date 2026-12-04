@@ -65,7 +65,9 @@ class ThemesSwitcherModuleMiniMenu extends ModuleMiniMenu
             AppContext::get_response()->redirect(trim($current_url));
         }
 		else
+        {
 			$item = ThemesManager::get_theme($user->get_theme());
+        }
 
         $view = new FileTemplate('ThemesSwitcher/ThemesSwitcherModuleMiniMenu.tpl');
         $view->add_lang(LangLoader::get_all_langs('ThemesSwitcher'));
@@ -89,7 +91,7 @@ class ThemesSwitcherModuleMiniMenu extends ModuleMiniMenu
         return $view->render();
     }
 
-    private function build_url($parsed)
+    private function build_url(array $parsed): string
     {
         $scheme   = isset($parsed['scheme']) ? $parsed['scheme'] . '://' : '';
         $host     = isset($parsed['host']) ? $parsed['host'] : '';

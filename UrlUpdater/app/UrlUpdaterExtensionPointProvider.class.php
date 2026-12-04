@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 4.0 - 2014 07 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,14 +11,14 @@
 
 class UrlUpdaterExtensionPointProvider extends ExtensionPointProvider
 {
-    private $urls_mappings = [];
+    private array $urls_mappings = [];
 
     public function __construct()
     {
         parent::__construct('UrlUpdater');
     }
 
-    public function url_mappings()
+    public function url_mappings(): UrlMappings
     {
         $this->urls_mappings = [];
 
@@ -45,7 +45,9 @@ class UrlUpdaterExtensionPointProvider extends ExtensionPointProvider
             foreach ($categories as $id => $category)
             {
                 if ($id != Category::ROOT_CATEGORY && $category instanceof Category)
+                {
                     $this->urls_mappings[] = new UrlMapping('^pages/' . $category->get_rewrited_name() . '/?$', '/pages/' . $id . '-' . $category->get_rewrited_name() . '/', 'L,R=301');
+                }
             }
 
             $result = PersistenceContext::get_querier()->select('SELECT id, rewrited_title, id_category	FROM ' . ModulesManager::get_module('pages')->get_configuration()->get_items_table_name());
@@ -53,7 +55,9 @@ class UrlUpdaterExtensionPointProvider extends ExtensionPointProvider
             while ($row = $result->fetch())
             {
                 if ($row['id_category'] == Category::ROOT_CATEGORY || isset($categories[$row['id_category']]))
+                {
                     $this->urls_mappings[] = new UrlMapping('^pages/' . $row['rewrited_title'] . '/?$', '/pages/' . $row['id_category'] . '-' . ($row['id_category'] == Category::ROOT_CATEGORY ? 'root' : $categories[$row['id_category']]->get_rewrited_name()) . '/' . $row['id'] . '-' . $row['rewrited_title'] . '/', 'L,R=301');
+                }
             }
             $result->dispose();
         }
@@ -81,7 +85,9 @@ class UrlUpdaterExtensionPointProvider extends ExtensionPointProvider
             foreach ($categories as $id => $category)
             {
                 if ($id != Category::ROOT_CATEGORY && $category instanceof Category)
+                {
                     $this->urls_mappings[] = new UrlMapping('^wiki/' . $category->get_rewrited_name() . '/?$', '/wiki/' . $id . '-' . $category->get_rewrited_name() . '/', 'L,R=301');
+                }
             }
 
             $result = PersistenceContext::get_querier()->select('SELECT id, rewrited_title, id_category	FROM ' . ModulesManager::get_module('wiki')->get_configuration()->get_items_table_name());
@@ -89,7 +95,9 @@ class UrlUpdaterExtensionPointProvider extends ExtensionPointProvider
             while ($row = $result->fetch())
             {
                 if ($row['id_category'] == Category::ROOT_CATEGORY || isset($categories[$row['id_category']]))
+                {
                     $this->urls_mappings[] = new UrlMapping('^wiki/' . $row['rewrited_title'] . '/?$', '/wiki/' . $row['id_category'] . '-' . ($row['id_category'] == Category::ROOT_CATEGORY ? 'root' : $categories[$row['id_category']]->get_rewrited_name()) . '/' . $row['id'] . '-' . $row['rewrited_title'] . '/', 'L,R=301');
+                }
             }
             $result->dispose();
         }

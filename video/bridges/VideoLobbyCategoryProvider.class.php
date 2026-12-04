@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.1 - 2026 03 21
 */
 
@@ -33,19 +33,19 @@ class VideoLobbyCategoryProvider extends DefaultCategoryLobbyProvider
         ';
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT 
-                    item.*,
-                    member.*,
-                    cat.rewrited_name AS rewrited_name_cat,
-                    notes.average_notes, notes.notes_number, note.note
-                FROM ' . PREFIX . $phpboost_id . ' item
-                LEFT JOIN ' . PREFIX . $phpboost_id . '_cats cat ON cat.id = item.id_category
-                LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = item.author_user_id
-                LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = item.id AND notes.module_name = \'' . $phpboost_id . '\'
-                LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = item.id AND note.module_name = \'' . $phpboost_id . '\'
-                ' . $sql_conditions . '
-                ORDER BY item.rewrited_title ASC
-                LIMIT :limit
+            SELECT 
+                item.*,
+                member.*,
+                cat.rewrited_name AS rewrited_name_cat,
+                notes.average_notes, notes.notes_number, note.note
+            FROM ' . PREFIX . $phpboost_id . ' item
+            LEFT JOIN ' . PREFIX . $phpboost_id . '_cats cat ON cat.id = item.id_category
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = item.author_user_id
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = item.id AND notes.module_name = \'' . $phpboost_id . '\'
+            LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = item.id AND note.module_name = \'' . $phpboost_id . '\'
+            ' . $sql_conditions . '
+            ORDER BY item.rewrited_title ASC
+            LIMIT :limit
             ', [
                 'categories'    => $categories,
                 'now' => $now->get_timestamp(),

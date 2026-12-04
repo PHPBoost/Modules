@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
 class VideoItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -26,7 +26,7 @@ class VideoItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	public function get_extensions_list() 
+	public function get_extensions_list(): string
 	{
 		$extensions = [];
 		foreach($this->config->get_mime_type_list() as $extension)
@@ -36,14 +36,18 @@ class VideoItemFormController extends DefaultModuleController
 		return implode(' | ', $extensions);
 	}
 
-	public function get_platforms_list()
+	public function get_platforms_list(): string
 	{
 		$platform = [];
 		foreach ($this->config->get_players() as $id => $options) {
 			if (strpos($options['platform'], 'peertube') !== false)
+            {
 				$platform[] = $options['domain'];
-			else 
+            }
+			else
+            {
 				$platform[] = $options['platform'];
+            }
 		}
 		return implode(' | ', array_unique($platform, SORT_STRING));
 	}
@@ -56,13 +60,9 @@ class VideoItemFormController extends DefaultModuleController
 		$fieldset = new FormFieldsetHTML('video', $this->lang['form.parameters']);
 		$form->add_fieldset($fieldset);
 
-		$fieldset->add_field(new FormFieldFree('extensions', $this->lang['video.authorized.extensions'], $this->get_extensions_list()),
-			['class' => 'message-helper bgc notice']
-		);
+		$fieldset->add_field(new FormFieldFree('extensions', $this->lang['video.authorized.extensions'], $this->get_extensions_list()));
 
-		$fieldset->add_field(new FormFieldFree('platform', $this->lang['video.authorized.url'], $this->get_platforms_list()),
-			['class' => 'message-helper bgc notice']
-		);
+		$fieldset->add_field(new FormFieldFree('platform', $this->lang['video.authorized.url'], $this->get_platforms_list()));
 
 		$fieldset->add_field(new FormFieldTextEditor('title', $this->lang['form.title'], $this->get_item()->get_title(), ['required' => true]));
 
@@ -94,9 +94,12 @@ class VideoItemFormController extends DefaultModuleController
 			[
 				'description' => StringVars::replace_vars($this->lang['form.summary.clue'], ['number' => $this->config->get_auto_cut_characters_number()]),
 				'events' => ['click' => '
-					if (HTMLForms.getField("summary_enabled").getValue()) {
+					if (HTMLForms.getField("summary_enabled").getValue())
+                    {
 						HTMLForms.getField("summary").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("summary").disable();
 					}'
 				]
@@ -112,9 +115,12 @@ class VideoItemFormController extends DefaultModuleController
 			$fieldset->add_field(new FormFieldCheckbox('author_custom_name_enabled', $this->lang['form.enable.author.custom.name'], $this->get_item()->is_author_custom_name_enabled(),
 				[
 					'events' => ['click' => '
-						if (HTMLForms.getField("author_custom_name_enabled").getValue()) {
+						if (HTMLForms.getField("author_custom_name_enabled").getValue())
+                        {
 							HTMLForms.getField("author_custom_name").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("author_custom_name").disable();
 						}'
 					]
@@ -159,13 +165,17 @@ class VideoItemFormController extends DefaultModuleController
 				],
 				[
 					'events' => ['change' => '
-						if (HTMLForms.getField("published").getValue() == 2) {
+						if (HTMLForms.getField("published").getValue() == 2)
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").show();
 							HTMLForms.getField("end_date_enabled").enable();
-							if (HTMLForms.getField("end_date_enabled").getValue()) {
+							if (HTMLForms.getField("end_date_enabled").getValue())
+                            {
 								HTMLForms.getField("publishing_end_date").enable();
 							}
-						} else {
+						}
+                        else
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").hide();
 							HTMLForms.getField("end_date_enabled").disable();
 							HTMLForms.getField("publishing_end_date").disable();
@@ -182,9 +192,12 @@ class VideoItemFormController extends DefaultModuleController
 				[
 					'hidden' => ($request->is_post_method() ? ($request->get_postint(self::class . '_publication_state', 0) != VideoItem::DEFERRED_PUBLICATION) : ($this->get_item()->get_publishing_state() != VideoItem::DEFERRED_PUBLICATION)),
 					'events' => ['click' => '
-						if (HTMLForms.getField("end_date_enabled").getValue()) {
+						if (HTMLForms.getField("end_date_enabled").getValue())
+                        {
 							HTMLForms.getField("publishing_end_date").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("publishing_end_date").disable();
 						}'
 					]
@@ -209,14 +222,14 @@ class VideoItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-    private function get_duplication_source()
+    private function get_duplication_source(): string
     {
         $url = GeneralConfig::load()->get_site_url() . VideoService::get_item($this->request->get_value('id'))->get_item_url();
         $title = VideoService::get_item($this->request->get_value('id'))->get_title();
         return StringVars::replace_vars($this->lang['common.duplication.source'], ['url' => $url, 'title' => $title]);
     }
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
 		{
@@ -240,22 +253,25 @@ class VideoItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): VideoItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = VideoService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -270,7 +286,7 @@ class VideoItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -291,7 +307,7 @@ class VideoItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -299,7 +315,8 @@ class VideoItemFormController extends DefaultModuleController
 		$url_parsed = parse_url($this->form->get_value('file_url'));
 
 		$hosts_ok = [];
-		foreach ($this->config->get_players() as $id => $options) {
+		foreach ($this->config->get_players() as $id => $options)
+        {
 			$host = $options['domain'];
 			$parse_host = parse_url($host);
 			$host = $parse_host['host'];
@@ -310,15 +327,21 @@ class VideoItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$item->set_file_url(new Url($this->form->get_value('file_url')));
 		$item->set_width($this->form->get_value('width'));
 		$item->set_height($this->form->get_value('height'));
         if ($this->is_duplication)
+        {
             $item->set_content($this->form->get_value('content') . $this->get_duplication_source());
+        }
         else
+        {
             $item->set_content($this->form->get_value('content'));
+        }
 		$item->set_summary(($this->form->get_value('summary_enabled') ? $this->form->get_value('summary') : ''));
 		$item->set_thumbnail($this->form->get_value('thumbnail'));
 
@@ -333,14 +356,16 @@ class VideoItemFormController extends DefaultModuleController
 				$controller = new UserErrorController(LangLoader::get_message('warning.error', 'warning-lang'), $this->lang['e_mime_disable_video']);
 				DispatchManager::redirect($controller);
 			}
-		} 
-		else if (in_array($url_parsed['host'], $hosts_ok)) 
+		}
+		elseif (in_array($url_parsed['host'], $hosts_ok))
 		{
 			$item->set_mime_type('video/host');
-		} 
+		}
 
 		if ($this->config->is_author_displayed())
+        {
 			$item->set_author_custom_name(($this->form->get_value('author_custom_name') && $this->form->get_value('author_custom_name') !== $item->get_author_user()->get_display_name() ? $this->form->get_value('author_custom_name') : ''));
+        }
 
 		if (!CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->moderation())
 		{
@@ -352,9 +377,13 @@ class VideoItemFormController extends DefaultModuleController
 		else
 		{
 			if ($this->form->get_value('update_creation_date'))
+            {
 				$item->set_creation_date(new Date());
+            }
 			else
+            {
 				$item->set_creation_date($this->form->get_value('creation_date'));
+            }
 
 			$item->set_publishing_state($this->form->get_value('published')->get_raw_value());
 			if ($item->get_publishing_state() == VideoItem::DEFERRED_PUBLICATION)
@@ -372,7 +401,9 @@ class VideoItemFormController extends DefaultModuleController
 				}
 
 				if (!in_array($publishing_start_date->get_timestamp(), $deferred_operations))
+                {
 					$deferred_operations[] = $publishing_start_date->get_timestamp();
+                }
 
 				if ($this->form->get_value('end_date_enabled'))
 				{
@@ -387,16 +418,22 @@ class VideoItemFormController extends DefaultModuleController
 					}
 
 					if (!in_array($publishing_end_date->get_timestamp(), $deferred_operations))
+                    {
 						$deferred_operations[] = $publishing_end_date->get_timestamp();
+                    }
 				}
 				else
+                {
 					$item->clean_publishing_end_date();
+                }
 
 				$this->config->set_deferred_operations($deferred_operations);
 				VideoConfig::save();
 			}
 			else
+            {
 				$item->clean_publishing_start_and_end_date();
+            }
 		}
 
         if ($this->is_new_item)
@@ -405,7 +442,9 @@ class VideoItemFormController extends DefaultModuleController
             $item->set_id($id);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
         elseif ($this->is_duplication)
         {
@@ -417,7 +456,9 @@ class VideoItemFormController extends DefaultModuleController
             $item->set_id($id);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
         else
         {
@@ -425,7 +466,9 @@ class VideoItemFormController extends DefaultModuleController
             VideoService::update($item);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
 
 		$this->contribution_actions($item);
@@ -435,11 +478,11 @@ class VideoItemFormController extends DefaultModuleController
 		VideoService::clear_cache();
 	}
 
-	private function contribution_actions(VideoItem $item)
+	private function contribution_actions(VideoItem $item): void
 	{
+        $contribution = new Contribution();
 		if ($this->is_contributor_member())
 		{
-			$contribution = new Contribution();
 			$contribution->set_id_in_module($item->get_id());
 			if ($this->is_new_item || $this->is_duplication)
 				$contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
@@ -474,7 +517,7 @@ class VideoItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -486,20 +529,28 @@ class VideoItemFormController extends DefaultModuleController
 		elseif ($item->is_published())
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(VideoUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['video.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : VideoUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['video.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item)
+            {
 				AppContext::get_response()->redirect(VideoUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['video.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : VideoUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['video.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 
@@ -524,7 +575,9 @@ class VideoItemFormController extends DefaultModuleController
 			$page_title = $this->is_duplication ? $this->lang['video.duplicate.item'] : $this->lang['video.edit.item'];
             $page_url = $this->is_duplication ? VideoUrlBuilder::duplicate($item->get_id()) : VideoUrlBuilder::edit($item->get_id());
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($page_title . ': ' . $item->get_title(), $this->lang['video.module.title']);
 			$graphical_environment->get_seo_meta_data()->set_description($page_title);
@@ -534,7 +587,9 @@ class VideoItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), VideoUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $item->get_category();
 			$breadcrumb->add($item->get_title(), VideoUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));

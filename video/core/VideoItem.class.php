@@ -3,38 +3,38 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
 class VideoItem
 {
-	private $id;
-	private $id_category;
-	private $title;
-	private $rewrited_title;
-	private $file_url;
-	private $mime_type;
-	private $width;
-	private $height;
-	private $content;
-	private $summary;
+	private int $id = 0;
+	private int $id_category;
+	private string $title = '';
+	private string $rewrited_title = '';
+	private ?Url $file_url = null;
+	private string $mime_type = '';
+	private int $width = 0;
+	private int $height = 0;
+	private string $content = '';
+	private string $summary = '';
 
-	private $published;
-	private $publishing_start_date;
-	private $publishing_end_date;
-	private $end_date_enabled;
+	private int $published;
+	private ?Date $publishing_start_date = null;
+	private ?Date $publishing_end_date = null;
+	private bool $end_date_enabled;
 
-	private $creation_date;
-	private $update_date;
-	private $views_number;
-	private $author_user;
-	private $author_custom_name;
-	private $author_custom_name_enabled;
+	private ?Date $creation_date = null;
+	private ?Date $update_date = null;
+	private int $views_number;
+	private ?User $author_user = null;
+	private string $author_custom_name = '';
+	private bool $author_custom_name_enabled;
 
-	private $thumbnail_url;
-	private $notation;
-	private $keywords;
+	private Url|string $thumbnail_url;
+	private ?Notation $notation;
+	private array $keywords = [];
 
 	const SORT_ALPHABETIC       = 'title';
 	const SORT_AUTHOR           = 'display_name';
@@ -63,52 +63,52 @@ class VideoItem
 	const PUBLISHED            = 1;
 	const DEFERRED_PUBLICATION = 2;
 
-	public function get_id()
+	public function get_id(): int
 	{
 		return $this->id;
 	}
 
-	public function set_id($id)
+	public function set_id(int $id): void
 	{
 		$this->id = $id;
 	}
 
-	public function get_id_category()
+	public function get_id_category(): int
 	{
 		return $this->id_category;
 	}
 
-	public function set_id_category($id_category)
+	public function set_id_category(int $id_category): void
 	{
 		$this->id_category = $id_category;
 	}
 
-	public function get_category()
+	public function get_category(): mixed
 	{
 		return CategoriesService::get_categories_manager('video')->get_categories_cache()->get_category($this->id_category);
 	}
 
-	public function get_title()
+	public function get_title(): string
 	{
 		return $this->title;
 	}
 
-	public function set_title($title)
+	public function set_title(string $title): void
 	{
 		$this->title = $title;
 	}
 
-	public function get_rewrited_title()
+	public function get_rewrited_title(): string
 	{
 		return $this->rewrited_title;
 	}
 
-	public function set_rewrited_title($rewrited_title)
+	public function set_rewrited_title(string $rewrited_title): void
 	{
 		$this->rewrited_title = $rewrited_title;
 	}
 
-	public function get_file_url()
+	public function get_file_url(): Url
 	{
 		if (!$this->file_url instanceof Url)
 			return new Url('');
@@ -116,67 +116,67 @@ class VideoItem
 		return $this->file_url;
 	}
 
-	public function set_file_url(Url $file_url)
+	public function set_file_url(Url $file_url): void
 	{
 		$this->file_url = $file_url;
 	}
 
-	public function get_mime_type()
+	public function get_mime_type(): string
 	{
 		return $this->mime_type;
 	}
 
-	public function set_mime_type($mime_type)
+	public function set_mime_type(string $mime_type): void
 	{
 		$this->mime_type = $mime_type;
 	}
 
-	public function get_width()
+	public function get_width(): int
 	{
 		return $this->width;
 	}
 
-	public function set_width($width)
+	public function set_width(int $width): void
 	{
 		$this->width = $width;
 	}
 
-	public function get_height()
+	public function get_height(): int
 	{
 		return $this->height;
 	}
 
-	public function set_height($height)
+	public function set_height(int $height): void
 	{
 		$this->height = $height;
 	}
 
-	public function get_content()
+	public function get_content(): string
 	{
 		return $this->content;
 	}
 
-	public function set_content($content)
+	public function set_content(string $content): void
 	{
 		$this->content = $content;
 	}
 
-	public function get_summary()
+	public function get_summary(): string
 	{
 		return $this->summary;
 	}
 
-	public function set_summary($summary)
+	public function set_summary(string $summary): void
 	{
 		$this->summary = $summary;
 	}
 
-	public function is_summary_enabled()
+	public function is_summary_enabled(): bool
 	{
 		return !empty($this->summary);
 	}
 
-	public function get_real_summary()
+	public function get_real_summary(): string
 	{
 		if ($this->is_summary_enabled())
 		{
@@ -185,143 +185,144 @@ class VideoItem
 		return TextHelper::cut_string(@strip_tags(FormatingHelper::second_parse($this->content), '<br><br/>'), (int)VideoConfig::load()->get_auto_cut_characters_number());
 	}
 
-	public function get_publishing_state()
+	public function get_publishing_state(): int
 	{
 		return $this->published;
 	}
 
-	public function set_publishing_state($published)
+	public function set_publishing_state(int $published): void
 	{
 		$this->published = $published;
 	}
 
-	public function is_published()
+	public function is_published(): bool
 	{
 		$now = new Date();
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->read() && ($this->get_publishing_state() == self::PUBLISHED || ($this->get_publishing_state() == self::DEFERRED_PUBLICATION && $this->get_publishing_start_date()->is_anterior_to($now) && ($this->end_date_enabled ? $this->get_publishing_end_date()->is_posterior_to($now) : true)));
 	}
 
-	public function get_status()
+	public function get_status(): string
 	{
 		switch ($this->published) {
 			case self::PUBLISHED:
 				return LangLoader::get_message('common.status.published', 'common-lang');
-			break;
 			case self::DEFERRED_PUBLICATION:
 				return LangLoader::get_message('common.status.deffered.date', 'common-lang');
-			break;
 			case self::NOT_PUBLISHED:
 				return LangLoader::get_message('common.status.draft', 'common-lang');
-			break;
+            default:
+                return '';
 		}
 	}
 
-	public function get_publishing_start_date()
+	public function get_publishing_start_date(): ?Date
 	{
 		return $this->publishing_start_date;
 	}
 
-	public function set_publishing_start_date(Date $publishing_start_date)
+	public function set_publishing_start_date(Date $publishing_start_date): void
 	{
 		$this->publishing_start_date = $publishing_start_date;
 	}
 
-	public function get_publishing_end_date()
+	public function get_publishing_end_date(): ?Date
 	{
 		return $this->publishing_end_date;
 	}
 
-	public function set_publishing_end_date(Date $publishing_end_date)
+	public function set_publishing_end_date(Date $publishing_end_date): void
 	{
 		$this->publishing_end_date = $publishing_end_date;
 		$this->end_date_enabled = true;
 	}
 
-	public function is_end_date_enabled()
+	public function is_end_date_enabled(): bool
 	{
 		return $this->end_date_enabled;
 	}
 
-	public function get_creation_date()
+	public function get_creation_date(): Date
 	{
 		return $this->creation_date;
 	}
 
-	public function set_creation_date(Date $creation_date)
+	public function set_creation_date(Date $creation_date): void
 	{
 		$this->creation_date = $creation_date;
 	}
 
-	public function get_update_date()
+	public function get_update_date(): Date
 	{
 		return $this->update_date;
 	}
 
-	public function set_update_date(Date $update_date)
+	public function set_update_date(Date $update_date): void
 	{
 		$this->update_date = $update_date;
 	}
 
-	public function has_update_date()
+	public function has_update_date(): bool
 	{
 		return $this->update_date !== null && $this->update_date > $this->creation_date;
 	}
 
-	public function get_author_user()
+	public function get_author_user(): User
 	{
 		return $this->author_user;
 	}
 
-	public function set_author_user(User $user)
+	public function set_author_user(User $user): void
 	{
 		$this->author_user = $user;
 	}
 
-	public function get_author_custom_name()
+	public function get_author_custom_name(): string
 	{
 		return $this->author_custom_name;
 	}
 
-	public function set_author_custom_name($author_custom_name)
+	public function set_author_custom_name(string $author_custom_name): void
 	{
 		$this->author_custom_name = $author_custom_name;
 	}
 
-	public function is_author_custom_name_enabled()
+	public function is_author_custom_name_enabled(): bool
 	{
 		return $this->author_custom_name_enabled;
 	}
 
-	public function set_views_number($views_number)
+	public function set_views_number(int $views_number): void
 	{
 		$this->views_number = $views_number;
 	}
 
-	public function get_views_number()
+	public function get_views_number(): int
 	{
 		return $this->views_number;
 	}
 
-	public function get_thumbnail()
+	public function get_thumbnail(): Url
 	{
 		if (!$this->thumbnail_url instanceof Url)
+        {
 			return new Url($this->thumbnail_url == FormFieldThumbnail::DEFAULT_VALUE ? FormFieldThumbnail::get_default_thumbnail_url(self::THUMBNAIL_URL) : $this->thumbnail_url);
+        }
 
 		return $this->thumbnail_url;
 	}
 
-	public function set_thumbnail($thumbnail)
+	public function set_thumbnail(Url $thumbnail): void
 	{
 		$this->thumbnail_url = $thumbnail;
 	}
 
-	public function has_thumbnail()
+	public function has_thumbnail(): bool
 	{
 		$thumbnail = ($this->thumbnail_url instanceof Url) ? $this->thumbnail_url->rel() : $this->thumbnail_url;
 		return !empty($thumbnail);
 	}
 
-	public function get_notation()
+	public function get_notation(): Notation
 	{
 		return $this->notation;
 	}
@@ -331,7 +332,7 @@ class VideoItem
 		$this->notation = $notation;
 	}
 
-	public function get_keywords()
+	public function get_keywords(): array
 	{
 		if ($this->keywords === null)
 		{
@@ -340,82 +341,86 @@ class VideoItem
 		return $this->keywords;
 	}
 
-	public function get_keywords_name()
+	public function get_keywords_name(): array
 	{
 		return array_keys($this->get_keywords());
 	}
 
-	public function is_authorized_to_add()
+	public function is_authorized_to_add(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution();
 	}
 
-	public function is_authorized_to_edit()
+	public function is_authorized_to_edit(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function is_authorized_to_duplicate()
+	public function is_authorized_to_duplicate(): bool
 	{
 		return ModulesManager::get_module('video')->get_configuration()->has_duplication() && (CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution() && CategoriesAuthorizationsService::check_authorizations($this->id_category)->duplication()));
 	}
 
-	public function is_authorized_to_delete()
+	public function is_authorized_to_delete(): bool
 	{
 		return CategoriesAuthorizationsService::check_authorizations($this->id_category)->moderation() || ((CategoriesAuthorizationsService::check_authorizations($this->id_category)->write() || (CategoriesAuthorizationsService::check_authorizations($this->id_category)->contribution())) && $this->get_author_user()->get_id() == AppContext::get_current_user()->get_id() && AppContext::get_current_user()->check_level(User::MEMBER_LEVEL));
 	}
 
-	public function get_properties()
+	public function get_properties(): array
 	{
 		return [
-			'id' => $this->get_id(),
-			'id_category' => $this->get_id_category(),
-			'title' => $this->get_title(),
-			'rewrited_title' => $this->get_rewrited_title(),
-			'file_url' => $this->get_file_url()->relative(),
-			'mime_type' => $this->get_mime_type(),
-			'width' => $this->get_width(),
-			'height' => $this->get_height(),
-			'content' => $this->get_content(),
-			'summary' => $this->get_summary(),
-			'published' => $this->get_publishing_state(),
+			'id'                    => $this->get_id(),
+			'id_category'           => $this->get_id_category(),
+			'title'                 => $this->get_title(),
+			'rewrited_title'        => $this->get_rewrited_title(),
+			'file_url'              => $this->get_file_url()->relative(),
+			'mime_type'             => $this->get_mime_type(),
+			'width'                 => $this->get_width(),
+			'height'                => $this->get_height(),
+			'content'               => $this->get_content(),
+			'summary'               => $this->get_summary(),
+			'published'             => $this->get_publishing_state(),
 			'publishing_start_date' => $this->get_publishing_start_date() !== null ? $this->get_publishing_start_date()->get_timestamp() : 0,
-			'publishing_end_date' => $this->get_publishing_end_date() !== null ? $this->get_publishing_end_date()->get_timestamp() : 0,
-			'creation_date' => $this->get_creation_date()->get_timestamp(),
-			'update_date' => $this->get_update_date() !== null ? $this->get_update_date()->get_timestamp() : $this->get_creation_date()->get_timestamp(),
-			'author_custom_name' => $this->get_author_custom_name(),
-			'author_user_id' => $this->get_author_user()->get_id(),
-			'views_number' => $this->get_views_number(),
-			'thumbnail' => $this->get_thumbnail()->relative()
+			'publishing_end_date'   => $this->get_publishing_end_date() !== null ? $this->get_publishing_end_date()->get_timestamp() : 0,
+			'creation_date'         => $this->get_creation_date()->get_timestamp(),
+			'update_date'           => $this->get_update_date() !== null ? $this->get_update_date()->get_timestamp() : $this->get_creation_date()->get_timestamp(),
+			'author_custom_name'    => $this->get_author_custom_name(),
+			'author_user_id'        => $this->get_author_user()->get_id(),
+			'views_number'          => $this->get_views_number(),
+			'thumbnail'             => $this->get_thumbnail()->relative()
 		];
 	}
 
-	public function set_properties(array $properties)
+	public function set_properties(array $properties): void
 	{
-		$this->id = $properties['id'];
-		$this->id_category = $properties['id_category'];
-		$this->title = $properties['title'];
-		$this->rewrited_title = $properties['rewrited_title'];
-		$this->file_url = new Url($properties['file_url']);
-		$this->mime_type = $properties['mime_type'];
-		$this->width = $properties['width'];
-		$this->height = $properties['height'];
-		$this->content = $properties['content'];
-		$this->summary = $properties['summary'];
-		$this->views_number = $properties['views_number'];
-		$this->published = $properties['published'];
+		$this->id                    = $properties['id'];
+		$this->id_category           = $properties['id_category'];
+		$this->title                 = $properties['title'];
+		$this->rewrited_title        = $properties['rewrited_title'];
+		$this->file_url              = new Url($properties['file_url']);
+		$this->mime_type             = $properties['mime_type'];
+		$this->width                 = $properties['width'];
+		$this->height                = $properties['height'];
+		$this->content               = $properties['content'];
+		$this->summary               = $properties['summary'];
+		$this->views_number          = $properties['views_number'];
+		$this->published             = $properties['published'];
 		$this->publishing_start_date = !empty($properties['publishing_start_date']) ? new Date($properties['publishing_start_date'], Timezone::SERVER_TIMEZONE) : null;
-		$this->publishing_end_date = !empty($properties['publishing_end_date']) ? new Date($properties['publishing_end_date'], Timezone::SERVER_TIMEZONE) : null;
-		$this->end_date_enabled = !empty($properties['publishing_end_date']);
-		$this->creation_date = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
-		$this->update_date = !empty($properties['update_date']) ? new Date($properties['update_date'], Timezone::SERVER_TIMEZONE) : null;
-		$this->thumbnail_url = $properties['thumbnail'];
+		$this->publishing_end_date   = !empty($properties['publishing_end_date']) ? new Date($properties['publishing_end_date'], Timezone::SERVER_TIMEZONE) : null;
+		$this->end_date_enabled      = !empty($properties['publishing_end_date']);
+		$this->creation_date         = new Date($properties['creation_date'], Timezone::SERVER_TIMEZONE);
+		$this->update_date           = !empty($properties['update_date']) ? new Date($properties['update_date'], Timezone::SERVER_TIMEZONE) : null;
+		$this->thumbnail_url         = $properties['thumbnail'];
 
 		$user = new User();
 		if (!empty($properties['user_id']))
+        {
 			$user->set_properties($properties);
+        }
 		else
+        {
 			$user->init_visitor_user();
+        }
 
 		$this->set_author_user($user);
 
@@ -431,54 +436,54 @@ class VideoItem
 		$this->notation = $notation;
 	}
 
-	public function init_default_properties($id_category = Category::ROOT_CATEGORY)
+	public function init_default_properties(int $id_category = Category::ROOT_CATEGORY): void
 	{
-		$this->id_category = $id_category;
-        $this->content = VideoConfig::load()->get_default_content();
-		$this->file_url = new Url('');
-		$this->width = '800';
-		$this->height = '450';
-		$this->published = self::PUBLISHED;
-		$this->author_user = AppContext::get_current_user();
-		$this->publishing_start_date = new Date();
-		$this->publishing_end_date = new Date();
-		$this->creation_date = new Date();
-		$this->views_number = 0;
-		$this->thumbnail_url = FormFieldThumbnail::DEFAULT_VALUE;
-		$this->end_date_enabled = false;
-		$this->author_custom_name = $this->author_user->get_display_name();
+		$this->id_category                = $id_category;
+        $this->content              = VideoConfig::load()->get_default_content();
+		$this->file_url                   = new Url('');
+		$this->width                      = '800';
+		$this->height                     = '450';
+		$this->published                  = self::PUBLISHED;
+		$this->author_user                = AppContext::get_current_user();
+		$this->publishing_start_date      = new Date();
+		$this->publishing_end_date        = new Date();
+		$this->creation_date              = new Date();
+		$this->views_number               = 0;
+		$this->thumbnail_url              = FormFieldThumbnail::DEFAULT_VALUE;
+		$this->end_date_enabled           = false;
+		$this->author_custom_name         = $this->author_user->get_display_name();
 		$this->author_custom_name_enabled = false;
 	}
 
 	public function clean_publishing_start_and_end_date()
 	{
 		$this->publishing_start_date = null;
-		$this->publishing_end_date = null;
-		$this->end_date_enabled = false;
+		$this->publishing_end_date   = null;
+		$this->end_date_enabled      = false;
 	}
 
 	public function clean_publishing_end_date()
 	{
 		$this->publishing_end_date = null;
-		$this->end_date_enabled = false;
+		$this->end_date_enabled    = false;
 	}
 
-	public function get_item_url()
+	public function get_item_url(): string
 	{
 		$category = $this->get_category();
 		return VideoUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->id, $this->rewrited_title)->rel();
 	}
 
-	public function get_template_vars()
+	public function get_template_vars(): array
 	{
-		$category = $this->get_category();
-		$content = FormatingHelper::second_parse($this->content);
-		$rich_content = HooksService::execute_hook_display_action('video', $content, $this->get_properties());
-		$real_summary = $this->get_real_summary();
-		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
-		$comments_number = CommentsService::get_comments_number('video', $this->id);
-		$config = VideoConfig::load();
+		$category         = $this->get_category();
+		$content          = FormatingHelper::second_parse($this->content);
+		$rich_content     = HooksService::execute_hook_display_action('video', $content, $this->get_properties());
+		$real_summary     = $this->get_real_summary();
+		$user             = $this->get_author_user();
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
+		$comments_number  = CommentsService::get_comments_number('video', $this->id);
+		$config           = VideoConfig::load();
 
 		return array_merge(
 			Date::get_array_tpl_vars($this->creation_date, 'date'),

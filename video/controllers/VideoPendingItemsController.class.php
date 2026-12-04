@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
 class VideoPendingItemsController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('video/VideoSeveralItemsController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -23,7 +23,7 @@ class VideoPendingItemsController extends DefaultModuleController
 		return $this->generate_response($request);
 	}
 
-	public function build_view(HTTPRequestCustom $request)
+	public function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$comments_config = CommentsConfig::load();
@@ -32,9 +32,11 @@ class VideoPendingItemsController extends DefaultModuleController
 		$mode = $request->get_getstring('sort', $this->config->get_items_default_sort_mode());
 		$field = $request->get_getstring('field', VideoItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
 
-		$condition = 'WHERE id_category IN :authorized_categories
-		' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
-		AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))';
+		$condition = '
+            WHERE id_category IN :authorized_categories
+            ' . (!CategoriesAuthorizationsService::check_authorizations()->moderation() ? ' AND author_user_id = :user_id' : '') . '
+            AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now)))
+        ';
 		$parameters = [
 			'user_id' => AppContext::get_current_user()->get_id(),
 			'authorized_categories' => $authorized_categories,
@@ -48,22 +50,29 @@ class VideoPendingItemsController extends DefaultModuleController
 		$sort_mode = (in_array($sort_mode, [VideoItem::ASC, VideoItem::DESC]) ? $sort_mode : $this->config->get_items_default_sort_mode());
 
 		if (in_array($field, [VideoItem::SORT_FIELDS_URL_VALUES[VideoItem::SORT_ALPHABETIC], VideoItem::SORT_FIELDS_URL_VALUES[VideoItem::SORT_AUTHOR], VideoItem::SORT_FIELDS_URL_VALUES[VideoItem::SORT_DATE]]))
+        {
 			$sort_field = array_search($field, VideoItem::SORT_FIELDS_URL_VALUES);
+        }
 		else
+        {
 			$sort_field = VideoItem::SORT_DATE;
+        }
 
-		$result = PersistenceContext::get_querier()->select('SELECT video.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
-		FROM '. VideoSetup::$video_table .' video
-		LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = video.author_user_id
-		LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = video.id AND com.module_id = \'video\'
-		LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = video.id AND notes.module_name = \'video\'
-		LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = video.id AND note.module_name = \'video\' AND note.user_id = :user_id
-		' . $condition . '
-		ORDER BY ' . $sort_field . ' ' . $sort_mode . '
-		LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
-			'number_items_per_page' => $pagination->get_number_items_per_page(),
-			'display_from' => $pagination->get_display_from()
-		]));
+		$result = PersistenceContext::get_querier()->select('
+            SELECT video.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+            FROM '. VideoSetup::$video_table .' video
+            LEFT JOIN '. DB_TABLE_MEMBER .' member ON member.user_id = video.author_user_id
+            LEFT JOIN ' . DB_TABLE_COMMENTS_TOPIC . ' com ON com.id_in_module = video.id AND com.module_id = \'video\'
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = video.id AND notes.module_name = \'video\'
+            LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = video.id AND note.module_name = \'video\' AND note.user_id = :user_id
+            ' . $condition . '
+            ORDER BY ' . $sort_field . ' ' . $sort_mode . '
+            LIMIT :number_items_per_page OFFSET :display_from'
+            , array_merge($parameters, [
+                'number_items_per_page' => $pagination->get_number_items_per_page(),
+                'display_from' => $pagination->get_display_from()
+            ])
+        );
 
 		$this->view->put_all([
 			'C_SUBCATEGORIES_DISPLAY' => $this->config->get_subcategories_display(),
@@ -78,7 +87,7 @@ class VideoPendingItemsController extends DefaultModuleController
 			'C_ENABLED_NOTATION' 	  => $content_management_config->module_notation_is_enabled('video'),
 			'C_AUTHOR_DISPLAYED' 	  => $this->config->is_author_displayed(),
 			'C_PAGINATION' 			  => $pagination->has_several_pages(),
-			
+
 			'CATEGORIES_PER_ROW' => $this->config->get_categories_per_row(),
 			'ITEMS_PER_ROW' 	 => $this->config->get_items_per_row(),
 			'PAGINATION' 		 => $pagination->display(),
@@ -98,13 +107,15 @@ class VideoPendingItemsController extends DefaultModuleController
 			]));
 
 			if ($has_keywords)
+            {
 				$this->build_keywords_view($keywords);
+            }
 		}
 		$result->dispose();
 		$this->build_sorting_form($field, TextHelper::strtolower($sort_mode));
 	}
 
-	private function build_sorting_form($field, $mode)
+	private function build_sorting_form(string $field, string $mode): void
 	{
 		$form = new HTMLForm(self::class, '', false);
 		$form->set_css_class('options');
@@ -132,7 +143,7 @@ class VideoPendingItemsController extends DefaultModuleController
 		$this->view->put('SORT_FORM', $form->display());
 	}
 
-	private function get_pagination($condition, $parameters, $field, $mode, $page)
+	private function get_pagination(string $condition, array $parameters, string $field, string $mode, int|string $page): ModulePagination
 	{
 		$items_number = VideoService::count($condition, $parameters);
 
@@ -148,7 +159,7 @@ class VideoPendingItemsController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function build_keywords_view($keywords)
+	private function build_keywords_view(array $keywords): void
 	{
 		$nbr_keywords = count($keywords);
 
@@ -164,7 +175,7 @@ class VideoPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (!(CategoriesAuthorizationsService::check_authorizations()->write() || CategoriesAuthorizationsService::check_authorizations()->contribution() || CategoriesAuthorizationsService::check_authorizations()->moderation()))
 		{
@@ -173,7 +184,7 @@ class VideoPendingItemsController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response(HTTPRequestCustom $request)
+	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$sort_field = $request->get_getstring('field', VideoItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
 		$sort_mode = $request->get_getstring('sort', $this->config->get_items_default_sort_mode());

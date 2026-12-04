@@ -15,12 +15,12 @@ class TinyMCEExtensionPointProvider extends ExtensionPointProvider
 		parent::__construct('TinyMCE');
 	}
 
-	public function content_formatting()
+	public function content_formatting(): TinyMCEContentFormattingExtensionPoint
 	{
 		return new TinyMCEContentFormattingExtensionPoint();
 	}
 
-	public function css_files()
+	public function css_files(): ModuleCssFiles
 	{
 		$module_css_files = new ModuleCssFiles();
 		$module_css_files->adding_always_displayed_file('tinymce.css');

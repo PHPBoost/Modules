@@ -10,9 +10,9 @@
 
 class TinyMCESetup extends DefaultModuleSetup
 {
-	public function uninstall()
+	public function uninstall(): void
 	{
-		return AppContext::get_content_formatting_service()->uninstall_editor('TinyMCE');
+		AppContext::get_content_formatting_service()->uninstall_editor('TinyMCE');
 	}
 }
 ?>

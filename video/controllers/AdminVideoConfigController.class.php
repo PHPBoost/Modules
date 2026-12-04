@@ -3,16 +3,16 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
 class AdminVideoConfigController extends DefaultAdminModuleController
 {
-	private $comments_config;
-	private $content_management_config;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->init();
 
@@ -33,13 +33,13 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -52,10 +52,13 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 			[
 				'class' => 'custom-checkbox',
 				'events' => ['click' => '
-					if (HTMLForms.getField("subcategories_display").getValue()) {
+					if (HTMLForms.getField("subcategories_display").getValue())
+                    {
 						HTMLForms.getField("categories_per_page").enable();
 						HTMLForms.getField("categories_per_row").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("categories_per_page").disable();
 						HTMLForms.getField("categories_per_row").disable();
 					}'
@@ -99,15 +102,20 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-				if (HTMLForms.getField("display_type").getValue() == \'' . VideoConfig::GRID_VIEW . '\') {
+				if (HTMLForms.getField("display_type").getValue() == \'' . VideoConfig::GRID_VIEW . '\')
+                {
 					HTMLForms.getField("items_per_row").enable();
 					HTMLForms.getField("display_summary_to_guests").enable();
 					HTMLForms.getField("auto_cut_characters_number").enable();
-				} else if (HTMLForms.getField("display_type").getValue() == \'' . VideoConfig::LIST_VIEW . '\') {
+				}
+                else if (HTMLForms.getField("display_type").getValue() == \'' . VideoConfig::LIST_VIEW . '\')
+                {
 					HTMLForms.getField("display_summary_to_guests").enable();
 					HTMLForms.getField("items_per_row").disable();
 					HTMLForms.getField("auto_cut_characters_number").enable();
-				} else {
+				}
+                else
+                {
 					HTMLForms.getField("items_per_row").disable();
 					HTMLForms.getField("display_summary_to_guests").disable();
 					HTMLForms.getField("auto_cut_characters_number").disable();
@@ -136,7 +144,7 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 				'hidden' => $this->config->get_display_type() == VideoConfig::TABLE_VIEW
 			]
 		));
-		
+
 		$fieldset->add_field(new FormFieldRichTextEditor('root_category_description', $this->lang['form.root.category.description'], $this->config->get_root_category_description(),
 			['rows' => 8, 'cols' => 47]
 		));
@@ -171,7 +179,9 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 		];
 
 		if ($this->content_management_config->module_notation_is_enabled('video'))
+        {
 			$sort_options[] = new FormFieldSelectChoiceOption($this->lang['common.sort.by.best.note'], VideoItem::SORT_NOTATION, ['data_option_icon' => 'far fa-star']);
+        }
 
 		$fieldset->add_field(new FormFieldSimpleSelectChoice('sort_type', $this->lang['common.sort.direction'], $this->config->get_sort_type(), $sort_options,
 			['select_to_list' => true, 'description' => $this->lang['video.config.sort.type.clue']]
@@ -228,12 +238,14 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 		return $sort_options;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 
 		if($this->form->get_value('display_type')->get_raw_value() == VideoConfig::GRID_VIEW)
+        {
 			$this->config->set_items_per_row($this->form->get_value('items_per_row'));
+        }
 
 		$this->config->set_subcategories_display($this->form->get_value('subcategories_display'));
 		if ($this->config->get_subcategories_display())
@@ -251,15 +263,23 @@ class AdminVideoConfigController extends DefaultAdminModuleController
 		if ($this->config->get_display_type() != VideoConfig::TABLE_VIEW)
 		{
 			if ($this->form->get_value('display_summary_to_guests'))
+            {
 				$this->config->display_summary_to_guests();
+            }
 			else
+            {
 				$this->config->hide_summary_to_guests();
+            }
 		}
 
 		if ($this->form->get_value('author_displayed'))
+        {
 			$this->config->display_author();
+        }
 		else
+        {
 			$this->config->hide_author();
+        }
 
 		$this->config->set_auto_cut_characters_number($this->form->get_value('auto_cut_characters_number', $this->config->get_auto_cut_characters_number()));
 		$this->config->set_enabled_views_number($this->form->get_value('enable_views_number'));

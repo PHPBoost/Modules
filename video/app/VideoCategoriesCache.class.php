@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
@@ -34,7 +34,9 @@ class VideoCategoriesCache extends DefaultRichCategoriesCache
     {
         $description = VideoConfig::load()->get_root_category_description();
         if (empty($description))
+        {
             $description = StringVars::replace_vars(LangLoader::get_message('video.seo.description.root', 'common', 'video'), ['site' => GeneralConfig::load()->get_site_name()]);
+        }
         return $description;
     }
 }

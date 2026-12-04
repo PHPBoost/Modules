@@ -18,7 +18,7 @@
 
 class TinyMCEUnparser extends ContentFormattingUnparser
 {
-	private static $fonts_array = [
+	private static array $fonts_array = [
 		'andale mono' => '\'andale mono\', monospace',
 		'arial' => 'arial, helvetica, sans-serif',
 		'arial black' => '\'arial black\', sans-serif',

@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 06
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
@@ -47,10 +47,12 @@ class VideoFeedProvider implements FeedProvider
 				LEFT JOIN '. VideoSetup::$video_cats_table .' cat ON cat.id = video.id_category
 				WHERE video.id_category IN :ids_categories
 				AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-				ORDER BY video.update_date DESC', [
+				ORDER BY video.update_date DESC
+                ', [
 					'ids_categories' => $ids_categories,
 					'timestamp_now' => $now->get_timestamp()
-			]);
+                ]
+            );
 
 			foreach ($results as $row)
 			{
