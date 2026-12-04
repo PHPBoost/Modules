@@ -9,8 +9,8 @@
 
 class RecipeMemberItemsController extends DefaultModuleController
 {
-	private User $member;
-	private array $authorized_categories;
+	private ?User $member = null;
+	private array $authorized_categories = [];
 
 	protected function get_template_to_use(): FileTemplate
 	{

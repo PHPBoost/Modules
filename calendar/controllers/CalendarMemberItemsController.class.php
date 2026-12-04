@@ -11,7 +11,7 @@
 class CalendarMemberItemsController extends DefaultModuleController
 {
 	private Template $items_view;
-	private ?User $member;
+	private ?User $member = null;
 	private array $authorized_categories;
 
 	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
