@@ -9,7 +9,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 13 03
+ * @version     PHPBoost 6.1 - last update: 2026 13 04
  * @since       PHPBoost 4.1 - 2014 11 28
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -20,8 +20,8 @@ if (session_status() == PHP_SESSION_NONE)
     session_start();
 }
 
-require_once PATH_TO_ROOT . '/modules/SocialNetworks/lib/google/Google_Client.php';
-require_once PATH_TO_ROOT . '/modules/SocialNetworks/lib/google/contrib/Google_Oauth2Service.php';
+require_once PATH_TO_ROOT . '/modules/SocialNetworks/core/lib/google/Google_Client.php';
+require_once PATH_TO_ROOT . '/modules/SocialNetworks/core/lib/google/contrib/Google_Oauth2Service.php';
 
 class GoogleAuthenticationMethod extends AbstractSocialNetworkAuthenticationMethod
 {
