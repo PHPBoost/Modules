@@ -3,7 +3,7 @@
  * @copyright 	&copy; 2005-2019 PHPBoost
  * @license 	https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version   	PHPBoost 6.0 - last update: 2026 12 02
+ * @version   	PHPBoost 6.0 - last update: 2026 12 05
  * @since   	PHPBoost 4.1 - 2015 06 29
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -21,7 +21,20 @@ class PollMiniMenuCache implements CacheData
 		{
 			foreach ($selected_items_in_config as $selected_item_id)
 			{
-				$selected_item = ItemsService::get_items_manager('poll')->get_item((int)$selected_item_id);
+				if (empty($selected_item_id))
+				{
+					continue;
+				}
+
+				try
+				{
+					$selected_item = ItemsService::get_items_manager('poll')->get_item((int)$selected_item_id);
+				}
+				catch (RowNotFoundException $e)
+				{
+					continue;
+				}
+
 				if (!$selected_item instanceof PollItem)
 				{
 					throw new LogicException('The poll items manager returned an invalid item type.');
