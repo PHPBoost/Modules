@@ -231,7 +231,7 @@ class WikiItemContent
     {
         $this->content_id       = $properties['content_id'];
         $this->item_id          = $properties['item_id'];
-        $this->summary          = $properties['summary'];
+        $this->summary          = $properties['summary'] ?? '';
         $this->content          = $properties['content'];
         $this->active_content   = $properties['active_content'];
         $this->change_reason    = $properties['change_reason'];
