@@ -10,7 +10,7 @@
 
 class WikiCommentsTopic extends CommentsTopic
 {
-    private $item;
+    private ?WikiItem $item = null;
 
     public function __construct(?WikiItem $item = null)
     {
@@ -18,19 +18,19 @@ class WikiCommentsTopic extends CommentsTopic
         $this->item = $item;
     }
 
-    public function get_authorizations()
+    public function get_authorizations(): CommentsAuthorizations
     {
         $authorizations = new CommentsAuthorizations();
         $authorizations->set_authorized_access_module(WikiAuthorizationsService::check_authorizations($this->get_item()->get_id_category())->read());
         return $authorizations;
     }
 
-    public function is_displayed()
+    public function is_displayed(): bool
     {
         return $this->get_item()->is_published();
     }
 
-    private function get_item()
+    private function get_item(): WikiItem
     {
         if ($this->item === null)
         {

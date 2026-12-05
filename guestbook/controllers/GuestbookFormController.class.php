@@ -185,7 +185,7 @@ class GuestbookFormController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view(): mixed
+	public static function get_view(): FileTemplate
 	{
 		$object = new self();
 		$object->init();

@@ -675,7 +675,7 @@ class GalleryDisplayCategoryController extends ModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self();
 		$object->init();

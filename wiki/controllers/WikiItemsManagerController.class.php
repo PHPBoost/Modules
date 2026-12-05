@@ -3,16 +3,16 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiItemsManagerController extends DefaultModuleController
 {
-    private $elements_number = 0;
-    private $ids = [];
+    private int $elements_number = 0;
+    private array $ids = [];
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -23,7 +23,7 @@ class WikiItemsManagerController extends DefaultModuleController
         return $this->generate_response($current_page);
     }
 
-    private function build_table()
+    private function build_table(): int
     {
         $display_categories = CategoriesService::get_categories_manager()->get_categories_cache()->has_categories();
 
@@ -37,7 +37,9 @@ class WikiItemsManagerController extends DefaultModuleController
         ];
 
         if (!$display_categories)
+        {
             unset($columns[1]);
+        }
 
         $table_model = new SQLHTMLTableModel(WikiSetup::$wiki_articles_table, 'items-manager', $columns, new HTMLTableSortingRule('creation_date', HTMLTableSortingRule::DESC));
 
@@ -49,7 +51,9 @@ class WikiItemsManagerController extends DefaultModuleController
         $table_model->add_filter(new HTMLTableDateLessThanOrEqualsToSQLFilter('creation_date', 'filter2', $this->lang['common.creation.date'] . ' ' . TextHelper::lcfirst($this->lang['common.maximum'])));
         $table_model->add_filter(new HTMLTableAjaxUserAutoCompleteSQLFilter('display_name', 'filter3', $this->lang['common.author']));
         if ($display_categories)
+        {
             $table_model->add_filter(new HTMLTableCategorySQLFilter('filter4'));
+        }
 
         $status_list = [Item::PUBLISHED => $this->lang['common.status.published'], Item::NOT_PUBLISHED => $this->lang['common.status.draft'], Item::DEFERRED_PUBLICATION => $this->lang['common.status.deffered.date']];
         $table_model->add_filter(new HTMLTableEqualsFromListSQLFilter('published', 'filter5', $this->lang['common.status.publication'], $status_list));
@@ -79,7 +83,7 @@ class WikiItemsManagerController extends DefaultModuleController
             $edit_link = new EditLinkHTMLElement(WikiUrlBuilder::edit($item->get_id()));
             $delete_link = new DeleteLinkHTMLElement(WikiUrlBuilder::delete($item->get_id(), 0));
 
-            $user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+            $user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
             $author = $user->get_id() !== User::VISITOR_LEVEL ? new LinkHTMLElement(UserUrlBuilder::profile($user->get_id()), $user->get_display_name(), (!empty($user_group_color) ? ['style' => 'color: ' . $user_group_color] : []), UserService::get_level_class($user->get_level())) : $user->get_display_name();
 
             $row = [
@@ -92,7 +96,9 @@ class WikiItemsManagerController extends DefaultModuleController
             ];
 
             if (!$display_categories)
+            {
                 unset($row[1]);
+            }
 
             $results[] = new HTMLTableRow($row);
         }
@@ -103,7 +109,7 @@ class WikiItemsManagerController extends DefaultModuleController
         return $table->get_page_number();
     }
 
-    private function execute_multiple_delete_if_needed(HTTPRequestCustom $request)
+    private function execute_multiple_delete_if_needed(HTTPRequestCustom $request): void
     {
         if ($request->get_string('delete-selected-elements', false))
         {
@@ -125,7 +131,7 @@ class WikiItemsManagerController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!WikiAuthorizationsService::check_authorizations()->moderation())
         {
@@ -134,7 +140,7 @@ class WikiItemsManagerController extends DefaultModuleController
         }
     }
 
-    private function generate_response($page = 1)
+    private function generate_response(int|string $page = 1): SiteDisplayResponse
     {
         $response = new SiteDisplayResponse($this->view);
 

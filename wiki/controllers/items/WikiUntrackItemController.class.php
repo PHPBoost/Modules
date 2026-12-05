@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.0 - 2013 11 08
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class WikiUntrackItemController extends DefaultModuleController
 {
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): mixed
     {
         $item_id = $request->get_getint('id', 0);
         $current_user_id = AppContext::get_current_user()->get_id();
@@ -33,19 +33,24 @@ class WikiUntrackItemController extends DefaultModuleController
             $error_controller = PHPBoostErrors::unexisting_page();
             DispatchManager::redirect($error_controller);
         }
+        return null;
     }
 
-    private function get_item($id)
+    private function get_item(int $id): ?WikiItem
     {
-        try {
+        try
+        {
             $this->item = WikiService::get_item($id);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_page();
             DispatchManager::redirect($error_controller);
         }
+        return null;
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (AppContext::get_current_user()->is_readonly())
         {

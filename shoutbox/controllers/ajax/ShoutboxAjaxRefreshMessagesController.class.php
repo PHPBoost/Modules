@@ -45,7 +45,7 @@ class ShoutboxAjaxRefreshMessagesController extends AbstractController
 		$result->dispose();
 	}
 
-	public static function get_view(): mixed
+	public static function get_view(): FileTemplate
 	{
 		$object = new self();
 		$object->build_view();

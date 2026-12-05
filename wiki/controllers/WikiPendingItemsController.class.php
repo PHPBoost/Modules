@@ -9,12 +9,12 @@
 
 class WikiPendingItemsController extends DefaultModuleController
 {
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiSeveralItemsController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -34,8 +34,10 @@ class WikiPendingItemsController extends DefaultModuleController
             $authorized_categories = [Category::ROOT_CATEGORY];
         }
 
-        $condition = 'WHERE id_category IN :authorized_categories
-        AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))';
+        $condition = '
+            WHERE id_category IN :authorized_categories
+            AND (published = 0 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
+        ';
         $parameters = [
             'user_id' => AppContext::get_current_user()->get_id(),
             'authorized_categories' => $authorized_categories,
@@ -112,7 +114,7 @@ class WikiPendingItemsController extends DefaultModuleController
         $result->dispose();
     }
 
-    private function get_pagination($condition, $parameters, $page)
+    private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
     {
         $items_number = WikiService::count($condition, $parameters);
 
@@ -128,7 +130,7 @@ class WikiPendingItemsController extends DefaultModuleController
         return $pagination;
     }
 
-    private function build_keywords_view($keywords)
+    private function build_keywords_view(array $keywords): void
     {
         $nbr_keywords = count($keywords);
 
@@ -144,7 +146,7 @@ class WikiPendingItemsController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!(WikiAuthorizationsService::check_authorizations()->write() || WikiAuthorizationsService::check_authorizations()->contribution() || WikiAuthorizationsService::check_authorizations()->moderation()))
         {
@@ -153,7 +155,7 @@ class WikiPendingItemsController extends DefaultModuleController
         }
     }
 
-    private function generate_response(HTTPRequestCustom $request)
+    private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $page = $request->get_getint('page', 1);
         $response = new SiteDisplayResponse($this->view);

@@ -56,10 +56,12 @@ class WikiModuleMiniMenu extends ModuleMiniMenu
                 foreach($cache->get_items() as $item)
                 {
                     if ($item['id_category'] == $id)
-                    $view->assign_block_vars('root_items', [
-                        'TITLE' => $item['title'],
-                        'U_ITEM' => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
-                    ]);
+                    {
+                        $view->assign_block_vars('root_items', [
+                            'TITLE' => $item['title'],
+                            'U_ITEM' => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
+                        ]);
+                    }
                 }
             }
 
@@ -79,11 +81,13 @@ class WikiModuleMiniMenu extends ModuleMiniMenu
                 foreach($cache->get_items() as $item)
                 {
                     if ($item['id_category'] == $id)
-                    $view->assign_block_vars('categories.items', [
-                        'TITLE' => $item['title'],
+                    {
+                        $view->assign_block_vars('categories.items', [
+                            'TITLE' => $item['title'],
 
-                        'U_ITEM'   => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
-                    ]);
+                            'U_ITEM'   => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
+                        ]);
+                    }
                 }
             }
         }

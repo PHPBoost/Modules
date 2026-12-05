@@ -189,7 +189,7 @@ class BugtrackerUnsolvedListController extends DefaultModuleController
 		return $pagination;
 	}
 
-	public static function get_view(): mixed
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('bugtracker');
 		$object->check_authorizations();

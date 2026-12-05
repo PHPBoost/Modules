@@ -27,7 +27,7 @@ class ShoutboxFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	public static function get_view(): Template
+	public static function get_view(): FileTemplate
 	{
 		$object = new self();
 		$object->init();

@@ -133,7 +133,7 @@ class NewsletterHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view(): Template
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('newsletter');
 		$object->check_authorizations();

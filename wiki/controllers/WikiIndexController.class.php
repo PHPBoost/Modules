@@ -3,20 +3,20 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2023 10 11
  */
 
 class WikiIndexController extends DefaultModuleController
 {
-    private $category;
+    private mixed $category = null;
 
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiIndexController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -25,9 +25,8 @@ class WikiIndexController extends DefaultModuleController
         return $this->generate_response();
     }
 
-    private function build_view()
+    private function build_view(): void
     {
-        $now = new Date();
         $categories = CategoriesService::get_categories_manager(self::$module_id)->get_categories_cache()->get_categories();
         $authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, true, self::$module_id);
 
@@ -60,16 +59,19 @@ class WikiIndexController extends DefaultModuleController
         }
     }
 
-    private function get_category()
+    private function get_category(): mixed
     {
         if ($this->category === null)
         {
             $id = AppContext::get_request()->get_getint('id_category', 0);
             if (!empty($id))
             {
-                try {
+                try
+                {
                     $this->category = CategoriesService::get_categories_manager('wiki')->get_categories_cache()->get_category($id);
-                } catch (CategoryNotFoundException $e) {
+                }
+                catch (CategoryNotFoundException $e)
+                {
                     $error_controller = PHPBoostErrors::unexisting_page();
                     DispatchManager::redirect($error_controller);
                 }
@@ -82,7 +84,7 @@ class WikiIndexController extends DefaultModuleController
         return $this->category;
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!WikiAuthorizationsService::check_authorizations($this->get_category()->get_id())->read())
         {
@@ -91,7 +93,7 @@ class WikiIndexController extends DefaultModuleController
         }
     }
 
-    private function generate_response()
+    private function generate_response(): SiteDisplayResponse
     {
         $response = new SiteDisplayResponse($this->view);
 
@@ -108,7 +110,7 @@ class WikiIndexController extends DefaultModuleController
         return $response;
     }
 
-    public static function get_view()
+    public static function get_view(): FileTemplate
     {
         $object = new self('wiki');
         $object->check_authorizations();

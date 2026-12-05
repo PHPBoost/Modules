@@ -25,7 +25,7 @@ class SpotsCategoryController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function build_view(HTTPRequestCustom $request)
+	private function build_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 
@@ -154,7 +154,7 @@ class SpotsCategoryController extends DefaultModuleController
 		$this->build_category_view($request);
 	}
 
-	private function build_category_view(HTTPRequestCustom $request)
+	private function build_category_view(HTTPRequestCustom $request): void
 	{
 		$now = new Date();
 		$page = AppContext::get_request()->get_getint('page', 1);
@@ -229,16 +229,19 @@ class SpotsCategoryController extends DefaultModuleController
 		return $pagination;
 	}
 
-	private function get_category()
+	private function get_category(): mixed
 	{
 		if ($this->category === null)
 		{
 			$id = AppContext::get_request()->get_getint('id_category', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->category = CategoriesService::get_categories_manager('spots')->get_categories_cache()->get_category($id);
-				} catch (CategoryNotFoundException $e) {
+				}
+                catch (CategoryNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
                     DispatchManager::redirect($error_controller);
 				}
@@ -251,7 +254,7 @@ class SpotsCategoryController extends DefaultModuleController
 		return $this->category;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		if (AppContext::get_current_user()->is_guest())
 		{
@@ -271,16 +274,20 @@ class SpotsCategoryController extends DefaultModuleController
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$response = new SiteDisplayResponse($this->view);
 
 		$graphical_environment = $response->get_graphical_environment();
 
 		if ($this->get_category()->get_id() != Category::ROOT_CATEGORY)
+        {
 			$graphical_environment->set_page_title($this->get_category()->get_name(), $this->config->get_module_name());
+        }
 		else
+        {
 			$graphical_environment->set_page_title($this->config->get_module_name());
+        }
 
 		// $graphical_environment->get_seo_meta_data()->set_description($this->get_category()->get_description());
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(SpotsUrlBuilder::display_category($this->get_category()->get_id(), $this->get_category()->get_rewrited_name(), AppContext::get_request()->get_getint('page', 1)));
@@ -292,13 +299,15 @@ class SpotsCategoryController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), SpotsUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
 		}
 
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('spots');
 		$object->check_authorizations();

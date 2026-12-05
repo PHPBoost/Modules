@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  * @author      Myster <MP : https://www.phpboost.com/user/pm-3023>
  */
 
 class WikiItemFormController extends DefaultModuleController
 {
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -29,7 +29,7 @@ class WikiItemFormController extends DefaultModuleController
         return $this->generate_response($this->view);
     }
 
-    private function build_form(HTTPRequestCustom $request)
+    private function build_form(HTTPRequestCustom $request): void
     {
         $item_content = $this->get_item()->get_item_content();
 
@@ -61,9 +61,12 @@ class WikiItemFormController extends DefaultModuleController
             [
                 'description' => StringVars::replace_vars($this->lang['form.summary.clue'], ['number' => WikiConfig::load()->get_auto_cut_characters_number()]),
                 'events' => ['click' => '
-                    if (HTMLForms.getField("summary_enabled").getValue()) {
+                    if (HTMLForms.getField("summary_enabled").getValue())
+                    {
                         HTMLForms.getField("summary").enable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("summary").disable();
                     }'
                 ]
@@ -79,9 +82,12 @@ class WikiItemFormController extends DefaultModuleController
             $fieldset->add_field(new FormFieldCheckbox('author_custom_name_enabled', $this->lang['form.enable.author.custom.name'], $item_content->is_author_custom_name_enabled(),
                 [
                     'events' => ['click' => '
-                        if (HTMLForms.getField("author_custom_name_enabled").getValue()) {
+                        if (HTMLForms.getField("author_custom_name_enabled").getValue())
+                        {
                             HTMLForms.getField("author_custom_name").enable();
-                        } else {
+                        }
+                        else
+                        {
                             HTMLForms.getField("author_custom_name").disable();
                         }'
                     ]
@@ -108,9 +114,12 @@ class WikiItemFormController extends DefaultModuleController
             ],
             [
                 'events' => ['change' => '
-                    if (HTMLForms.getField("content_level").getValue() == \'' . WikiItemContent::CUSTOM_LEVEL . '\') {
+                    if (HTMLForms.getField("content_level").getValue() == \'' . WikiItemContent::CUSTOM_LEVEL . '\')
+                    {
                         HTMLForms.getField("custom_level").enable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("custom_level").disable();
                     }'
                 ]
@@ -161,26 +170,35 @@ class WikiItemFormController extends DefaultModuleController
                 [
                     'class' => !$this->is_new_item && !$this->is_duplication ? 'bgc warning' : '',
                     'events' => ['change' => '
-                        if (HTMLForms.getField("published").getValue() == 2) {
+                        if (HTMLForms.getField("published").getValue() == 2)
+                        {
                             jQuery("#' . self::class . '_publishing_start_date_field").show();
                             HTMLForms.getField("end_date_enabled").enable();
-                            if (HTMLForms.getField("end_date_enabled").getValue()) {
+                            if (HTMLForms.getField("end_date_enabled").getValue())
+                            {
                                 HTMLForms.getField("publishing_end_date").enable();
                             }
-                        } else {
+                        }
+                        else
+                        {
                             jQuery("#' . self::class . '_publishing_start_date_field").hide();
                             HTMLForms.getField("end_date_enabled").disable();
                             HTMLForms.getField("publishing_end_date").disable();
                         }
                         // change color
-                        if (jQuery("#' . self::class . '_published_field").hasClass("warning")) {
-                            if (HTMLForms.getField("published").getValue() !== 0) {
+                        if (jQuery("#' . self::class . '_published_field").hasClass("warning"))
+                        {
+                            if (HTMLForms.getField("published").getValue() !== 0)
+                            {
                                 jQuery("#' . self::class . '_published_field, #' . self::class . '_published").each(function() {
                                     jQuery(this).removeClass("warning").addClass("success");
                                 });
                             }
-                        } else if (jQuery("#' . self::class . '_published_field").hasClass("success")) {
-                            if (HTMLForms.getField("published").getValue() == 0) {
+                        }
+                        else if (jQuery("#' . self::class . '_published_field").hasClass("success"))
+                        {
+                            if (HTMLForms.getField("published").getValue() == 0)
+                            {
                                 jQuery("#' . self::class . '_published_field, #' . self::class . '_published").each(function() {
                                     jQuery(this).removeClass("succes").addClass("warning");
                                 });
@@ -198,9 +216,12 @@ class WikiItemFormController extends DefaultModuleController
                 [
                     'hidden' => ($request->is_post_method() ? ($request->get_postint(self::class . '_publication_state', 0) != WikiItem::DEFERRED_PUBLICATION) : ($this->get_item()->get_publishing_state() != WikiItem::DEFERRED_PUBLICATION)),
                     'events' => ['click' => '
-                        if (HTMLForms.getField("end_date_enabled").getValue()) {
+                        if (HTMLForms.getField("end_date_enabled").getValue())
+                        {
                             HTMLForms.getField("publishing_end_date").enable();
-                        } else {
+                        }
+                        else
+                        {
                             HTMLForms.getField("publishing_end_date").disable();
                         }'
                     ]
@@ -225,14 +246,14 @@ class WikiItemFormController extends DefaultModuleController
         $this->form = $form;
     }
 
-    private function get_duplication_source()
+    private function get_duplication_source(): string
     {
         $url = GeneralConfig::load()->get_site_url() . WikiService::get_item($this->request->get_value('id'))->get_item_url();
         $title = WikiService::get_item($this->request->get_value('id'))->get_title();
         return StringVars::replace_vars($this->lang['common.duplication.source'], ['url' => $url, 'title' => $title]);
     }
 
-    private function build_contribution_fieldset($form)
+    private function build_contribution_fieldset(HTMLForm $form): void
     {
         if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
         {
@@ -256,22 +277,25 @@ class WikiItemFormController extends DefaultModuleController
         }
     }
 
-    private function is_contributor_member()
+    private function is_contributor_member(): bool
     {
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
         return !WikiAuthorizationsService::check_authorizations($id_category)->write() && WikiAuthorizationsService::check_authorizations($id_category)->contribution();
     }
 
-    private function get_item()
+    private function get_item(): WikiItem
     {
         if ($this->item === null)
         {
             $id = AppContext::get_request()->get_getint('id', 0);
             if (!empty($id))
             {
-                try {
+                try
+                {
                     $this->item = WikiService::get_item($id);
-                } catch (RowNotFoundException $e) {
+                }
+                catch (RowNotFoundException $e)
+                {
                     $error_controller = PHPBoostErrors::unexisting_page();
                     DispatchManager::redirect($error_controller);
                 }
@@ -290,7 +314,7 @@ class WikiItemFormController extends DefaultModuleController
         return $this->item;
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         $item = $this->get_item();
 
@@ -314,12 +338,13 @@ class WikiItemFormController extends DefaultModuleController
         }
     }
 
-    private function save()
+    private function save(): void
     {
         $item = $this->get_item();
         $item_content = $item->get_item_content();
 
-        if ($item->get_i_order() === null) {
+        if ($item->get_i_order() === null)
+        {
             $items_number_in_category = WikiService::count('WHERE id_category = :id_category', ['id_category' => $this->get_item()->get_id_category()]);
             $item->set_i_order($items_number_in_category + 1);
         }
@@ -328,21 +353,31 @@ class WikiItemFormController extends DefaultModuleController
         $item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
         if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
             $item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
         if ($this->is_duplication)
+        {
             $item_content->set_content($this->form->get_value('content') . $this->get_duplication_source());
+        }
         else
+        {
             $item_content->set_content($this->form->get_value('content'));
+        }
         $item_content->set_summary(($this->form->get_value('summary_enabled') ? $this->form->get_value('summary') : ''));
         $item_content->set_thumbnail($this->form->get_value('thumbnail'));
 
         $item_content->set_content_level($this->form->get_value('content_level')->get_raw_value());
         if ($this->form->get_value('content_level')->get_raw_value() == WikiItemContent::CUSTOM_LEVEL)
+        {
             $item_content->set_custom_level($this->form->get_value('custom_level'));
+        }
 
         if ($this->config->is_author_displayed())
+        {
             $item_content->set_author_custom_name(($this->form->get_value('author_custom_name') && ($this->form->get_value('author_custom_name') !== $item->get_item_content()->get_author_user()->get_display_name()) ? $this->form->get_value('author_custom_name') : ''));
+        }
 
         $item_content->set_sources($this->form->get_value('sources'));
 
@@ -351,14 +386,20 @@ class WikiItemFormController extends DefaultModuleController
             $item->clean_publishing_start_and_end_date();
 
             if (WikiAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !WikiAuthorizationsService::check_authorizations($item->get_id_category())->write())
+            {
                 $item->set_publishing_state(WikiItem::NOT_PUBLISHED);
+            }
         }
         else
         {
             if ($this->form->get_value('update_creation_date'))
+            {
                 $item->set_creation_date(new Date());
+            }
             else
+            {
                 $item->set_creation_date($this->form->get_value('creation_date'));
+            }
 
             $item->set_publishing_state($this->form->get_value('published')->get_raw_value());
             if ($item->get_publishing_state() == WikiItem::DEFERRED_PUBLICATION)
@@ -376,7 +417,9 @@ class WikiItemFormController extends DefaultModuleController
                 }
 
                 if (!in_array($publishing_start_date->get_timestamp(), $deferred_operations))
+                {
                     $deferred_operations[] = $publishing_start_date->get_timestamp();
+                }
 
                 if ($this->form->get_value('end_date_enabled'))
                 {
@@ -391,16 +434,22 @@ class WikiItemFormController extends DefaultModuleController
                     }
 
                     if (!in_array($publishing_end_date->get_timestamp(), $deferred_operations))
+                    {
                         $deferred_operations[] = $publishing_end_date->get_timestamp();
+                    }
                 }
                 else
+                {
                     $item->clean_publishing_end_date();
+                }
 
                 $this->config->set_deferred_operations($deferred_operations);
                 WikiConfig::save();
             }
             else
+            {
                 $item->clean_publishing_start_and_end_date();
+            }
         }
 
         if ($this->is_new_item)
@@ -422,7 +471,9 @@ class WikiItemFormController extends DefaultModuleController
             $item->set_item_content($item_content);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('add', self::$module_id, array_merge($item_content->get_properties(), $item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
         elseif ($this->is_duplication)
         {
@@ -448,7 +499,9 @@ class WikiItemFormController extends DefaultModuleController
             $item->set_item_content($item_content);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('add', self::$module_id, array_merge($item_content->get_properties(), $item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
         else
         {
@@ -469,7 +522,8 @@ class WikiItemFormController extends DefaultModuleController
             else
             {
                 $item_content->set_active_content('1');
-                $content_id = WikiService::update_content($item_content);
+                WikiService::update_content($item_content);
+                $content_id = $item_content->get_content_id();
             }
 
             $item_content->set_content_id($content_id);
@@ -477,7 +531,9 @@ class WikiItemFormController extends DefaultModuleController
             WikiService::update($item);
 
             if (!$this->is_contributor_member())
+            {
                 HooksService::execute_hook_action('edit', self::$module_id, array_merge($item_content->get_properties(), $item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
         }
 
         $this->contribution_actions($item);
@@ -487,17 +543,20 @@ class WikiItemFormController extends DefaultModuleController
         WikiService::clear_cache();
     }
 
-    private function contribution_actions(WikiItem $item)
+    private function contribution_actions(WikiItem $item): void
     {
-        $item_content = $this->get_item()->get_item_content();
+        $contribution = new Contribution();
         if ($this->is_contributor_member())
         {
-            $contribution = new Contribution();
             $contribution->set_id_in_module($item->get_id());
             if ($this->is_new_item || $this->is_duplication)
+            {
                 $contribution->set_description(stripslashes($this->form->get_value('contribution_description')));
+            }
             else
+            {
                 $contribution->set_description(stripslashes($this->form->get_value('edition_description')));
+            }
 
             $contribution->set_entitled($this->get_item()->get_title());
             $contribution->set_fixing_url(WikiUrlBuilder::edit($item->get_id())->relative());
@@ -527,10 +586,9 @@ class WikiItemFormController extends DefaultModuleController
         }
     }
 
-    private function redirect()
+    private function redirect(): void
     {
         $item = $this->get_item();
-        $item_content = $this->get_item()->get_item_content();
         $category = $item->get_category();
 
         if ($this->is_contributor_member())
@@ -540,23 +598,30 @@ class WikiItemFormController extends DefaultModuleController
         elseif ($item->is_published())
         {
             if ($this->is_new_item || $this->is_duplication)
+            {
                 AppContext::get_response()->redirect(WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['wiki.message.success.add'], ['title' => $item->get_title()]));
+            }
             else
+            {
                 AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['wiki.message.success.edit'], ['title' => $item->get_title()]));
+            }
         }
         else
         {
             if ($this->is_new_item || $this->is_duplication)
+            {
                 AppContext::get_response()->redirect(WikiUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['wiki.message.success.add'], ['title' => $item->get_title()]));
+            }
             else
+            {
                 AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : WikiUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['wiki.message.success.edit'], ['title' => $item->get_title()]));
+            }
         }
     }
 
-    private function generate_response(View $view)
+    private function generate_response(View $view): SiteDisplayResponse
     {
         $item = $this->get_item();
-        $item_content = $this->get_item()->get_item_content();
 
         $location_name = $this->is_duplication ? 'wiki-duplicate-' : 'wiki-edit-';
         $location_id = $item->get_id() ? $location_name . $item->get_id() : '';
@@ -579,7 +644,9 @@ class WikiItemFormController extends DefaultModuleController
             $page_title = $this->is_duplication ? $this->lang['wiki.duplicate.item'] : $this->lang['wiki.edit.item'];
             $page_url = $this->is_duplication ? WikiUrlBuilder::duplicate($item->get_id()) : WikiUrlBuilder::edit($item->get_id());
             if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
                 $graphical_environment->set_location_id($location_id);
+            }
 
             $graphical_environment->set_page_title($page_title . ': ' . $item->get_title(), $this->config->get_module_name());
             $graphical_environment->get_seo_meta_data()->set_description($page_title);
@@ -589,7 +656,9 @@ class WikiItemFormController extends DefaultModuleController
             foreach ($categories as $id => $category)
             {
                 if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
                     $breadcrumb->add($category->get_name(), WikiUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
             }
             $category = $item->get_category();
             $breadcrumb->add($item->get_title(), WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));

@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiItemController extends DefaultModuleController
 {
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiItemController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->build_view();
         $this->check_pending_items($request);
@@ -24,27 +24,32 @@ class WikiItemController extends DefaultModuleController
         return $this->generate_response();
     }
 
-    private function get_item()
+    private function get_item(): WikiItem
     {
         if ($this->item === null)
         {
             $id = AppContext::get_request()->get_getint('id', 0);
             if (!empty($id))
             {
-                try {
+                try
+                {
                     $this->item = WikiService::get_item($id);
-                } catch (RowNotFoundException $e) {
+                }
+                catch (RowNotFoundException $e)
+                {
                     $error_controller = PHPBoostErrors::unexisting_page();
                     DispatchManager::redirect($error_controller);
                 }
             }
             else
+            {
                 $this->item = new WikiItem();
+            }
         }
         return $this->item;
     }
 
-    private function check_pending_items(HTTPRequestCustom $request)
+    private function check_pending_items(HTTPRequestCustom $request): void
     {
         if (!$this->item->is_published())
         {
@@ -60,7 +65,7 @@ class WikiItemController extends DefaultModuleController
         }
     }
 
-    private function build_view()
+    private function build_view(): void
     {
         $comments_config = CommentsConfig::load();
         $content_management_config = ContentManagementConfig::load();
@@ -75,25 +80,26 @@ class WikiItemController extends DefaultModuleController
 
         if($item_content->has_content_level())
         {
-            switch ($item_content->get_content_level()) {
+            switch ($item_content->get_content_level())
+            {
                 case WikiItemContent::WIP_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($this->lang['wiki.level.wip.message'], MessageHelper::NOTICE));
-                break;
+                    break;
                 case WikiItemContent::SKETCH_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($this->lang['wiki.level.sketch.message'], MessageHelper::WARNING));
-                break;
+                    break;
                 case WikiItemContent::REDO_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($this->lang['wiki.level.redo.message'], MessageHelper::ERROR));
-                break;
+                    break;
                 case WikiItemContent::CLAIM_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($this->lang['wiki.level.claim.message'], MessageHelper::ERROR));
-                break;
+                    break;
                 case WikiItemContent::TRUST_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($this->lang['wiki.level.trust.message'], MessageHelper::SUCCESS));
-                break;
+                    break;
                 case WikiItemContent::CUSTOM_LEVEL:
                     $this->view->put('LEVEL_MESSAGE', MessageHelper::display($item_content->get_custom_level(), MessageHelper::QUESTION));
-                break;
+                    break;
             }
         }
 
@@ -115,7 +121,9 @@ class WikiItemController extends DefaultModuleController
         }
 
         if ($has_keywords)
+        {
             $this->build_keywords_view($keywords);
+        }
 
         foreach ($item_content->get_sources() as $name => $url)
         {
@@ -127,15 +135,17 @@ class WikiItemController extends DefaultModuleController
     {
         $now = new Date();
 
-        $result = PersistenceContext::get_querier()->select('SELECT
-            i.id, c.item_id, i.title, i.id_category, i.rewrited_title, c.thumbnail, c.content, c.active_content, i.creation_date, c.update_date,
-            (2 * FT_SEARCH_RELEVANCE(i.title, :search_content) + FT_SEARCH_RELEVANCE(c.content, :search_content) / 3) AS relevance
+        $result = PersistenceContext::get_querier()->select('
+            SELECT
+                i.id, c.item_id, i.title, i.id_category, i.rewrited_title, c.thumbnail, c.content, c.active_content, i.creation_date, c.update_date,
+                (2 * FT_SEARCH_RELEVANCE(i.title, :search_content) + FT_SEARCH_RELEVANCE(c.content, :search_content) / 3) AS relevance
             FROM ' . WikiSetup::$wiki_articles_table . ' i
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' c ON c.item_id = i.id
             WHERE (FT_SEARCH(i.title, :search_content) OR FT_SEARCH(c.content, :search_content)) AND i.id <> :excluded_id
             AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
             AND c.active_content = 1
-            ORDER BY relevance DESC LIMIT 0, :limit_nb', [
+            ORDER BY relevance DESC LIMIT 0, :limit_nb
+            ', [
                 'excluded_id' => $item->get_id(),
                 'search_content' => $item->get_title() .','. $item->get_item_content()->get_content(),
                 'timestamp_now' => $now->get_timestamp(),
@@ -198,7 +208,7 @@ class WikiItemController extends DefaultModuleController
         $result->dispose();
     }
 
-    private function build_keywords_view($keywords)
+    private function build_keywords_view(array $keywords): void
     {
         $nbr_keywords = count($keywords);
 
@@ -214,43 +224,44 @@ class WikiItemController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         $item = $this->get_item();
 
         $current_user = AppContext::get_current_user();
         $not_authorized = !WikiAuthorizationsService::check_authorizations($item->get_id_category())->moderation() && !WikiAuthorizationsService::check_authorizations($item->get_id_category())->write() && (!WikiAuthorizationsService::check_authorizations($item->get_id_category())->contribution() || $item->get_item_content()->get_author_user()->get_id() != $current_user->get_id());
 
-        switch ($item->get_publishing_state()) {
+        switch ($item->get_publishing_state())
+        {
             case WikiItem::PUBLISHED:
                 if (!WikiAuthorizationsService::check_authorizations($item->get_id_category())->read())
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             case WikiItem::NOT_PUBLISHED:
                 if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             case WikiItem::DEFERRED_PUBLICATION:
                 if (!$item->is_published() && ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL)))
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             default:
                 $error_controller = PHPBoostErrors::unexisting_page();
                 DispatchManager::redirect($error_controller);
-            break;
+                break;
         }
     }
 
-    private function generate_response()
+    private function generate_response(): SiteDisplayResponse
     {
         $item = $this->get_item();
         $item_content = $this->get_item()->get_item_content();
@@ -263,7 +274,9 @@ class WikiItemController extends DefaultModuleController
         $graphical_environment->get_seo_meta_data()->set_canonical_url(WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
 
         if ($item_content->has_thumbnail())
+        {
             $graphical_environment->get_seo_meta_data()->set_picture_url($item_content->get_thumbnail());
+        }
 
         $breadcrumb = $graphical_environment->get_breadcrumb();
         $breadcrumb->add($this->config->get_module_name(),WikiUrlBuilder::home());
@@ -272,7 +285,9 @@ class WikiItemController extends DefaultModuleController
         foreach ($categories as $id => $category)
         {
             if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
                 $breadcrumb->add($category->get_name(), WikiUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
         }
         $breadcrumb->add($item->get_title(), WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
 

@@ -377,7 +377,7 @@ class ForumHomeController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view(): mixed
+	public static function get_view(): FileTemplate
 	{
 		$object = new self(self::$module_id);
 		$object->build_view();

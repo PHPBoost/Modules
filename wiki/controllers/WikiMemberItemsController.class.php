@@ -3,21 +3,21 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 09 24
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiMemberItemsController extends DefaultModuleController
 {
-    private $member;
-    private $authorized_categories;
+    private ?User $member = null;
+    private array $authorized_categories;
 
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiSeveralItemsController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->init();
         $this->check_authorizations();
@@ -25,32 +25,40 @@ class WikiMemberItemsController extends DefaultModuleController
         $this->view->put('C_MEMBER_ITEMS', true);
 
         if ($this->member === null)
+        {
             $this->build_members_listing_view();
+        }
         else
+        {
             $this->build_view($request);
+        }
 
         return $this->generate_response($request);
     }
 
-    private function init()
+    private function init(): void
     {
         $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
         $this->authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->is_summary_displayed_to_guests());
         if (count($this->authorized_categories) == 0)
+        {
             $this->authorized_categories = [0];
+        }
     }
 
-    private function build_members_listing_view()
+    private function build_members_listing_view(): void
     {
         $now = new Date();
-        $result = PersistenceContext::get_querier()->select('SELECT wiki.*, content.*, member.*
+        $result = PersistenceContext::get_querier()->select('
+            SELECT wiki.*, content.*, member.*
             FROM ' . WikiSetup::$wiki_articles_table . ' wiki
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' content ON content.item_id = wiki.id
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = content.author_user_id
             WHERE id_category IN :authorized_categories
             AND content.active_content = 1
             AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-            ORDER BY member.display_name, wiki.creation_date DESC', [
+            ORDER BY member.display_name, wiki.creation_date DESC
+            ', [
                 'authorized_categories' => $this->authorized_categories,
                 'timestamp_now' => $now->get_timestamp()
             ]
@@ -86,16 +94,18 @@ class WikiMemberItemsController extends DefaultModuleController
         }
     }
 
-    public function build_view(HTTPRequestCustom $request)
+    public function build_view(HTTPRequestCustom $request): void
     {
         $now = new Date();
         $comments_config = CommentsConfig::load();
         $content_management_config = ContentManagementConfig::load();
 
-        $condition = 'WHERE id_category IN :authorized_categories
+        $condition = '
+            WHERE id_category IN :authorized_categories
             AND (published = 1 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
             AND c.active_content = 1
-            AND c.author_user_id = :user_id';
+            AND c.author_user_id = :user_id
+        ';
         $parameters = [
             'user_id' => $this->get_member()->get_id(),
             'authorized_categories' => $this->authorized_categories,
@@ -105,7 +115,8 @@ class WikiMemberItemsController extends DefaultModuleController
         $page = $request->get_getint('page', 1);
         $pagination = $this->get_pagination($condition, $parameters, $page);
 
-        $result = PersistenceContext::get_querier()->select('SELECT i.*, c.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+        $result = PersistenceContext::get_querier()->select('
+            SELECT i.*, c.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
             FROM ' . WikiSetup::$wiki_articles_table . ' i
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' c ON c.item_id = i.id
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = c.author_user_id
@@ -114,7 +125,8 @@ class WikiMemberItemsController extends DefaultModuleController
             LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = i.id AND note.module_name = \'wiki\' AND note.user_id = :user_id
             ' . $condition . '
             ORDER BY c.update_date
-            LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
             ]
@@ -155,7 +167,9 @@ class WikiMemberItemsController extends DefaultModuleController
             ]));
 
             if ($has_keywords)
+            {
                 $this->build_keywords_view($keywords);
+            }
 
             foreach ($item->get_item_content()->get_sources() as $name => $url)
             {
@@ -165,23 +179,25 @@ class WikiMemberItemsController extends DefaultModuleController
         $result->dispose();
     }
 
-    protected function get_member()
+    protected function get_member(): User
     {
         if ($this->member === null)
         {
             $this->member = UserService::get_user(AppContext::get_request()->get_getint('user_id', AppContext::get_current_user()->get_id()));
             if (!$this->member)
+            {
                 DispatchManager::redirect(PHPBoostErrors::unexisting_element());
+            }
         }
         return $this->member;
     }
 
-    protected function is_current_member_displayed()
+    protected function is_current_member_displayed(): bool
     {
         return $this->member && $this->member->get_id() == AppContext::get_current_user()->get_id();
     }
 
-    private function get_pagination($condition, $parameters, $page)
+    private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
     {
         $items_number = WikiService::count_active($condition, $parameters);
 
@@ -197,7 +213,7 @@ class WikiMemberItemsController extends DefaultModuleController
         return $pagination;
     }
 
-    private function build_keywords_view($keywords)
+    private function build_keywords_view(array $keywords): void
     {
         $nbr_keywords = count($keywords);
 
@@ -213,7 +229,7 @@ class WikiMemberItemsController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!(WikiAuthorizationsService::check_authorizations()->write() || WikiAuthorizationsService::check_authorizations()->contribution() || WikiAuthorizationsService::check_authorizations()->moderation()))
         {
@@ -222,7 +238,7 @@ class WikiMemberItemsController extends DefaultModuleController
         }
     }
 
-    private function generate_response(HTTPRequestCustom $request)
+    private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $page = $request->get_getint('page', 1);
         $page_title = $this->member ? ($this->is_current_member_displayed() ? $this->lang['wiki.my.items'] : $this->get_member()->get_display_name()) : $this->lang['contribution.members.list'];
@@ -245,7 +261,9 @@ class WikiMemberItemsController extends DefaultModuleController
         $breadcrumb->add($this->config->get_module_name(), WikiUrlBuilder::home());
         $breadcrumb->add($this->lang['contribution.members.list'], WikiUrlBuilder::display_member_items());
         if ($this->member)
+        {
             $breadcrumb->add($page_title, WikiUrlBuilder::display_member_items($this->get_member()->get_id(), $page));
+        }
 
         return $response;
     }

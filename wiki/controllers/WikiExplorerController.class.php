@@ -9,7 +9,7 @@
 
 class WikiExplorerController extends DefaultModuleController
 {
-    private ?Category $category = null;
+    private mixed $category = null;
 
     protected function get_template_to_use(): FileTemplate
     {
@@ -53,10 +53,12 @@ class WikiExplorerController extends DefaultModuleController
                 foreach($cache->get_items() as $item)
                 {
                     if ($item['id_category'] == $id)
-                    $this->view->assign_block_vars('root_items', [
-                        'TITLE' => $item['title'],
-                        'U_ITEM' => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
-                    ]);
+                    {
+                        $this->view->assign_block_vars('root_items', [
+                            'TITLE' => $item['title'],
+                            'U_ITEM' => WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item['id'], $item['rewrited_title'])->rel(),
+                        ]);
+                    }
                 }
             }
 
@@ -97,7 +99,7 @@ class WikiExplorerController extends DefaultModuleController
         }
     }
 
-    private function get_category(): Category
+    private function get_category(): mixed
     {
         if ($this->category === null)
         {
@@ -148,7 +150,7 @@ class WikiExplorerController extends DefaultModuleController
         return $response;
     }
 
-    public static function get_view(): mixed
+    public static function get_view(): FileTemplate
     {
         $object = new self('wiki');
         $object->check_authorizations();

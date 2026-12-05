@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 5.1 - 2018 12 19
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Max KODER <maxkoder@phpboost.com>
@@ -19,7 +19,7 @@ class WikiConfigUpdateVersion extends ConfigUpdateVersion
         ];
 	}
 
-	protected function build_new_config()
+	protected function build_new_config(): bool
 	{
 		$old_config = $this->get_old_config();
 
@@ -34,7 +34,7 @@ class WikiConfigUpdateVersion extends ConfigUpdateVersion
 		return false;
 	}
 
-	private function build_authorizations($old_auth_array)
+	private function build_authorizations(array $old_auth_array): array
 	{
         $build_auth = [];
 		$auth_translation = [
@@ -54,15 +54,18 @@ class WikiConfigUpdateVersion extends ConfigUpdateVersion
 			0x1000 => 1 // Read => READ_AUTHORIZATIONS
 		];
 
-		foreach ($old_auth_array as $level => $auth) {
+		foreach ($old_auth_array as $level => $auth)
+        {
 			$bits = 0x00;
-			if ($level === 'r1' || $level === 'r0') {
+			if ($level === 'r1' || $level === 'r0')
+            {
 				// We add Contribution Auth for members and admins
 				$bits = 0x04;
 			}
 			foreach ($auth_translation as $old_auth => $new_auth)
 			{
-				if (($auth & $old_auth) && !($bits & $new_auth)) {
+				if (($auth & $old_auth) && !($bits & $new_auth))
+                {
 					$bits += $new_auth;
 				}
 

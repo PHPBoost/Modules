@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 10 07
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiItemHistoryController extends DefaultModuleController
 {
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiItemHistoryController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -23,7 +23,7 @@ class WikiItemHistoryController extends DefaultModuleController
         return $this->generate_response($request);
     }
 
-    public function build_view(HTTPRequestCustom $request)
+    public function build_view(HTTPRequestCustom $request): void
     {
         $authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->is_summary_displayed_to_guests());
 
@@ -35,7 +35,8 @@ class WikiItemHistoryController extends DefaultModuleController
             $parameters['authorized_categories'] = $authorized_categories;
         }
 
-        $result = PersistenceContext::get_querier()->select('SELECT i.*, c.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+        $result = PersistenceContext::get_querier()->select('
+            SELECT i.*, c.*, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
             FROM ' . WikiSetup::$wiki_articles_table . ' i
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' c ON c.item_id = i.id
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = c.author_user_id
@@ -44,7 +45,8 @@ class WikiItemHistoryController extends DefaultModuleController
             LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = i.id AND note.module_name = \'wiki\' AND note.user_id = :user_id
             ' . $condition . '
             AND c.item_id = :id
-            ORDER BY c.update_date DESC', array_merge($parameters, [
+            ORDER BY c.update_date DESC
+            ', array_merge($parameters, [
                 'user_id' => AppContext::get_current_user()->get_id(),
                 'id' => $this->get_item()->get_id()
             ])
@@ -79,7 +81,7 @@ class WikiItemHistoryController extends DefaultModuleController
         $result->dispose();
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!(WikiAuthorizationsService::check_authorizations()->write() || WikiAuthorizationsService::check_authorizations()->contribution() || WikiAuthorizationsService::check_authorizations()->moderation()))
         {
@@ -88,19 +90,22 @@ class WikiItemHistoryController extends DefaultModuleController
         }
     }
 
-    private function get_item()
+    private function get_item(): WikiItem
     {
         $id = AppContext::get_request()->get_getint('id', 0);
-        try {
+        try
+        {
             $this->item = WikiService::get_item($id);
-        } catch (RowNotFoundException $e) {
+        }
+        catch (RowNotFoundException $e)
+        {
             $error_controller = PHPBoostErrors::unexisting_page();
             DispatchManager::redirect($error_controller);
         }
         return $this->item;
     }
 
-    private function generate_response(HTTPRequestCustom $request)
+    private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $page_title = $this->lang['wiki.item.history'];
         $response = new SiteDisplayResponse($this->view);

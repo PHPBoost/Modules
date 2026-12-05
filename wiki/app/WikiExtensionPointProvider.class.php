@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Loic ROUCHON <horn@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 11
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 2.0 - 2008 02 24
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
@@ -13,7 +13,7 @@
 
 class WikiExtensionPointProvider extends ItemsModuleExtensionPointProvider
 {
-    public function home_page(): mixed
+    public function home_page(): DefaultHomePageDisplay
     {
         $config = WikiConfig::load();
         if ($config->get_homepage() == WikiConfig::EXPLORER)
@@ -30,7 +30,7 @@ class WikiExtensionPointProvider extends ItemsModuleExtensionPointProvider
         }
     }
 
-	public function lobby(): mixed
+	public function lobby(): array
 	{
 		return [
 			new WikiLobbyItemsProvider('wiki'),
@@ -38,7 +38,7 @@ class WikiExtensionPointProvider extends ItemsModuleExtensionPointProvider
 		];
 	}
 
-    public function user(): mixed
+    public function user(): WikiUserExtensionPoint
     {
         return new WikiUserExtensionPoint();
     }

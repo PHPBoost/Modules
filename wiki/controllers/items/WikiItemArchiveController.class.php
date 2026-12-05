@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiItemArchiveController extends DefaultModuleController
 {
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiItemController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->build_view();
         $this->check_authorizations();
@@ -22,7 +22,7 @@ class WikiItemArchiveController extends DefaultModuleController
         return $this->generate_response();
     }
 
-    private function get_item()
+    private function get_item(): WikiItem
     {
         if ($this->item === null)
         {
@@ -30,9 +30,12 @@ class WikiItemArchiveController extends DefaultModuleController
             $content_id = AppContext::get_request()->get_getint('content_id', 0);
             if (!empty($id))
             {
-                try {
+                try
+                {
                     $this->item = WikiService::get_item_archive($id, $content_id);
-                } catch (RowNotFoundException $e) {
+                }
+                catch (RowNotFoundException $e)
+                {
                     $error_controller = PHPBoostErrors::unexisting_page();
                     DispatchManager::redirect($error_controller);
                 }
@@ -43,7 +46,7 @@ class WikiItemArchiveController extends DefaultModuleController
         return $this->item;
     }
 
-    private function build_view()
+    private function build_view(): void
     {
         $comments_config = CommentsConfig::load();
         $content_management_config = ContentManagementConfig::load();
@@ -78,7 +81,9 @@ class WikiItemArchiveController extends DefaultModuleController
         }
 
         if ($has_keywords)
+        {
             $this->build_keywords_view($keywords);
+        }
 
         foreach ($item->get_item_content()->get_sources() as $name => $url)
         {
@@ -86,7 +91,7 @@ class WikiItemArchiveController extends DefaultModuleController
         }
     }
 
-    private function build_keywords_view($keywords)
+    private function build_keywords_view(array $keywords): void
     {
         $nbr_keywords = count($keywords);
 
@@ -102,43 +107,44 @@ class WikiItemArchiveController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         $item = $this->get_item();
 
         $current_user = AppContext::get_current_user();
         $not_authorized = !WikiAuthorizationsService::check_authorizations($item->get_id_category())->moderation() && !WikiAuthorizationsService::check_authorizations($item->get_id_category())->write() && (!WikiAuthorizationsService::check_authorizations($item->get_id_category())->contribution() || $item->get_item_content()->get_author_user()->get_id() != $current_user->get_id());
 
-        switch ($item->get_publishing_state()) {
+        switch ($item->get_publishing_state())
+        {
             case WikiItem::PUBLISHED:
                 if (!WikiAuthorizationsService::check_authorizations($item->get_id_category())->read())
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             case WikiItem::NOT_PUBLISHED:
                 if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             case WikiItem::DEFERRED_PUBLICATION:
                 if (!$item->is_published() && ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL)))
                 {
                     $error_controller = PHPBoostErrors::user_not_authorized();
                     DispatchManager::redirect($error_controller);
                 }
-            break;
+                break;
             default:
                 $error_controller = PHPBoostErrors::unexisting_page();
                 DispatchManager::redirect($error_controller);
-            break;
+                break;
         }
     }
 
-    private function generate_response()
+    private function generate_response(): SiteDisplayResponse
     {
         $item = $this->get_item();
         $category = $item->get_category();
@@ -150,7 +156,9 @@ class WikiItemArchiveController extends DefaultModuleController
         $graphical_environment->get_seo_meta_data()->set_canonical_url(WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
 
         if ($item->get_item_content()->has_thumbnail())
+        {
             $graphical_environment->get_seo_meta_data()->set_picture_url($item->get_item_content()->get_thumbnail());
+        }
 
         $breadcrumb = $graphical_environment->get_breadcrumb();
         $breadcrumb->add($this->config->get_module_name(),WikiUrlBuilder::home());
@@ -159,7 +167,9 @@ class WikiItemArchiveController extends DefaultModuleController
         foreach ($categories as $id => $category)
         {
             if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
                 $breadcrumb->add($category->get_name(), WikiUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
         }
         $breadcrumb->add($item->get_title(), WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));
         $breadcrumb->add($this->lang['wiki.archive'] . ' ' . $item->get_item_content()->get_content_id(), WikiUrlBuilder::archive($item->get_id(), $item->get_item_content()->get_content_id()));

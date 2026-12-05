@@ -53,7 +53,8 @@ class WikiFeedProvider implements FeedProvider
                 AND c.item_id = i.id
                 AND c.active_content = 1
                 AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
-                ORDER BY c.update_date DESC', [
+                ORDER BY c.update_date DESC
+                ', [
                     'ids_categories' => $ids_categories,
                     'timestamp_now' => $now->get_timestamp()
                 ]

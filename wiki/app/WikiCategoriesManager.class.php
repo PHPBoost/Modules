@@ -23,7 +23,8 @@ class WikiCategoriesManager extends CategoriesManager
             SELECT i.id
             FROM ' . WikiSetup::$wiki_articles_table . ' i
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' c ON c.item_id = i.id
-            WHERE id_category = :id_category AND c.item_id = i.id', [
+            WHERE id_category = :id_category AND c.item_id = i.id
+            ', [
                 'id_category' => $id
             ]
         );

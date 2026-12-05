@@ -34,21 +34,21 @@ class WikiLobbyCategoryProvider extends DefaultCategoryLobbyProvider
         ';
 
 		$result = PersistenceContext::get_querier()->select('
-                SELECT 
-                    item.*,
-                    content.*,
-                    member.*,
-                    cat.rewrited_name AS rewrited_name_cat,
-                    notes.average_notes, notes.notes_number, note.note
-                FROM ' . PREFIX . $phpboost_id . '_articles item
-                LEFT JOIN ' . PREFIX . $phpboost_id . '_contents content ON content.item_id = item.id
-                LEFT JOIN ' . PREFIX . $phpboost_id . '_cats cat ON cat.id = item.id_category
-                LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = content.author_user_id
-                LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = item.id AND notes.module_name = \'' . $phpboost_id . '\'
-                LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = item.id AND note.module_name = \'' . $phpboost_id . '\'
-                ' . $sql_conditions . '
-                ORDER BY item.rewrited_title ASC
-                LIMIT :limit
+            SELECT 
+                item.*,
+                content.*,
+                member.*,
+                cat.rewrited_name AS rewrited_name_cat,
+                notes.average_notes, notes.notes_number, note.note
+            FROM ' . PREFIX . $phpboost_id . '_articles item
+            LEFT JOIN ' . PREFIX . $phpboost_id . '_contents content ON content.item_id = item.id
+            LEFT JOIN ' . PREFIX . $phpboost_id . '_cats cat ON cat.id = item.id_category
+            LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = content.author_user_id
+            LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = item.id AND notes.module_name = \'' . $phpboost_id . '\'
+            LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = item.id AND note.module_name = \'' . $phpboost_id . '\'
+            ' . $sql_conditions . '
+            ORDER BY item.rewrited_title ASC
+            LIMIT :limit
             ', [
                 'categories' => $categories,
                 'now'        => $now->get_timestamp(),

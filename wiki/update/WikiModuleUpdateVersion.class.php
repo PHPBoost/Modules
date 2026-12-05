@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.0 - 2014 05 22
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
  * @author      Max KODER <maxkoder@phpboost.com>
@@ -11,13 +11,10 @@
 
 class WikiModuleUpdateVersion extends ModuleUpdateVersion
 {
-	protected $articles = [];
-
-	protected $categories = [];
-
-	protected $articles_encoded_title = [];
-
-	protected $actual_article = 0;
+	protected array $articles = [];
+	protected array $categories = [];
+	protected array $articles_encoded_title = [];
+	protected int $actual_article = 0;
 
 	public function __construct()
 	{
@@ -152,23 +149,29 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	protected function modify_content_before_change_tables()
+	protected function modify_content_before_change_tables(): void
 	{
 		// get articles
 		$result = PersistenceContext::get_querier()->select("SELECT * FROM " . PREFIX . "wiki_articles");
-		while ($row = $result->fetch()) {
+		while ($row = $result->fetch())
+        {
 			$this->articles[$row['id']] = $row;
             if (isset($row['encoded_title']))
+            {
                 $this->articles_encoded_title[$row['id']] = $row['encoded_title'];
+            }
             // Delete redirections
             if (isset($row['redirect']))
+            {
                 $this->querier->delete(PREFIX . 'wiki_articles', 'WHERE id = :id AND redirect > 0', ['id' => $row['id']]);
+            }
 		}
 		$result->dispose();
 
 		// get categories
 		$result = PersistenceContext::get_querier()->select("SELECT * FROM " . PREFIX . "wiki_cats");
-		while ($row = $result->fetch()) {
+		while ($row = $result->fetch())
+        {
 			$this->categories[$row['id']] = $row;
 		}
 		$result->dispose();
@@ -176,9 +179,12 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		// get contents
 		$result = PersistenceContext::get_querier()->select("SELECT * FROM " . PREFIX . "wiki_contents");
 		$contents = [];
-		while ($row = $result->fetch()) {
+		while ($row = $result->fetch())
+        {
             if(isset($row['id_contents']))
+            {
                 $contents[$row['id_contents']] = $row;
+            }
 			if (!isset($this->articles[$row['id_article']]['creation']) || $this->articles[$row['id_article']]['creation'] < (int)$row['timestamp'])
 			{
 				$this->articles[$row['id_article']]['creation'] = (int)$row['timestamp'];
@@ -186,11 +192,13 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		}
 		$result->dispose();
 
-        foreach ($contents as $id => &$row) {
+        foreach ($contents as $id => &$row)
+        {
 			$this->actual_article = $id;
 			// replace wiki links
 			$contents[$id]['content'] = preg_replace_callback('#href="\/wiki\/(.+)"#isU', [$this, 'replace_wiki_link'], $row['content']);
-			for ($i = 2; $i < 7; $i++) {
+			for ($i = 2; $i < 7; $i++)
+            {
 				$regex = sprintf('#<h%d class="formatter-title wiki-paragraph-%d" id="paragraph-(.+)">(.+)<\/h%d>#mi', $i, $i, $i);
 				$replacement = sprintf('<h%d class="formatter-title">$2</h%d>', $i, $i);
 				// replace wiki titles
@@ -199,13 +207,14 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		}
 
 		// Save contents
-		foreach ($contents as $row) {
+		foreach ($contents as $row)
+        {
 			$row['content'] = preg_replace('#<br \/>(\s*<br \/>)+#', '<br />', $row['content']);
 			PersistenceContext::get_querier()->update(PREFIX . "wiki_contents", $row, "WHERE id_contents = " . $row['id_contents']);
 		}
 	}
 
-	protected function replace_wiki_link($matches)
+	protected function replace_wiki_link(array $matches): mixed
 	{
 		$parts = explode('#', $matches[1]);
 		$encoded_title_requested = $parts[0];
@@ -231,35 +240,43 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		return $matches[0];
 	}
 
-	protected function execute_module_specific_changes()
+	protected function execute_module_specific_changes(): void
 	{
 		// disable menus for old wiki
 		$wikitreemenu_id = 0;
-		try {
+		try
+        {
 			$wikitreemenu_id = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MENUS, 'id', 'WHERE title = "wikitree/WikitreeModuleMiniMenu"');
-		} catch (RowNotFoundException $e) {
 		}
-		if ($wikitreemenu_id) {
+        catch (RowNotFoundException $e) {}
+
+        if ($wikitreemenu_id)
+        {
 			$menu = MenuService::load($wikitreemenu_id);
 			MenuService::delete($menu);
 			MenuService::generate_cache();
 		}
 
 		$wikistatusmenu_id = 0;
-		try {
+		try
+        {
 			$wikistatusmenu_id = PersistenceContext::get_querier()->get_column_value(DB_TABLE_MENUS, 'id', 'WHERE title = "WikiStatus/WikiStatusModuleMiniMenu"');
-		} catch (RowNotFoundException $e) {
 		}
-		if ($wikistatusmenu_id) {
+        catch (RowNotFoundException $e) {}
+
+        if ($wikistatusmenu_id)
+        {
 			$menu = MenuService::load($wikistatusmenu_id);
 			MenuService::delete($menu);
 			MenuService::generate_cache();
 		}
 
-		$result = $this->querier->select('SELECT i.*, c.*, cat.id as cat_id
+		$result = $this->querier->select('
+            SELECT i.*, c.*, cat.id as cat_id
             FROM ' . PREFIX . 'wiki_articles i
             LEFT JOIN ' . PREFIX . 'wiki_cats cat ON cat.article_id = i.id
-            LEFT JOIN ' . PREFIX . 'wiki_contents c ON c.item_id = i.id'
+            LEFT JOIN ' . PREFIX . 'wiki_contents c ON c.item_id = i.id
+            '
 		);
 
 		while ($row = $result->fetch())
@@ -281,8 +298,9 @@ class WikiModuleUpdateVersion extends ModuleUpdateVersion
 		$this->querier->update(PREFIX . 'wiki_articles', ['published' => 1], 'WHERE published = 0');
 	}
 
-	protected function update_content()
+	protected function update_content(): void
 	{
 		UpdateServices::update_table_content(PREFIX . 'wiki_contents', 'content', 'content_id');
 	}
 }
+?>

@@ -3,18 +3,18 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiTrackedItemsController extends DefaultModuleController
 {
-    protected function get_template_to_use()
+    protected function get_template_to_use(): FileTemplate
     {
         return new FileTemplate('wiki/WikiSeveralItemsController.tpl');
     }
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $this->check_authorizations();
 
@@ -23,15 +23,17 @@ class WikiTrackedItemsController extends DefaultModuleController
         return $this->generate_response($request);
     }
 
-    public function build_view(HTTPRequestCustom $request)
+    public function build_view(HTTPRequestCustom $request): void
     {
         $now = new Date();
         $comments_config = CommentsConfig::load();
         $content_management_config = ContentManagementConfig::load();
         $authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->is_summary_displayed_to_guests());
 
-        $condition = 'WHERE id_category IN :authorized_categories
-        AND (published = 1 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))';
+        $condition = '
+            WHERE id_category IN :authorized_categories
+            AND (published = 1 OR (published = 2 AND (publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
+        ';
         $parameters = [
             'user_id' => AppContext::get_current_user()->get_id(),
             'authorized_categories' => $authorized_categories,
@@ -41,7 +43,8 @@ class WikiTrackedItemsController extends DefaultModuleController
         $page = $request->get_getint('page', 1);
         $pagination = $this->get_pagination($condition, $parameters, $page);
 
-        $result = PersistenceContext::get_querier()->select('SELECT i.*, c.*, t.track_user_id, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
+        $result = PersistenceContext::get_querier()->select('
+            SELECT i.*, c.*, t.track_user_id, member.*, com.comments_number, notes.average_notes, notes.notes_number, note.note
             FROM ' . WikiSetup::$wiki_articles_table . ' i
             LEFT JOIN ' . WikiSetup::$wiki_contents_table . ' c ON c.item_id = i.id
             LEFT JOIN ' . WikiSetup::$wiki_favorites_table . ' t ON t.track_item_id = i.id
@@ -53,7 +56,8 @@ class WikiTrackedItemsController extends DefaultModuleController
             AND c.active_content = 1
             AND t.track_user_id = :user_id
             ORDER BY c.update_date
-            LIMIT :number_items_per_page OFFSET :display_from', array_merge($parameters, [
+            LIMIT :number_items_per_page OFFSET :display_from
+            ', array_merge($parameters, [
                 'number_items_per_page' => $pagination->get_number_items_per_page(),
                 'display_from' => $pagination->get_display_from()
             ])
@@ -93,7 +97,9 @@ class WikiTrackedItemsController extends DefaultModuleController
             ]));
 
             if ($has_keywords)
+            {
                 $this->build_keywords_view($keywords);
+            }
 
             foreach ($item->get_item_content()->get_sources() as $name => $url)
             {
@@ -103,7 +109,7 @@ class WikiTrackedItemsController extends DefaultModuleController
         $result->dispose();
     }
 
-    private function get_pagination($condition, $parameters, $page)
+    private function get_pagination(string $condition, array $parameters, int|string $page): ModulePagination
     {
         $items_number = WikiService::count($condition, $parameters);
 
@@ -119,7 +125,7 @@ class WikiTrackedItemsController extends DefaultModuleController
         return $pagination;
     }
 
-    private function build_keywords_view($keywords)
+    private function build_keywords_view(array $keywords): void
     {
         $nbr_keywords = count($keywords);
 
@@ -135,7 +141,7 @@ class WikiTrackedItemsController extends DefaultModuleController
         }
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!(WikiAuthorizationsService::check_authorizations()->write() || WikiAuthorizationsService::check_authorizations()->contribution() || WikiAuthorizationsService::check_authorizations()->moderation()))
         {
@@ -144,7 +150,7 @@ class WikiTrackedItemsController extends DefaultModuleController
         }
     }
 
-    private function generate_response(HTTPRequestCustom $request)
+    private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
     {
         $page = $request->get_getint('page', 1);
         $page_title = $this->lang['wiki.my.tracked'];

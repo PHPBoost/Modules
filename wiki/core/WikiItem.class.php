@@ -3,28 +3,28 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiItem
 {
-    private $id;
-    private $id_category;
-    private $title;
-    private $rewrited_title;
-    private $i_order;
-    private $item_content;
+    private int $id = 0;
+    private int $id_category;
+    private string $title = '';
+    private string $rewrited_title;
+    private int $i_order;
+    private WikiItemContent $item_content;
 
-    private $published;
-    private $publishing_start_date;
-    private $publishing_end_date;
-    private $end_date_enabled;
-    private $creation_date;
+    private int $published;
+    private ?Date $publishing_start_date = null;
+    private ?Date $publishing_end_date = null;
+    private bool $end_date_enabled;
+    private ?Date $creation_date = null;
 
-    private $views_number;
-    private $notation;
-    private $keywords;
+    private int $views_number;
+    private Notation $notation;
+    private array $keywords = [];
 
     const THUMBNAIL_URL = '/templates/__default__/images/default_item.webp';
 
@@ -32,164 +32,163 @@ class WikiItem
     const PUBLISHED            = 1;
     const DEFERRED_PUBLICATION = 2;
 
-    public function get_id()
+    public function get_id(): int
     {
         return $this->id;
     }
 
-    public function set_id($id)
+    public function set_id(int $id): void
     {
         $this->id = $id;
     }
 
-    public function get_id_category()
+    public function get_id_category(): int
     {
         return $this->id_category;
     }
 
-    public function set_id_category($id_category)
+    public function set_id_category(int $id_category): void
     {
         $this->id_category = $id_category;
     }
 
-    public function get_title()
+    public function get_title(): string
     {
         return $this->title;
     }
 
-    public function set_title($title)
+    public function set_title(string $title): void
     {
         $this->title = $title;
     }
 
-    public function get_rewrited_title()
+    public function get_rewrited_title(): string
     {
         return $this->rewrited_title;
     }
 
-    public function set_rewrited_title($rewrited_title)
+    public function set_rewrited_title(string $rewrited_title): void
     {
         $this->rewrited_title = $rewrited_title;
     }
 
-    public function get_i_order()
+    public function get_i_order(): int
     {
         return $this->i_order;
     }
 
-    public function set_i_order($i_order)
+    public function set_i_order(int $i_order): void
     {
         $this->i_order = $i_order;
     }
 
-    public function set_item_content(WikiItemContent $item_content)
+    public function set_item_content(WikiItemContent $item_content): void
     {
         $this->item_content = $item_content;
     }
 
-    public function get_item_content()
+    public function get_item_content(): ?WikiItemContent
     {
         return $this->item_content;
     }
 
-    public function get_category()
+    public function get_category(): mixed
     {
         return CategoriesService::get_categories_manager('wiki')->get_categories_cache()->get_category($this->id_category);
     }
 
-    public function get_publishing_state()
+    public function get_publishing_state(): int
     {
         return $this->published;
     }
 
-    public function set_publishing_state($published)
+    public function set_publishing_state(int $published): void
     {
         $this->published = $published;
     }
 
-    public function is_published()
+    public function is_published(): bool
     {
         $now = new Date();
         return WikiAuthorizationsService::check_authorizations($this->id_category)->read() && ($this->get_publishing_state() == self::PUBLISHED || ($this->get_publishing_state() == self::DEFERRED_PUBLICATION && $this->get_publishing_start_date()->is_anterior_to($now) && ($this->end_date_enabled ? $this->get_publishing_end_date()->is_posterior_to($now) : true)));
     }
 
-    public function get_status()
+    public function get_status(): string
     {
         switch ($this->published) {
             case self::PUBLISHED:
                 return LangLoader::get_message('common.status.published', 'common-lang');
-            break;
             case self::DEFERRED_PUBLICATION:
                 return LangLoader::get_message('common.status.deffered.date', 'common-lang');
-            break;
             case self::NOT_PUBLISHED:
                 return LangLoader::get_message('common.status.draft', 'common-lang');
-            break;
+            default: 
+                return '';
         }
     }
 
-    public function get_publishing_start_date()
+    public function get_publishing_start_date(): ?Date
     {
         return $this->publishing_start_date;
     }
 
-    public function set_publishing_start_date(Date $publishing_start_date)
+    public function set_publishing_start_date(Date $publishing_start_date): void
     {
         $this->publishing_start_date = $publishing_start_date;
     }
 
-    public function get_publishing_end_date()
+    public function get_publishing_end_date(): ?Date
     {
         return $this->publishing_end_date;
     }
 
-    public function set_publishing_end_date(Date $publishing_end_date)
+    public function set_publishing_end_date(Date $publishing_end_date): void
     {
         $this->publishing_end_date = $publishing_end_date;
         $this->end_date_enabled = true;
     }
 
-    public function is_end_date_enabled()
+    public function is_end_date_enabled(): bool
     {
         return $this->end_date_enabled;
     }
 
-    public function get_creation_date()
+    public function get_creation_date(): Date
     {
         return $this->creation_date;
     }
 
-    public function set_creation_date(Date $creation_date)
+    public function set_creation_date(Date $creation_date): void
     {
         $this->creation_date = $creation_date;
     }
 
-    public function has_update_date()
+    public function has_update_date(): bool
     {
         return $this->item_content->get_update_date() !== null && $this->item_content->get_update_date() > $this->creation_date;
     }
 
-    public function set_views_number($views_number)
-    {
-        $this->views_number = $views_number;
-    }
-
-    public function get_views_number()
+    public function get_views_number(): int
     {
         return $this->views_number;
     }
 
-    public function get_notation()
+    public function set_views_number(int $views_number): void
+    {
+        $this->views_number = $views_number;
+    }
+
+    public function get_notation(): Notation
     {
         return $this->notation;
     }
 
-    public function set_notation(Notation $notation)
+    public function set_notation(Notation $notation): void
     {
         $this->notation = $notation;
     }
 
-    public function get_keywords()
+    public function get_keywords(): array
     {
         if ($this->keywords === null)
         {
@@ -198,12 +197,12 @@ class WikiItem
         return $this->keywords;
     }
 
-    public function get_keywords_name()
+    public function get_keywords_name(): array
     {
         return array_keys($this->get_keywords());
     }
 
-    public function is_authorized_to_add()
+    public function is_authorized_to_add(): bool
     {
         return
             WikiAuthorizationsService::check_authorizations($this->id_category)->write()
@@ -211,7 +210,7 @@ class WikiItem
         ;
     }
 
-    public function is_authorized_to_edit()
+    public function is_authorized_to_edit(): bool
     {
         return
             WikiAuthorizationsService::check_authorizations($this->id_category)->moderation()
@@ -223,12 +222,12 @@ class WikiItem
         ;
     }
 
-    public function is_authorized_to_duplicate()
+    public function is_authorized_to_duplicate(): bool
     {
         return ModulesManager::get_module('wiki')->get_configuration()->has_duplication() && (WikiAuthorizationsService::check_authorizations($this->id_category)->write() || (WikiAuthorizationsService::check_authorizations($this->id_category)->contribution() && WikiAuthorizationsService::check_authorizations($this->id_category)->duplication()));
     }
 
-    public function is_authorized_to_delete()
+    public function is_authorized_to_delete(): bool
     {
         return
             WikiAuthorizationsService::check_authorizations($this->id_category)->moderation()
@@ -242,7 +241,7 @@ class WikiItem
         ;
     }
 
-    public function is_authorized_to_restore()
+    public function is_authorized_to_restore(): bool
     {
         return
             WikiAuthorizationsService::check_authorizations($this->id_category)->moderation()
@@ -250,7 +249,7 @@ class WikiItem
         ;
     }
 
-    public function get_properties()
+    public function get_properties(): array
     {
         return [
             'id'                    => $this->get_id(),
@@ -266,7 +265,7 @@ class WikiItem
         ];
     }
 
-    public function set_properties(array $properties)
+    public function set_properties(array $properties): void
     {
         $item_content = new WikiItemContent();
         $item_content->set_properties($properties);
@@ -293,51 +292,51 @@ class WikiItem
         $this->notation = $notation;
     }
 
-    public function init_default_properties($id_category = Category::ROOT_CATEGORY)
+    public function init_default_properties(int $id_category = Category::ROOT_CATEGORY): void
     {
-        $this->id_category             = $id_category;
-        $this->published               = self::PUBLISHED;
-        $this->publishing_start_date   = new Date();
-        $this->publishing_end_date     = new Date();
-        $this->views_number            = 0;
-        $this->end_date_enabled        = false;
-        $this->creation_date           = new Date();
+        $this->id_category           = $id_category;
+        $this->published             = self::PUBLISHED;
+        $this->publishing_start_date = new Date();
+        $this->publishing_end_date   = new Date();
+        $this->views_number          = 0;
+        $this->end_date_enabled      = false;
+        $this->creation_date         = new Date();
     }
 
-    public function clean_publishing_start_and_end_date()
+    public function clean_publishing_start_and_end_date(): void
     {
-        $this->publishing_start_date   = null;
-        $this->publishing_end_date     = null;
-        $this->end_date_enabled        = false;
+        $this->publishing_start_date = null;
+        $this->publishing_end_date   = null;
+        $this->end_date_enabled      = false;
     }
 
-    public function clean_publishing_end_date()
+    public function clean_publishing_end_date(): void
     {
         $this->publishing_end_date = null;
-        $this->end_date_enabled = false;
+        $this->end_date_enabled    = false;
     }
 
-    public function get_item_url()
+    public function get_item_url(): string
     {
         $category = $this->get_category();
         return WikiUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->id, $this->rewrited_title)->rel();
     }
 
-    public function get_template_vars()
+    public function get_template_vars(): array
     {
-        $category                  = $this->get_category();
-        $content                   = FormatingHelper::second_parse($this->item_content->get_content());
-        $rich_content              = HooksService::execute_hook_display_action('wiki', $content, $this->get_properties());
-        $real_summary              = $this->item_content->get_real_summary();
-        $user                      = WikiService::get_initial_content($this->id)->get_author_user();
-        $author_user               = $this->item_content->get_author_user();
-        $user_group_color          = User::get_group_color($user->get_groups(), $user->get_level(), true);
-        $author_user_group_color   = User::get_group_color($author_user->get_groups(), $author_user->get_level(), true);
-        $comments_number           = CommentsService::get_comments_number('wiki', $this->id);
-        $sources                   = $this->item_content->get_sources();
-        $nbr_sources               = count($sources);
-        $config                    = WikiConfig::load();
-        $tracked_list              = WikiService::get_tracked_items($this->id);
+        $category                = $this->get_category();
+        $content                 = FormatingHelper::second_parse($this->item_content->get_content());
+        $rich_content            = HooksService::execute_hook_display_action('wiki', $content, $this->get_properties());
+        $real_summary            = $this->item_content->get_real_summary();
+        $user                    = WikiService::get_initial_content($this->id)->get_author_user();
+        $author_user             = $this->item_content->get_author_user();
+        $user_group_color        = User::get_group_color($user->get_groups(), $user->get_level());
+        $author_user_group_color = User::get_group_color($author_user->get_groups(), $author_user->get_level());
+        $comments_number         = CommentsService::get_comments_number('wiki', $this->id);
+        $sources                 = $this->item_content->get_sources();
+        $nbr_sources             = count($sources);
+        $config                  = WikiConfig::load();
+        $tracked_list            = WikiService::get_tracked_items($this->id);
 
         return array_merge(
             Date::get_array_tpl_vars($this->creation_date, 'date'),
@@ -416,7 +415,7 @@ class WikiItem
         );
     }
 
-    public function get_array_tpl_source_vars($source_name)
+    public function get_array_tpl_source_vars(string $source_name): array
     {
         $vars = [];
         $sources = $this->item_content->get_sources();

@@ -3,13 +3,13 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 04
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class WikiDeleteItemController extends DefaultModuleController
 {
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): mixed
     {
         AppContext::get_session()->csrf_get_protect();
 
@@ -26,7 +26,9 @@ class WikiDeleteItemController extends DefaultModuleController
         WikiService::delete($this->item->get_id(), $request->get_int('content_id'));
 
         if (!WikiAuthorizationsService::check_authorizations()->write() && WikiAuthorizationsService::check_authorizations()->contribution())
+        {
             ContributionService::generate_cache();
+        }
 
         WikiService::clear_cache();
         HooksService::execute_hook_action('delete', self::$module_id, $this->item->get_properties());
@@ -41,9 +43,10 @@ class WikiDeleteItemController extends DefaultModuleController
                 ? StringVars::replace_vars($this->lang['wiki.message.success.delete'], ['title' => $this->item->get_title()])
                 : StringVars::replace_vars($this->lang['wiki.message.success.delete.content'], ['content' => $request->get_int('content_id'),'title' => $this->item->get_title()])
         );
+        return null;
     }
 
-    private function check_authorizations()
+    private function check_authorizations(): void
     {
         if (!$this->item->is_authorized_to_delete())
         {
@@ -57,32 +60,40 @@ class WikiDeleteItemController extends DefaultModuleController
         }
     }
 
-    private function get_item(HTTPRequestCustom $request)
+    private function get_item(HTTPRequestCustom $request): ?WikiItem
     {
         $id = $request->get_getint('id', 0);
         if (!empty($id))
         {
-            try {
+            try
+            {
                 return WikiService::get_item($id);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_page();
                 DispatchManager::redirect($error_controller);
             }
         }
+        return null;
     }
 
-    private function get_item_contents(HTTPRequestCustom $request)
+    private function get_item_contents(HTTPRequestCustom $request): array
     {
         $id = $request->get_getint('id', 0);
         if (!empty($id))
         {
-            try {
+            try
+            {
                 return WikiService::get_item_content($id);
-            } catch (RowNotFoundException $e) {
+            }
+            catch (RowNotFoundException $e)
+            {
                 $error_controller = PHPBoostErrors::unexisting_page();
                 DispatchManager::redirect($error_controller);
             }
         }
+        return [];
     }
 }
 ?>

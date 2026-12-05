@@ -3,14 +3,14 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
 class AdminWikiConfigController extends DefaultAdminModuleController
 {
 
-    public function execute(HTTPRequestCustom $request)
+    public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
     {
         $this->build_form();
 
@@ -29,7 +29,7 @@ class AdminWikiConfigController extends DefaultAdminModuleController
         return new DefaultAdminDisplayResponse($this->view);
     }
 
-    private function build_form()
+    private function build_form(): void
     {
         $form = new HTMLForm(self::class);
 
@@ -82,14 +82,19 @@ class AdminWikiConfigController extends DefaultAdminModuleController
             [
                 'select_to_list' => true,
                 'events' => ['change' => '
-                    if (HTMLForms.getField("display_type").getValue() == \'' . WikiConfig::GRID_VIEW . '\') {
+                    if (HTMLForms.getField("display_type").getValue() == \'' . WikiConfig::GRID_VIEW . '\')
+                    {
                         HTMLForms.getField("items_per_row").enable();
                         HTMLForms.getField("display_summary_to_guests").enable();
                         HTMLForms.getField("auto_cut_characters_number").enable();
-                    } else if (HTMLForms.getField("display_type").getValue() == \'' . WikiConfig::LIST_VIEW . '\') {
+                    }
+                    else if (HTMLForms.getField("display_type").getValue() == \'' . WikiConfig::LIST_VIEW . '\')
+                    {
                         HTMLForms.getField("display_summary_to_guests").enable();
                         HTMLForms.getField("items_per_row").disable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("items_per_row").disable();
                         HTMLForms.getField("display_summary_to_guests").disable();
                         HTMLForms.getField("auto_cut_characters_number").disable();
@@ -134,9 +139,12 @@ class AdminWikiConfigController extends DefaultAdminModuleController
             [
                 'class' => 'custom-checkbox',
                 'events' => ['click' => '
-                    if (HTMLForms.getField("enabled_items_suggestions").getValue()) {
+                    if (HTMLForms.getField("enabled_items_suggestions").getValue())
+                    {
                         HTMLForms.getField("suggested_items_nb").enable();
-                    } else {
+                    }
+                    else
+                    {
                         HTMLForms.getField("suggested_items_nb").disable();
                     }'
                 ]
@@ -190,7 +198,7 @@ class AdminWikiConfigController extends DefaultAdminModuleController
         $this->form = $form;
     }
 
-    private function save()
+    private function save(): void
     {
         $this->config->set_module_name($this->form->get_value('module_name'));
         $this->config->set_sticky_summary($this->form->get_value('display_sticky_summary'));
@@ -199,7 +207,9 @@ class AdminWikiConfigController extends DefaultAdminModuleController
         $this->config->set_items_per_page($this->form->get_value('items_per_page'));
 
         if($this->form->get_value('display_type') == WikiConfig::GRID_VIEW)
+        {
             $this->config->set_items_number_per_row($this->form->get_value('items_per_row'));
+        }
 
         $this->config->set_categories_per_page($this->form->get_value('categories_per_page'));
         $this->config->set_categories_per_row($this->form->get_value('categories_per_row'));
@@ -210,15 +220,23 @@ class AdminWikiConfigController extends DefaultAdminModuleController
         if ($this->config->get_display_type() != WikiConfig::TABLE_VIEW)
         {
             if ($this->form->get_value('display_summary_to_guests'))
+            {
                 $this->config->display_summary_to_guests();
+            }
             else
+            {
                 $this->config->hide_summary_to_guests();
+            }
         }
 
         if ($this->form->get_value('author_displayed'))
+        {
             $this->config->display_author();
+        }
         else
+        {
             $this->config->hide_author();
+        }
 
         $this->config->set_auto_cut_characters_number($this->form->get_value('auto_cut_characters_number', $this->config->get_auto_cut_characters_number()));
         $this->config->set_enabled_views_number($this->form->get_value('views_number_enabled'));
@@ -229,7 +247,9 @@ class AdminWikiConfigController extends DefaultAdminModuleController
 
         $this->config->set_enabled_items_suggestions($this->form->get_value('enabled_items_suggestions'));
         if($this->form->get_value('enabled_items_suggestions'))
+        {
             $this->config->set_suggested_items_nb($this->form->get_value('suggested_items_nb'));
+        }
 
         $this->config->set_enabled_navigation_links($this->form->get_value('enabled_navigation_links'));
 

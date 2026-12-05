@@ -186,7 +186,7 @@ class FaqCategoryController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view()
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('faq');
 		$object->check_authorizations();

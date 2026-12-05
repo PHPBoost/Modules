@@ -58,7 +58,7 @@ class WikiService
         return $result->get_last_inserted_id();
     }
 
-    public static function get_last_content_id(): int
+    public static function get_last_content_id(): array
     {
         $result = self::$db_querier->select_single_row_query('SELECT MAX(content_id) FROM ' . WikiSetup::$wiki_contents_table);
         return $result;

@@ -183,7 +183,7 @@ class BroadcastPendingItemsController extends DefaultModuleController
 		return $response;
 	}
 
-	public static function get_view(): mixed
+	public static function get_view(): FileTemplate
 	{
 		$object = new self('broadcast');
 		$object->check_authorizations();
