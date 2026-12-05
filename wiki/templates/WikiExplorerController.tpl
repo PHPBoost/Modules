@@ -76,4 +76,3 @@
 		# IF C_PAGINATION #<div class="sub-section"><div class="content-container"># INCLUDE PAGINATION #</div></div># ENDIF #
 	</footer>
 </section>
-<script src="{PATH_TO_ROOT}/modules/wiki/templates/js/wiki.js"></script>
