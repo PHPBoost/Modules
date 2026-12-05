@@ -114,7 +114,7 @@ class BugtrackerHistoryListController extends DefaultModuleController
 				$user->init_visitor_user();
             }
 
-			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 			$this->view->assign_block_vars('history', array_merge(
 				Date::get_array_tpl_vars($update_date,'update_date'),

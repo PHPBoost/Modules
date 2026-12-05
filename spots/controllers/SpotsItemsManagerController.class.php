@@ -64,7 +64,7 @@ class SpotsItemsManagerController extends DefaultAdminModuleController
 			$edit_item = new LinkHTMLElement(SpotsUrlBuilder::edit($item->get_id()), '', ['title' => $this->lang['common.edit']], 'fa fa-edit');
 			$delete_item = new LinkHTMLElement(SpotsUrlBuilder::delete($item->get_id()), '', ['title' => $this->lang['common.delete'], 'data-confirmation' => 'delete-element'], 'far fa-trash-alt');
 
-			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 			$author = $user->get_id() !== User::VISITOR_LEVEL ? new LinkHTMLElement(UserUrlBuilder::profile($user->get_id()), $user->get_display_name(), (!empty($user_group_color) ? ['style' => 'color: ' . $user_group_color] : []), UserService::get_level_class($user->get_level())) : $user->get_display_name();
 
 			$row = [

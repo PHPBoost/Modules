@@ -63,7 +63,7 @@ class OnlineModuleMiniMenu extends ModuleMiniMenu
 			{
 				if ($this->total_users <= $online_config->get_members_number_displayed())
 				{
-					$group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+					$group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 					if ($user->get_level() != User::VISITOR_LEVEL)
 					{

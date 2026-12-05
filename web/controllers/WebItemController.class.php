@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -12,12 +12,12 @@
 
 class WebItemController extends DefaultModuleController
 {
-	protected function get_template_to_use()
+	protected function get_template_to_use(): FileTemplate
 	{
 		return new FileTemplate('web/WebItemController.tpl');
 	}
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -26,16 +26,19 @@ class WebItemController extends DefaultModuleController
 		return $this->generate_response();
 	}
 
-	private function get_item()
+	private function get_item(): WebItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = WebService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -46,7 +49,7 @@ class WebItemController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function build_view()
+	private function build_view(): void
 	{
 		$comments_config = CommentsConfig::load();
 		$content_management_config = ContentManagementConfig::load();
@@ -74,10 +77,12 @@ class WebItemController extends DefaultModuleController
 		}
 
 		if ($has_keywords)
+        {
 			$this->build_keywords_view($keywords);
+        }
 	}
 
-	private function build_keywords_view($keywords)
+	private function build_keywords_view(array $keywords): void
 	{
 		$nbr_keywords = count($keywords);
 
@@ -93,7 +98,7 @@ class WebItemController extends DefaultModuleController
 		}
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$this->item = $this->get_item();
 
@@ -107,29 +112,29 @@ class WebItemController extends DefaultModuleController
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case WebItem::NOT_PUBLISHED:
 				if ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			case WebItem::DEFERRED_PUBLICATION:
 				if (!$this->item->is_published() && ($not_authorized || ($current_user->get_id() == User::VISITOR_LEVEL)))
 				{
 					$error_controller = PHPBoostErrors::user_not_authorized();
 					DispatchManager::redirect($error_controller);
 				}
-			break;
+                break;
 			default:
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
-			break;
+                break;
 		}
 	}
 
-	private function generate_response()
+	private function generate_response(): SiteDisplayResponse
 	{
 		$category = $this->item->get_category();
 		$response = new SiteDisplayResponse($this->view);
@@ -140,7 +145,9 @@ class WebItemController extends DefaultModuleController
 		$graphical_environment->get_seo_meta_data()->set_canonical_url(WebUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title()));
 
 		if ($this->item->has_thumbnail())
+        {
 			$graphical_environment->get_seo_meta_data()->set_picture_url($this->item->get_thumbnail());
+        }
 
 		$breadcrumb = $graphical_environment->get_breadcrumb();
 		$breadcrumb->add($this->lang['web.module.title'],WebUrlBuilder::home());
@@ -149,7 +156,9 @@ class WebItemController extends DefaultModuleController
 		foreach ($categories as $id => $category)
 		{
 			if ($category->get_id() != Category::ROOT_CATEGORY)
+            {
 				$breadcrumb->add($category->get_name(), WebUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+            }
 		}
 		$breadcrumb->add($this->item->get_title(), WebUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $this->item->get_id(), $this->item->get_rewrited_title()));
 

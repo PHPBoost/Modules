@@ -118,7 +118,7 @@ class CalendarItemsListController extends DefaultModuleController
 			$delete_link = new DeleteLinkHTMLElement(CalendarUrlBuilder::delete_item($item->get_id()), '', ['data-confirmation' => !$item->belongs_to_a_serie() ? 'delete-element' : '']);
 			$delete_link = $item->is_authorized_to_delete() ? $delete_link->display() : '';
 
-			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+			$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 			$author = $user->get_id() !== User::VISITOR_LEVEL ? new LinkHTMLElement(UserUrlBuilder::profile($user->get_id()), $user->get_display_name(), (!empty($user_group_color) ? ['style' => 'color: ' . $user_group_color] : []), UserService::get_level_class($user->get_level())) : $user->get_display_name();
 
 			$br = new BrHTMLElement();

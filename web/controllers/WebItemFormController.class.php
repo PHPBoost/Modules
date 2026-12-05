@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Mipel <mipel@phpboost.com>
@@ -12,7 +12,7 @@
 
 class WebItemFormController extends DefaultModuleController
 {
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): SiteDisplayResponse
 	{
 		$this->check_authorizations();
 
@@ -29,7 +29,7 @@ class WebItemFormController extends DefaultModuleController
 		return $this->generate_response($this->view);
 	}
 
-	private function build_form(HTTPRequestCustom $request)
+	private function build_form(HTTPRequestCustom $request): void
 	{
 		$form = new HTMLForm(self::class);
 		$form->set_layout_title($this->is_new_item ? $this->lang['web.add.item'] : ($this->is_duplication ? $this->lang['web.duplicate.item'] : $this->lang['web.edit.item']));
@@ -61,9 +61,12 @@ class WebItemFormController extends DefaultModuleController
 			[
 				'description' => StringVars::replace_vars($this->lang['form.summary.clue'], ['number' => $this->config->get_auto_cut_characters_number()]),
 				'events' => ['click' => '
-					if (HTMLForms.getField("summary_enabled").getValue()) {
+					if (HTMLForms.getField("summary_enabled").getValue())
+                    {
 						HTMLForms.getField("summary").enable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("summary").disable();
 					}'
 				]
@@ -81,12 +84,17 @@ class WebItemFormController extends DefaultModuleController
 
 		$options_fieldset->add_field(new FormFieldCheckbox('partner', $this->lang['web.form.partner'], $this->get_item()->is_partner(), [
 			'events' => ['click' => '
-				if (HTMLForms.getField("partner").getValue()) {
+				if (HTMLForms.getField("partner").getValue())
+                {
 					HTMLForms.getField("partner_thumbnail").enable();
 					HTMLForms.getField("privileged_partner").enable();
 					if (HTMLForms.getField("partner_thumbnail").getValue())
+                    {
 						jQuery("#' . self::class . '_partner_thumbnail_preview").show();
-				} else {
+                    }
+				}
+                else
+                {
 					HTMLForms.getField("partner_thumbnail").disable();
 					jQuery("#' . self::class . '_partner_thumbnail_preview").hide();
 					HTMLForms.getField("privileged_partner").disable();
@@ -133,13 +141,17 @@ class WebItemFormController extends DefaultModuleController
 				],
 				[
 					'events' => ['change' => '
-						if (HTMLForms.getField("published").getValue() == 2) {
+						if (HTMLForms.getField("published").getValue() == 2)
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").show();
 							HTMLForms.getField("end_date_enabled").enable();
-							if (HTMLForms.getField("end_date_enabled").getValue()) {
+							if (HTMLForms.getField("end_date_enabled").getValue())
+                            {
 								HTMLForms.getField("publishing_end_date").enable();
 							}
-						} else {
+						}
+                        else
+                        {
 							jQuery("#' . self::class . '_publishing_start_date_field").hide();
 							HTMLForms.getField("end_date_enabled").disable();
 							HTMLForms.getField("publishing_end_date").disable();
@@ -156,9 +168,12 @@ class WebItemFormController extends DefaultModuleController
 				[
 					'hidden' => ($request->is_post_method() ? ($request->get_postint(self::class . '_publication_state', 0) != WebItem::DEFERRED_PUBLICATION) : ($this->get_item()->get_publishing_state() != WebItem::DEFERRED_PUBLICATION)),
 					'events' => ['click' => '
-						if (HTMLForms.getField("end_date_enabled").getValue()) {
+						if (HTMLForms.getField("end_date_enabled").getValue())
+                        {
 							HTMLForms.getField("publishing_end_date").enable();
-						} else {
+						}
+                        else
+                        {
 							HTMLForms.getField("publishing_end_date").disable();
 						}'
 					]
@@ -183,14 +198,14 @@ class WebItemFormController extends DefaultModuleController
 		$this->form = $form;
 	}
 
-    private function get_duplication_source()
+    private function get_duplication_source(): string
     {
         $url = GeneralConfig::load()->get_site_url() . WebService::get_item($this->request->get_value('id'))->get_item_url();
         $title = WebService::get_item($this->request->get_value('id'))->get_title();
         return StringVars::replace_vars($this->lang['common.duplication.source'], ['url' => $url, 'title' => $title]);
     }
 
-	private function build_contribution_fieldset($form)
+	private function build_contribution_fieldset(HTMLForm $form): void
 	{
 		if (($this->is_new_item || $this->is_duplication) && $this->is_contributor_member())
 		{
@@ -214,22 +229,25 @@ class WebItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function is_contributor_member()
+	private function is_contributor_member(): bool
 	{
         $id_category = AppContext::get_request()->get_getint('id_category', Category::ROOT_CATEGORY);
 		return !CategoriesAuthorizationsService::check_authorizations($id_category)->write() && CategoriesAuthorizationsService::check_authorizations($id_category)->contribution();
 	}
 
-	private function get_item()
+	private function get_item(): WebItem
 	{
 		if ($this->item === null)
 		{
 			$id = AppContext::get_request()->get_getint('id', 0);
 			if (!empty($id))
 			{
-				try {
+				try
+                {
 					$this->item = WebService::get_item($id);
-				} catch (RowNotFoundException $e) {
+				}
+                catch (RowNotFoundException $e)
+                {
 					$error_controller = PHPBoostErrors::unexisting_page();
 					DispatchManager::redirect($error_controller);
 				}
@@ -244,7 +262,7 @@ class WebItemFormController extends DefaultModuleController
 		return $this->item;
 	}
 
-	private function check_authorizations()
+	private function check_authorizations(): void
 	{
 		$item = $this->get_item();
 
@@ -265,7 +283,7 @@ class WebItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$item = $this->get_item();
 
@@ -273,13 +291,19 @@ class WebItemFormController extends DefaultModuleController
 		$item->set_rewrited_title(Url::encode_rewrite($item->get_title()));
 
 		if (CategoriesService::get_categories_manager()->get_categories_cache()->has_categories())
+        {
 			$item->set_id_category($this->form->get_value('id_category')->get_raw_value());
+        }
 
 		$item->set_website_url(new Url($this->form->get_value('website_url')));
         if ($this->is_duplication)
+        {
             $item->set_content($this->form->get_value('content') . $this->get_duplication_source());
+        }
         else
+        {
             $item->set_content($this->form->get_value('content'));
+        }
 		$item->set_summary(($this->form->get_value('summary_enabled') ? $this->form->get_value('summary') : ''));
 		$item->set_thumbnail($this->form->get_value('thumbnail'));
 
@@ -293,12 +317,16 @@ class WebItemFormController extends DefaultModuleController
 		if (!CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->moderation())
 		{
 			if ($this->is_new_item)
+            {
 				$item->set_creation_date(new Date());
+            }
 
 			$item->clean_publishing_start_and_end_date();
 
 			if (CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->contribution() && !CategoriesAuthorizationsService::check_authorizations($item->get_id_category())->write())
+            {
 				$item->set_publishing_state(WebItem::NOT_PUBLISHED);
+            }
 		}
 		else
 		{
@@ -326,7 +354,9 @@ class WebItemFormController extends DefaultModuleController
 				}
 
 				if (!in_array($publishing_start_date->get_timestamp(), $deferred_operations))
+                {
 					$deferred_operations[] = $publishing_start_date->get_timestamp();
+                }
 
 				if ($this->form->get_value('end_date_enabled'))
 				{
@@ -341,7 +371,9 @@ class WebItemFormController extends DefaultModuleController
 					}
 
 					if (!in_array($publishing_end_date->get_timestamp(), $deferred_operations))
+                    {
 						$deferred_operations[] = $publishing_end_date->get_timestamp();
+                    }
 				}
 				else
 				{
@@ -363,7 +395,9 @@ class WebItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		if ($this->is_duplication)
 		{
@@ -375,7 +409,9 @@ class WebItemFormController extends DefaultModuleController
 			$item->set_id($id);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('add', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 		else
 		{
@@ -383,7 +419,9 @@ class WebItemFormController extends DefaultModuleController
 			WebService::update($item);
 
 			if (!$this->is_contributor_member())
+            {
 				HooksService::execute_hook_action('edit', self::$module_id, array_merge($item->get_properties(), ['item_url' => $item->get_item_url()]));
+            }
 		}
 
 		$this->contribution_actions($item);
@@ -393,7 +431,7 @@ class WebItemFormController extends DefaultModuleController
 		WebService::clear_cache();
 	}
 
-	private function contribution_actions(WebItem $item)
+	private function contribution_actions(WebItem $item): void
 	{
 		if ($this->is_contributor_member())
 		{
@@ -432,7 +470,7 @@ class WebItemFormController extends DefaultModuleController
 		}
 	}
 
-	private function redirect()
+	private function redirect(): void
 	{
 		$item = $this->get_item();
 		$category = $item->get_category();
@@ -444,20 +482,28 @@ class WebItemFormController extends DefaultModuleController
 		elseif ($item->is_published())
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(WebUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()), StringVars::replace_vars($this->lang['web.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : WebUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title())), StringVars::replace_vars($this->lang['web.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 		else
 		{
 			if ($this->is_new_item || $this->is_duplication)
+            {
 				AppContext::get_response()->redirect(WebUrlBuilder::display_pending(), StringVars::replace_vars($this->lang['web.message.success.add'], ['title' => $item->get_title()]));
+            }
 			else
+            {
 				AppContext::get_response()->redirect(($this->form->get_value('referrer') ? $this->form->get_value('referrer') : WebUrlBuilder::display_pending()), StringVars::replace_vars($this->lang['web.message.success.edit'], ['title' => $item->get_title()]));
+            }
 		}
 	}
 
-	private function generate_response(View $view)
+	private function generate_response(View $view): SiteDisplayResponse
 	{
 		$item = $this->get_item();
 
@@ -482,7 +528,9 @@ class WebItemFormController extends DefaultModuleController
 			$page_title = $this->is_duplication ? $this->lang['web.duplicate.item'] : $this->lang['web.edit.item'];
             $page_url = $this->is_duplication ? WebUrlBuilder::duplicate($item->get_id()) : WebUrlBuilder::edit($item->get_id());
 			if (!AppContext::get_session()->location_id_already_exists($location_id))
+            {
 				$graphical_environment->set_location_id($location_id);
+            }
 
 			$graphical_environment->set_page_title($page_title);
 			$graphical_environment->get_seo_meta_data()->set_description($page_title, $this->lang['web.module.title']);
@@ -492,7 +540,9 @@ class WebItemFormController extends DefaultModuleController
 			foreach ($categories as $id => $category)
 			{
 				if ($category->get_id() != Category::ROOT_CATEGORY)
+                {
 					$breadcrumb->add($category->get_name(), WebUrlBuilder::display_category($category->get_id(), $category->get_rewrited_name()));
+                }
 			}
 			$category = $item->get_category();
 			$breadcrumb->add($item->get_title(), WebUrlBuilder::display($category->get_id(), $category->get_rewrited_name(), $item->get_id(), $item->get_rewrited_title()));

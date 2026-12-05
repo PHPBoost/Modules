@@ -465,7 +465,7 @@ class RecipeItem
 		$rich_content = HooksService::execute_hook_display_action('recipe', $content, $this->get_properties());
 		$real_summary = $this->get_real_summary();
 		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 		$comments_number = CommentsService::get_comments_number('recipe', $this->id);
 		$ingredients = $this->get_ingredients();
 		$ingredients_nbr = count($ingredients);

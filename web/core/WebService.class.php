@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Mipel <mipel@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -11,10 +11,10 @@
 
 class WebService
 {
-	private static $db_querier;
-	protected static $module_id = 'web';
+	private static DBQuerier $db_querier;
+	protected static string $module_id = 'web';
 
-	public static function __static()
+	public static function __static(): void
 	{
 		self::$db_querier = PersistenceContext::get_querier();
 	}
@@ -23,16 +23,16 @@ class WebService
 	 * Count items number.
 	 * @param string $condition (optional) : Restriction to apply to the list of items
 	 */
-	public static function count($condition = '', $parameters = [])
+	public static function count(string $condition = '', array $parameters = []): int
 	{
 		return self::$db_querier->count(WebSetup::$web_table, $condition, $parameters);
 	}
 
 	/**
 	 * Create a new entry in the database table.
-	 * @param string[] $item : new WebLink
+	 * @param WebItem $item : new WebLink
 	 */
-	public static function add(WebItem $item)
+	public static function add(WebItem $item): int
 	{
 		$result = self::$db_querier->insert(WebSetup::$web_table, $item->get_properties());
 
@@ -41,48 +41,46 @@ class WebService
 
 	/**
 	 * Update an entry.
-	 * @param string[] $item : WebLink to update
+	 * @param WebItem $item : WebLink to update
 	 */
-	public static function update(WebItem $item)
+	public static function update(WebItem $item): void
 	{
 		self::$db_querier->update(WebSetup::$web_table, $item->get_properties(), 'WHERE id=:id', ['id' => $item->get_id()]);
 	}
 
 	/**
 	 * Update the number of views of a link.
-	 * @param string[] $item : WebLink to update
+	 * @param WebItem $item : WebLink to update
 	 */
-	public static function update_views_number(WebItem $item)
+	public static function update_views_number(WebItem $item): void
 	{
 		self::$db_querier->update(WebSetup::$web_table, ['views_number' => $item->get_views_number()], 'WHERE id=:id', ['id' => $item->get_id()]);
 	}
 
 	/**
 	 * Delete an entry.
-	 * @param string $condition : Restriction to apply to the list
-	 * @param string[] $parameters : Parameters of the condition
 	 */
-	public static function delete(int $id)
+	public static function delete(int $id): void
 	{
 		if (AppContext::get_current_user()->is_readonly())
         {
             $controller = PHPBoostErrors::user_in_read_only();
             DispatchManager::redirect($controller);
         }
-			self::$db_querier->delete(WebSetup::$web_table, 'WHERE id=:id', ['id' => $id]);
+        self::$db_querier->delete(WebSetup::$web_table, 'WHERE id=:id', ['id' => $id]);
 
-			self::$db_querier->delete(DB_TABLE_EVENTS, 'WHERE module=:module AND id_in_module=:id', ['module' => 'web', 'id' => $id]);
+        self::$db_querier->delete(DB_TABLE_EVENTS, 'WHERE module=:module AND id_in_module=:id', ['module' => 'web', 'id' => $id]);
 
-			CommentsService::delete_comments_topic_module('web', $id);
-			KeywordsService::get_keywords_manager()->delete_relations($id);
-			NotationService::delete_notes_id_in_module('web', $id);
+        CommentsService::delete_comments_topic_module('web', $id);
+        KeywordsService::get_keywords_manager()->delete_relations($id);
+        NotationService::delete_notes_id_in_module('web', $id);
 	}
 
 	/**
 	 * Return the item with all its properties from its id.
 	 * @param int $id Item identifier
 	 */
-	public static function get_item(int $id)
+	public static function get_item(int $id): WebItem
 	{
 		$row = self::$db_querier->select_single_row_query('
             SELECT ' . self::$module_id . '.*, member.*, notes.average_notes, notes.notes_number, note.note
@@ -90,7 +88,8 @@ class WebService
             LEFT JOIN ' . DB_TABLE_MEMBER . ' member ON member.user_id = ' . self::$module_id . '.author_user_id
             LEFT JOIN ' . DB_TABLE_AVERAGE_NOTES . ' notes ON notes.id_in_module = ' . self::$module_id . '.id AND notes.module_name = :module_id
             LEFT JOIN ' . DB_TABLE_NOTE . ' note ON note.id_in_module = ' . self::$module_id . '.id AND note.module_name = :module_id AND note.user_id = :current_user_id
-            WHERE ' . self::$module_id . '.id=:id', [
+            WHERE ' . self::$module_id . '.id=:id
+            ', [
                 'module_id'       => self::$module_id,
                 'id'              => $id,
                 'current_user_id' => AppContext::get_current_user()->get_id()
@@ -102,7 +101,7 @@ class WebService
 		return $item;
 	}
 
-	public static function clear_cache()
+	public static function clear_cache(): void
 	{
 		Feed::clear_cache('web');
 		KeywordsCache::invalidate();

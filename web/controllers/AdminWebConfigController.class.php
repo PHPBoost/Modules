@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -13,10 +13,10 @@
 
 class AdminWebConfigController extends DefaultAdminModuleController
 {
-	private $comments_config;
-	private $content_management_config;
+	private CommentsConfig $comments_config;
+	private ContentManagementConfig $content_management_config;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): DefaultAdminDisplayResponse
 	{
 		$this->init();
 		$this->build_form();
@@ -35,13 +35,13 @@ class AdminWebConfigController extends DefaultAdminModuleController
 		return new DefaultAdminDisplayResponse($this->view);
 	}
 
-	private function init()
+	private function init(): void
 	{
 		$this->comments_config = CommentsConfig::load();
 		$this->content_management_config = ContentManagementConfig::load();
 	}
 
-	private function build_form()
+	private function build_form(): void
 	{
 		$form = new HTMLForm(self::class);
 
@@ -84,13 +84,18 @@ class AdminWebConfigController extends DefaultAdminModuleController
 			[
 				'select_to_list' => true,
 				'events' => ['change' => '
-					if (HTMLForms.getField("display_type").getValue() == \'' . WebConfig::GRID_VIEW . '\') {
+					if (HTMLForms.getField("display_type").getValue() == \'' . WebConfig::GRID_VIEW . '\')
+                    {
 						HTMLForms.getField("items_per_row").enable();
 						HTMLForms.getField("full_item_display").disable();
-					} else if (HTMLForms.getField("display_type").getValue() == \'' . WebConfig::LIST_VIEW . '\') {
+					}
+                    else if (HTMLForms.getField("display_type").getValue() == \'' . WebConfig::LIST_VIEW . '\')
+                    {
 						HTMLForms.getField("full_item_display").enable();
 						HTMLForms.getField("items_per_row").disable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("items_per_row").disable();
 						HTMLForms.getField("full_item_display").disable();
 					}'
@@ -110,9 +115,12 @@ class AdminWebConfigController extends DefaultAdminModuleController
 				'class' => 'custom-checkbox',
 				'hidden' => $this->config->get_display_type() !== WebConfig::LIST_VIEW,
 				'events' => ['click' => '
-					if (HTMLForms.getField("full_item_display").getValue()) {
+					if (HTMLForms.getField("full_item_display").getValue())
+                    {
 						HTMLForms.getField("auto_cut_characters_number").disable();
-					} else {
+					}
+                    else
+                    {
 						HTMLForms.getField("auto_cut_characters_number").enable();
 					}'
 				]
@@ -159,7 +167,7 @@ class AdminWebConfigController extends DefaultAdminModuleController
 		$this->form = $form;
 	}
 
-	private function get_sort_options()
+	private function get_sort_options(): array
 	{
 		$sort_options = [
 			new FormFieldSelectChoiceOption($this->lang['common.creation.date'] . ' - ' . $this->lang['common.sort.asc'], WebItem::SORT_DATE . '-' . WebItem::ASC),
@@ -185,17 +193,23 @@ class AdminWebConfigController extends DefaultAdminModuleController
 		return $sort_options;
 	}
 
-	private function save()
+	private function save(): void
 	{
 		$this->config->set_items_per_page($this->form->get_value('items_per_page'));
 
 		if($this->form->get_value('display_type')->get_raw_value() == WebConfig::GRID_VIEW)
+        {
 			$this->config->set_items_per_row($this->form->get_value('items_per_row'));
+        }
 
 		if ($this->form->get_value('full_item_display'))
+        {
 			$this->config->display_full_item();
+        }
 		else
+        {
 			$this->config->display_condensed_item();
+        }
 
 		$this->config->set_auto_cut_characters_number($this->form->get_value('auto_cut_characters_number', $this->config->get_auto_cut_characters_number()));
 		$this->config->set_categories_per_page($this->form->get_value('categories_per_page'));
@@ -208,9 +222,13 @@ class AdminWebConfigController extends DefaultAdminModuleController
 		$this->config->set_items_default_sort_mode(TextHelper::strtolower($items_default_sort[1]));
 
 		if ($this->form->get_value('display_descriptions_to_guests'))
+        {
 			$this->config->display_descriptions_to_guests();
+        }
 		else
+        {
 			$this->config->hide_descriptions_to_guests();
+        }
 
 		$this->config->set_root_category_description($this->form->get_value('root_category_description'));
 

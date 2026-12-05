@@ -3,19 +3,17 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 11
+ * @version     PHPBoost 6.1 - last update: 2026 12 05
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
 
 class WebCache implements CacheData
 {
-	private $partners_items = [];
+	private array $partners_items = [];
 
-	/**
-	 * {@inheritdoc}
-	 */
-	public function synchronize(): void {
+	public function synchronize(): void
+    {
 		$this->partners_items = [];
 
 		$now = new Date();
@@ -29,7 +27,8 @@ class WebCache implements CacheData
 			LEFT JOIN ' . WebSetup::$web_cats_table . ' cats ON cats.id = web.id_category
 			WHERE (partner = 1 OR privileged_partner = 1) AND (web.published = 1 OR (web.published = 2 AND (web.publishing_start_date > :timestamp_now OR (publishing_end_date != 0 AND publishing_end_date < :timestamp_now))))
 			ORDER BY web.privileged_partner DESC, ' . $config->get_partners_sort_field() . ' ' . $config->get_partners_sort_mode() . '
-			LIMIT :partners_number_in_menu OFFSET 0', [
+			LIMIT :partners_number_in_menu OFFSET 0
+            ', [
 				'timestamp_now' => $now->get_timestamp(),
 				'partners_number_in_menu' => (int)$config->get_partners_number_in_menu()
 		]);
@@ -41,17 +40,17 @@ class WebCache implements CacheData
 		$result->dispose();
 	}
 
-	public function get_partners_weblinks()
+	public function get_partners_weblinks(): array
 	{
 		return $this->partners_items;
 	}
 
-	public function partner_weblink_exists($id)
+	public function partner_weblink_exists(int $id): bool
 	{
 		return array_key_exists($id, $this->partners_items);
 	}
 
-	public function get_partner_weblink_item($id)
+	public function get_partner_weblink_item(int $id): ?WebItem
 	{
 		if ($this->partner_weblink_exists($id))
 		{
@@ -60,7 +59,7 @@ class WebCache implements CacheData
 		return null;
 	}
 
-	public function get_number_partners_weblinks()
+	public function get_number_partners_weblinks(): int
 	{
 		return count($this->partners_items);
 	}
@@ -69,7 +68,7 @@ class WebCache implements CacheData
 	 * Loads and returns the web cached data.
 	 * @return WebCache The cached data
 	 */
-	public static function load()
+	public static function load(): self
 	{
 		return CacheManager::load(self::class, 'web', 'minimenu');
 	}
@@ -77,7 +76,7 @@ class WebCache implements CacheData
 	/**
 	 * Invalidates the current web cached data.
 	 */
-	public static function invalidate()
+	public static function invalidate(): void
 	{
 		CacheManager::invalidate('web', 'minimenu');
 	}

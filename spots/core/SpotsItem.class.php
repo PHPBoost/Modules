@@ -471,7 +471,7 @@ class SpotsItem
 		$content = FormatingHelper::second_parse($this->content);
 		$rich_content = HooksService::execute_hook_display_action('spots', $content, $this->get_properties());
 		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 		$comments_number = CommentsService::get_comments_number('spots', $this->id);
         $config = SpotsConfig::load();
 

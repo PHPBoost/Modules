@@ -370,7 +370,7 @@ class BugtrackerItem
 		$lang = LangLoader::get_all_langs('bugtracker');
 
 		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 		$comments_number = CommentsService::get_comments_number('bugtracker', $this->id);
 
 		return array_merge(

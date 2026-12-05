@@ -77,7 +77,7 @@ class WebModuleUpdateVersion extends ModuleUpdateVersion
 		];
 	}
 
-	protected function execute_module_specific_changes()
+	protected function execute_module_specific_changes(): void
 	{
 		// Set update_date to creation_date if update_date = 0
 		$new_date = $this->querier->select('SELECT web.id, web.update_date, web.creation_date

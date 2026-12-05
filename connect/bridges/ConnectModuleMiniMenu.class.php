@@ -79,7 +79,7 @@ class ConnectModuleMiniMenu extends ModuleMiniMenu
 
 				$total_alert = $user->get_unread_pm() + $contribution_number + ($user->check_level(User::ADMINISTRATOR_LEVEL) ? AdministratorAlertService::get_number_unread_alerts() : 0);
 
-				$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+				$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 				$view->put_all([
 					'C_UNREAD_CONTRIBUTIONS'  => $contribution_number != 0,

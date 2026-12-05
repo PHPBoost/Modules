@@ -714,7 +714,7 @@ class SmalladsItem
 		$rich_content 	  = HooksService::execute_hook_display_action('smallads', $content, $this->get_properties());
 		$summary 	      = $this->get_real_summary();
 		$user             = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 		$sources          = $this->get_sources();
 		$nbr_sources      = count($sources);
 		$carousel         = $this->get_carousel();

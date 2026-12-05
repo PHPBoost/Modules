@@ -138,7 +138,7 @@ class ShoutboxItem
 	public function get_template_vars(int|string $page = 1): array
 	{
 		$user = $this->get_author_user();
-		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level(), true);
+		$user_group_color = User::get_group_color($user->get_groups(), $user->get_level());
 
 		return array_merge(Date::get_array_tpl_vars($this->creation_date, 'date'),[
 			'C_EDIT'             => $this->is_authorized_to_edit(),

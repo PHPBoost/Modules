@@ -10,17 +10,20 @@
 
 class WebVisitItemController extends AbstractController
 {
-	private $item;
+	private WebItem $item;
 
-	public function execute(HTTPRequestCustom $request)
+	public function execute(HTTPRequestCustom $request): mixed
 	{
 		$id = $request->get_getint('id', 0);
 
 		if (!empty($id))
 		{
-			try {
+			try
+            {
 				$this->item = WebService::get_item($id);
-			} catch (RowNotFoundException $e) {
+			}
+            catch (RowNotFoundException $e)
+            {
 				$error_controller = PHPBoostErrors::unexisting_page();
 				DispatchManager::redirect($error_controller);
 			}
@@ -44,6 +47,7 @@ class WebVisitItemController extends AbstractController
 			$error_controller = PHPBoostErrors::unexisting_page();
 			DispatchManager::redirect($error_controller);
 		}
+        return null;
 	}
 }
 ?>
