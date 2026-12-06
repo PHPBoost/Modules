@@ -611,15 +611,15 @@ class SmalladsItem
 		$this->set_price($properties['price']);
 		$this->set_max_weeks($properties['max_weeks']);
 		$this->set_smallad_type($properties['smallad_type']);
-		$this->set_brand($properties['brand']);
+		$this->set_brand($properties['brand'] ?? '');
 		$this->set_thumbnail($properties['thumbnail_url']);
 		$this->set_views_number($properties['views_number']);
 		$this->set_completed($properties['completed']);
 		$this->set_archived($properties['archived']);
-		$this->location = $properties['location'];
-		$this->other_location = $properties['other_location'];
+		$this->location = $properties['location'] ?? '';
+		$this->other_location = $properties['other_location'] ?? '';
 		$this->set_displayed_author_email($properties['displayed_author_email']);
-		$this->set_custom_author_email($properties['custom_author_email']);
+		$this->set_custom_author_email($properties['custom_author_email'] ?? '');
 		$this->set_displayed_author_pm($properties['displayed_author_pm']);
 		$this->set_displayed_author_name($properties['displayed_author_name']);
 		$this->set_displayed_author_phone($properties['displayed_author_phone']);
@@ -645,7 +645,7 @@ class SmalladsItem
 
 		$this->set_author_user($user);
 
-		$this->custom_author_email = !empty($properties['custom_author_email']) ? $properties['custom_author_email'] : $this->author_user->get_email();
+		$this->custom_author_email = !empty($properties['custom_author_email']) ? $properties['custom_author_email'] : ($this->author_user->get_email() ?? '');
 		$this->enabled_author_email_customization = !empty($properties['custom_author_email']);
 
 		$this->custom_author_name = !empty($properties['custom_author_name']) ? $properties['custom_author_name'] : $this->author_user->get_display_name();
@@ -679,7 +679,7 @@ class SmalladsItem
 		$this->views_number                       = 0;
 		$this->price                              = 0;
 		$this->max_weeks                          = $max_weeks_config_number;
-		$this->custom_author_email                = $this->author_user->get_email();
+		$this->custom_author_email                = $this->author_user->get_email() ?? '';
 		$this->custom_author_name                 = $this->author_user->get_display_name();
 		$this->enabled_author_email_customization = false;
 		$this->enabled_author_name_customization  = false;
