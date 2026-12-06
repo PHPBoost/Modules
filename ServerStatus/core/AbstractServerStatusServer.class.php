@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 03
+ * @version     PHPBoost 6.1 - last update: 2026 12 06
  * @since       PHPBoost 4.0 - 2013 08 09
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -26,7 +26,7 @@ abstract class AbstractServerStatusServer
 	protected string $description = '';
 	protected string $address_type = self::IP;
 	protected string $address = '';
-	protected int $port;
+	protected int|string $port;
 	protected bool $status = self::OFFLINE;
 	protected bool $displayed = true;
 	protected array $authorizations = ['r-1' => 1, 'r0' => 1, 'r1' => 1];
@@ -113,7 +113,7 @@ abstract class AbstractServerStatusServer
 
 	public function get_port(): int
 	{
-		return $this->port;
+		return (int)$this->port;
 	}
 
 	public function online(): void

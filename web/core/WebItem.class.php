@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 06
  * @since       PHPBoost 4.1 - 2014 08 21
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -38,7 +38,7 @@ class WebItem
 	private bool $privileged_partner;
 
 	private Notation $notation;
-	private array $keywords;
+	private array $keywords = [];
 
 	const SORT_ALPHABETIC      = 'title';
 	const SORT_DATE            = 'creation_date';
