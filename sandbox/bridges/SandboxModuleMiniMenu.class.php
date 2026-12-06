@@ -55,6 +55,11 @@ class SandboxModuleMiniMenu extends ModuleMiniMenu
 		return true;
 	}
 
+	public function default_is_enabled(): bool
+    {
+		return true;
+	}
+
 	private ?array $mini_lang = null; // php8.3
 	private ?array $lang = null;
 

@@ -22,6 +22,11 @@ class ConnectModuleMiniMenu extends ModuleMiniMenu
 		return LangLoader::get_message('user.sign.in', 'user-lang');
 	}
 
+	public function default_is_enabled(): bool
+    {
+		return true;
+	}
+
 	public function display($view = false): string
 	{
 		if (!Url::is_current_url('/login'))
