@@ -4,7 +4,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 02
+ * @version     PHPBoost 6.1 - last update: 2026 12 07
  * @since       PHPBoost 4.0 - 2013 07 31
  * @author      Arnaud GENET <elenwii@phpboost.com>
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
@@ -18,7 +18,7 @@ class ContactField
 	private string $field_name;
 	private ?string $description = null;
 	private string $field_type;
-	private string $default_value;
+	private string $default_value = '';
 	private array $possible_values = [];
 	private bool $required = false;
 	private bool $displayed = true;

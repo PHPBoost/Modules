@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 02
+ * @version     PHPBoost 6.1 - last update: 2026 12 07
  * @since       PHPBoost 3.0 - 2012 10 20
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -87,7 +87,7 @@ class BugtrackerUrlBuilder
 		return DispatchManager::get_url(self::$dispatcher, '/' . $id . '/delete/?token=' . AppContext::get_session()->get_token());
 	}
 
-	public static function add_filter(int|string $page = 1, ?string $filter = null, int $filter_id = 0): Url
+	public static function add_filter(int|string $page = 1, ?string $filter = null, int|string $filter_id = 0): Url
 	{
 		$page = $page !== 1 ? $page . '/' : '';
 		$filter = $filter !== null ? $filter . '/' : '';
@@ -110,7 +110,7 @@ class BugtrackerUrlBuilder
 		return DispatchManager::get_url(self::$dispatcher, '/check_status_changed/');
 	}
 
-    public static function unsolved(string $sort_field = self::DEFAULT_SORT_FIELD, string $sort_mode = self::DEFAULT_SORT_MODE, int|string $page = 1, ?string $filter = null, int $filter_id = 0): Url
+    public static function unsolved(string $sort_field = self::DEFAULT_SORT_FIELD, string $sort_mode = self::DEFAULT_SORT_MODE, int|string $page = 1, ?string $filter = null, int|string $filter_id = 0): Url
 	{
 		$sort_field = $sort_field !== '' ? $sort_field . '/' : '';
 		$sort_mode = $sort_mode !== '' ? $sort_mode . '/' : '';
@@ -120,7 +120,7 @@ class BugtrackerUrlBuilder
 		return DispatchManager::get_url(self::$dispatcher, '/unsolved/' . $sort_field . $sort_mode . $page . $filter . $filter_id);
 	}
 
-    public static function solved(string $sort_field = self::DEFAULT_SORT_FIELD, string $sort_mode = self::DEFAULT_SORT_MODE, int|string $page = 1, ?string $filter = null, int $filter_id = 0): Url
+    public static function solved(string $sort_field = self::DEFAULT_SORT_FIELD, string $sort_mode = self::DEFAULT_SORT_MODE, int|string $page = 1, ?string $filter = null, int|string $filter_id = 0): Url
 	{
 		$sort_field = $sort_field !== '' ? $sort_field . '/' : '';
 		$sort_mode = $sort_mode !== '' ? $sort_mode . '/' : '';

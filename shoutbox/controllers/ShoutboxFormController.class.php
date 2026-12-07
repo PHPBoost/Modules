@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 03
+ * @version     PHPBoost 6.1 - last update: 2026 12 07
  * @since       PHPBoost 4.1 - 2014 10 14
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -25,21 +25,6 @@ class ShoutboxFormController extends DefaultModuleController
 		$this->view->put('CONTENT', $this->form->display());
 
 		return $this->generate_response($this->view);
-	}
-
-	public static function get_view(): FileTemplate
-	{
-		$object = new self();
-		$object->init();
-		$object->check_authorizations();
-		$object->build_form(AppContext::get_request());
-		if ($object->submit_button->has_been_submited() && $object->form->validate())
-		{
-			$id = $object->save();
-			AppContext::get_response()->redirect(ShoutboxUrlBuilder::home($object->is_new_item ? 1 : $object->form->get_value('page'), $id));
-		}
-		$object->view->put('CONTENT', ShoutboxAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly() ? $object->form->display() : '');
-		return $object->view;
 	}
 
 	private function init(): void
@@ -198,6 +183,21 @@ class ShoutboxFormController extends DefaultModuleController
 		}
 
 		return $response;
+	}
+
+	public static function get_view(): Template
+	{
+		$object = new self();
+		$object->init();
+		$object->check_authorizations();
+		$object->build_form(AppContext::get_request());
+		if ($object->submit_button->has_been_submited() && $object->form->validate())
+		{
+			$id = $object->save();
+			AppContext::get_response()->redirect(ShoutboxUrlBuilder::home($object->is_new_item ? 1 : $object->form->get_value('page'), $id));
+		}
+		$object->view->put('CONTENT', ShoutboxAuthorizationsService::check_authorizations()->write() && !AppContext::get_current_user()->is_readonly() ? $object->form->display() : '');
+		return $object->view;
 	}
 }
 ?>

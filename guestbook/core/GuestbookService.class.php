@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 05 19
+ * @version     PHPBoost 6.1 - last update: 2026 12 07
  * @since       PHPBoost 3.0 - 2012 11 30
 */
 
@@ -55,7 +55,7 @@ class GuestbookService
 		return $message;
 	}
 
-	public static function get_last_message_timestamp_from_user(int $user_id): int
+	public static function get_last_message_timestamp_from_user(int $user_id): ?int
 	{
 		return self::$db_querier->get_column_value(GuestbookSetup::$guestbook_table, 'MAX(timestamp) as timestamp', 'WHERE user_id=:user_id', [
 			'user_id' => $user_id

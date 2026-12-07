@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 15
+ * @version     PHPBoost 6.1 - last update: 2026 12 07
  * @since       PHPBoost 4.0 - 2013 08 27
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -12,7 +12,7 @@ class BirthdayModuleMiniMenu extends ModuleMiniMenu
 {
 	public function get_default_block(): int
 	{
-		return self::BLOCK_POSITION__NOT_ENABLED;
+		return self::BLOCK_POSITION__LEFT;
 	}
 
     public function get_menu_id(): string
@@ -32,7 +32,12 @@ class BirthdayModuleMiniMenu extends ModuleMiniMenu
 
     public function is_displayed(): bool
     {
-        return BirthdayAuthorizationsService::check_authorizations()->read() && !empty($user_born_field) && $user_born_field['display'] || AppContext::get_current_user()->is_admin();
+		$user_born_field = ExtendedFieldsCache::load()->get_extended_field_by_field_name('user_born');
+
+		return AppContext::get_current_user()->is_admin() || (
+			BirthdayAuthorizationsService::check_authorizations()->read()
+			&& !empty($user_born_field['display'])
+		);
     }
 
 	public function get_menu_content(): string
