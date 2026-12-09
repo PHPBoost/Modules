@@ -13,6 +13,6 @@ define('PATH_TO_ROOT', is_dir(__DIR__ . '/../../modules') ? '../..' : '..');
 require_once PATH_TO_ROOT . '/kernel/init.php';
 
 $url_controller_mappers = [
-    new UrlControllerMapper('PHPBoostIndexController'),
+    new UrlControllerMapper('HomeCustomHomeController'),
 ];
 DispatchManager::dispatch($url_controller_mappers);

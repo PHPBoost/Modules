@@ -15,9 +15,9 @@ class HomeCustomExtensionPointProvider extends ModuleExtensionPointProvider
         parent::__construct('HomeCustom');
     }
 
-	public function home_page(): HomeCustomHomePageExtensionPoint
+	public function home_page(): DefaultHomePageDisplay
 	{
-		return new HomeCustomHomePageExtensionPoint();
+		return new DefaultHomePageDisplay($this->get_id(), HomeCustomHomeController::get_view());
 	}
 
 	public function css_files(): ModuleCssFiles
@@ -25,6 +25,11 @@ class HomeCustomExtensionPointProvider extends ModuleExtensionPointProvider
 		$module_css_files = new ModuleCssFiles();
 		$module_css_files->adding_running_module_displayed_file('HomeCustom.css');
 		return $module_css_files;
+	}
+
+	public function url_mappings(): UrlMappings
+	{
+		return new UrlMappings([new DispatcherUrlMapping('/HomeCustom/index.php')]);
 	}
 }
 ?>
