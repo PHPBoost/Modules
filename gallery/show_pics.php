@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 30
+ * @version     PHPBoost 6.1 - last update: 2026 12 09
  * @since       PHPBoost 1.2 - 2005 08 12
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -44,7 +44,13 @@ if (!empty($g_idpics))
 
 	$Gallery = new Gallery();
 
-	list($width_s, $height_s, $weight_s, $ext) = $Gallery->Arg_pics('pics/' . $path);
+	$image_args = $Gallery->Arg_pics('pics/' . $path);
+	if ($image_args === null)
+    {
+		die($Gallery->get_error());
+    }
+
+	list($width_s, $height_s, $weight_s, $ext) = $image_args;
 	$Gallery->Send_header($ext); //Header image.
 	if ($Gallery->get_error() != '')
     {
