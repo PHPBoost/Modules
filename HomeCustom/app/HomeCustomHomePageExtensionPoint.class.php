@@ -18,12 +18,12 @@ class HomeCustomHomePageExtensionPoint implements HomePageExtensionPoint
 		return new DefaultHomePage($this->get_title(), $this->get_view());
 	}
 
-	private function get_title(): string
+	public function get_title(): string
 	{
 		return LangLoader::get_message('homecustom.module.title', 'common', 'HomeCustom');
 	}
 
-	private function get_view(): Template
+	public function get_view(): Template
 	{
 		$this->lang = LangLoader::get_all_langs('HomeCustom');
 		$this->tpl = new FileTemplate('HomeCustom/home.tpl');
