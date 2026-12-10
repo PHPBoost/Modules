@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Kevin MASSY <reidlos@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 26
+ * @version     PHPBoost 6.1 - last update: 2026 12 10
  * @since       PHPBoost 3.0 - 2011 08 30
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -91,7 +91,10 @@ class AdminCustomizeFaviconController extends DefaultAdminModuleController
 		$save_destination = new File(PATH_TO_ROOT . '/' . $favicon->get_name());
 		$favicon->save($save_destination);
 
-		$this->delete_older();
+		if ($this->config->get_favicon_path() !== $save_destination->get_path_from_root())
+		{
+			$this->delete_older();
+		}
 
 		$this->config->set_favicon_path($save_destination->get_path_from_root());
 		CustomizationConfig::save();
