@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Regis VIARRE <crowkait@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 04
+ * @version     PHPBoost 6.1 - last update: 2026 12 15
  * @since       PHPBoost 2.0 - 2008 08 23
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -267,7 +267,11 @@ class StatsSaver
         $file = new File(ModulesManager::get_module_path('stats') . '/cache/' . $stat_name . '.txt');
         if (!$file->exists() || $file->is_writable())
         {
-            $handle = fopen($file->get_path(), 'c+b');
+            $handle = @fopen($file->get_path(), 'c+b');
+            if ($handle === false)
+            {
+                throw new IOException('Can\'t open the stats file for writing : ' . $file->get_path());
+            }
             flock($handle, LOCK_EX);
             $content = stream_get_contents($handle);
             $decoded = $content ? TextHelper::deserialize($content) : null;
@@ -298,7 +302,11 @@ class StatsSaver
         $file = new File(ModulesManager::get_module_path('stats') . '/cache/robots.txt');
         if (!$file->exists() || $file->is_writable())
         {
-            $handle = fopen($file->get_path(), 'c+b');
+            $handle = @fopen($file->get_path(), 'c+b');
+            if ($handle === false)
+            {
+                throw new IOException('Can\'t open the stats file for writing : ' . $file->get_path());
+            }
             flock($handle, LOCK_EX);
             $content = stream_get_contents($handle);
             $decoded = $content ? TextHelper::deserialize($content) : null;
