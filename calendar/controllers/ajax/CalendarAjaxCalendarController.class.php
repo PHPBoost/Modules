@@ -62,7 +62,7 @@ class CalendarAjaxCalendarController extends AbstractController
 
 		if ($request->has_getparameter('id_category'))
         {
-			$this->set_id_category($request->get_getint('id_category'));
+			$this->set_id_category($request->get_getint('id_category', Category::ROOT_CATEGORY));
         }
 	}
 
