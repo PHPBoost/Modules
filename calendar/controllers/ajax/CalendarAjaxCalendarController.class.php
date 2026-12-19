@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 25
+ * @version     PHPBoost 6.1 - last update: 2026 12 19
  * @since       PHPBoost 3.0 - 2012 11 24
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -62,7 +62,7 @@ class CalendarAjaxCalendarController extends AbstractController
 
 		if ($request->has_getparameter('id_category'))
         {
-			$this->set_id_category($request->get_getvalue('id_category'));
+			$this->set_id_category($request->get_getint('id_category'));
         }
 	}
 

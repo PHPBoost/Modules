@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 24
+ * @version     PHPBoost 6.1 - last update: 2026 12 19
  * @since       PHPBoost 4.0 - 2014 03 04
  * @author      Kevin MASSY <reidlos@phpboost.com>
  * @author      Arnaud GENET <elenwii@phpboost.com>
@@ -17,7 +17,7 @@ class CalendarAjaxEventsController extends AbstractController
 	private int $year = 0;
 	private int $month = 0;
 	private int $day = 0;
-	private int $id_category;
+	private int $id_category = 0;
 
 	public function set_year(int $year): void
 	{
