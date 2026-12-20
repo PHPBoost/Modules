@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 09
+ * @version     PHPBoost 6.1 - last update: 2026 12 20
  * @since       PHPBoost 6.0 - 2021 10 22
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
 */
@@ -100,83 +100,83 @@ class HistoryHook extends Hook
         return false;
     }
 
-    public function on_user_warning_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_warning_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('moderation', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_warning', $user_id, $properties, $description);
+            return $this->add_history_entry('user_warning', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_punishment_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_punishment_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('moderation', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_punishment', $user_id, $properties, $description);
+            return $this->add_history_entry('user_punishment', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_ban_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_ban_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('moderation', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_ban', $user_id, $properties, $description);
+            return $this->add_history_entry('user_ban', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_change_level_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_change_level_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('moderation', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_change_level', $user_id, $properties, $description);
+            return $this->add_history_entry('user_change_level', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_change_email_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_change_email_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('users', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_change_email', $user_id, $properties, $description);
+            return $this->add_history_entry('user_change_email', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_change_display_name_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_change_display_name_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('users', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_change_display_name', $user_id, $properties, $description);
+            return $this->add_history_entry('user_change_display_name', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_user_registration_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_user_registration_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('users', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('user_registration', $user_id, $properties, $description);
+            return $this->add_history_entry('user_registration', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_add_user_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_add_user_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('users', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('add_user', $user_id, $properties, $description);
+            return $this->add_history_entry('add_user', $module_id, $properties, $description);
         }
         return false;
     }
 
-    public function on_delete_user_action(int $user_id, array $properties, string $description = ''): bool
+    public function on_delete_user_action(string $module_id, array $properties, string $description = ''): bool
     {
         if (!in_array('users', HistoryConfig::load()->get_history_topics_disabled()))
         {
-            return $this->add_history_entry('delete_user', $user_id, $properties, $description);
+            return $this->add_history_entry('delete_user', $module_id, $properties, $description);
         }
         return false;
     }
