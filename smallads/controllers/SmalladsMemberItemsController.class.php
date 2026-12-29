@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 03
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 5.1 - 2018 03 15
  * @author      Julien BRISWALTER <j1.seth@phpboost.com>
 */
@@ -31,8 +31,20 @@ class SmalladsMemberItemsController extends DefaultModuleController
 
 	private function init(): void
 	{
-        $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
-		$this->authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->are_summaries_displayed_to_guests());
+        $user_id = AppContext::get_request()->get_getint('user_id', 0);
+        if ($user_id)
+        {
+            $member = UserService::get_user($user_id);
+            if ($member instanceof User)
+            {
+                $this->member = $member;
+            }
+            else
+            {
+                DispatchManager::redirect(PHPBoostErrors::unexisting_element());
+            }
+        }
+        $this->authorized_categories = CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, $this->config->are_summaries_displayed_to_guests());
     }
 
 	private function build_view(HTTPRequestCustom $request): void

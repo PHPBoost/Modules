@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 09
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2021 10 30
 */
 
@@ -38,8 +38,20 @@ class FluxMemberItemsController extends DefaultModuleController
 
 	private function init(): void
 	{
-        $this->member = AppContext::get_request()->get_getint('user_id', 0) ? UserService::get_user(AppContext::get_request()->get_getint('user_id', 0)) : null;
-		$this->authorized_categories = CategoriesService::get_authorized_categories();
+        $user_id = AppContext::get_request()->get_getint('user_id', 0);
+        if ($user_id)
+        {
+            $member = UserService::get_user($user_id);
+            if ($member instanceof User)
+            {
+                $this->member = $member;
+            }
+            else
+            {
+                DispatchManager::redirect(PHPBoostErrors::unexisting_element());
+            }
+        }
+        $this->authorized_categories = CategoriesService::get_authorized_categories();
     }
 
 	private function build_members_listing_view(): void
