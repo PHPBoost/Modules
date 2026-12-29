@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 05
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
@@ -12,8 +12,8 @@ class WikiItem
     private int $id = 0;
     private int $id_category;
     private string $title = '';
-    private string $rewrited_title;
-    private int $i_order;
+    private string $rewrited_title = '';
+    private int $i_order = 0;
     private WikiItemContent $item_content;
 
     private int $published;
@@ -24,7 +24,7 @@ class WikiItem
 
     private int $views_number;
     private Notation $notation;
-    private array $keywords = [];
+    private ?array $keywords = null;
 
     const THUMBNAIL_URL = '/templates/__default__/images/default_item.webp';
 
@@ -403,8 +403,8 @@ class WikiItem
                 'U_AUTHOR_PROFILE'      => UserUrlBuilder::profile($user->get_id())->rel(),
                 'U_CONTRIBUTOR_PROFILE' => UserUrlBuilder::profile($this->item_content->get_author_user()->get_id())->rel(),
                 'U_ITEM'                => $this->get_item_url(),
-                'U_TRACK'               => WikiUrlBuilder::track_item($this->id, AppContext::get_current_user()->get_id())->rel(),
-                'U_UNTRACK'             => WikiUrlBuilder::untrack_item($this->id, AppContext::get_current_user()->get_id())->rel(),
+                'U_TRACK'               => WikiUrlBuilder::track_item($this->id)->rel(),
+                'U_UNTRACK'             => WikiUrlBuilder::untrack_item($this->id)->rel(),
                 'U_HISTORY'             => WikiUrlBuilder::history($this->id)->rel(),
                 'U_EDIT'                => WikiUrlBuilder::edit($this->id)->rel(),
                 'U_DUPLICATE'           => WikiUrlBuilder::duplicate($this->id)->rel(),

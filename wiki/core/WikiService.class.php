@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 11 29
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
@@ -111,7 +111,7 @@ class WikiService
     /**
      * Delete an entry with all ite contents.
      */
-    public static function delete(int $id, string $content_id = ''): void
+    public static function delete(int $id, int $content_id = 0): void
     {
         if (AppContext::get_current_user()->is_readonly())
         {
@@ -119,14 +119,13 @@ class WikiService
             DispatchManager::redirect($controller);
         }
 
-        if ($content_id == 0)
+        if ($content_id)
         {
-            self::$db_querier->delete(WikiSetup::$wiki_articles_table, 'WHERE id=:id', ['id' => $id]);
+            self::$db_querier->delete(WikiSetup::$wiki_contents_table, 'WHERE item_id = :id AND content_id = :content_id AND active_content = 0', ['id' => $id, 'content_id' => $content_id]);
+            return;
         }
-        else
-        {
-            self::$db_querier->delete(WikiSetup::$wiki_contents_table, 'WHERE item_id=:id AND content_id = :content_id', ['id' => $id, 'content_id' => $content_id]);
-        }
+        self::$db_querier->delete(WikiSetup::$wiki_contents_table, 'WHERE item_id = :id', ['id' => $id]);
+        self::$db_querier->delete(WikiSetup::$wiki_articles_table, 'WHERE id=:id', ['id' => $id]);
 
         self::$db_querier->delete(DB_TABLE_EVENTS, 'WHERE module=:module AND id_in_module=:id', ['module' => 'wiki', 'id' => $id]);
 
