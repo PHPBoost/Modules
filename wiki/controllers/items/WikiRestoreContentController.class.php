@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 05
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2022 12 02
  */
 
@@ -37,11 +37,17 @@ class WikiRestoreContentController extends DefaultModuleController
 
     private function check_authorizations(): void
     {
-        if (!$this->item->is_authorized_to_delete())
+        if (!array_key_exists(AppContext::get_request()->get_int('content_id', 0), WikiService::get_item_content($this->item->get_id())))
+        {
+            DispatchManager::redirect(PHPBoostErrors::unexisting_page());
+        }
+
+        if (!$this->item->is_authorized_to_restore())
         {
             $error_controller = PHPBoostErrors::user_not_authorized();
             DispatchManager::redirect($error_controller);
         }
+
         if (AppContext::get_current_user()->is_readonly())
         {
             $error_controller = PHPBoostErrors::user_in_read_only();
