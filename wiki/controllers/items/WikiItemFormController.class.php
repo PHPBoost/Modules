@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 05
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2022 11 18
  * @author      Myster <MP : https://www.phpboost.com/user/pm-3023>
  */
@@ -318,17 +318,14 @@ class WikiItemFormController extends DefaultModuleController
     {
         $item = $this->get_item();
 
-        if ($item->get_id() === null)
+        if (
+            ($this->is_new_item && !$item->is_authorized_to_add())
+            || ($this->is_duplication && !$item->is_authorized_to_duplicate())
+            || (!$this->is_duplication && !$item->is_authorized_to_edit())
+        )
         {
-            if (
-                ($this->is_new_item && !$item->is_authorized_to_add())
-                || ($this->is_duplication && !$item->is_authorized_to_duplicate())
-                || (!$this->is_duplication && !$item->is_authorized_to_edit())
-            )
-            {
-                $error_controller = PHPBoostErrors::user_not_authorized();
-                DispatchManager::redirect($error_controller);
-            }
+            $error_controller = PHPBoostErrors::user_not_authorized();
+            DispatchManager::redirect($error_controller);
         }
 
         if (AppContext::get_current_user()->is_readonly())
@@ -343,7 +340,7 @@ class WikiItemFormController extends DefaultModuleController
         $item = $this->get_item();
         $item_content = $item->get_item_content();
 
-        if ($item->get_i_order() === null)
+        if ($item->get_i_order() === 0)
         {
             $items_number_in_category = WikiService::count('WHERE id_category = :id_category', ['id_category' => $this->get_item()->get_id_category()]);
             $item->set_i_order($items_number_in_category + 1);
@@ -458,7 +455,8 @@ class WikiItemFormController extends DefaultModuleController
             $item->set_i_order($items_number_in_category + 1);
 
             $last_content_id = WikiService::get_last_content_id();
-            foreach ($last_content_id as $content_id) {
+            foreach ($last_content_id as $content_id)
+            {
                 $item_content->set_content_id($content_id + 1);
             }
             $item_content->set_active_content('1');
@@ -483,7 +481,8 @@ class WikiItemFormController extends DefaultModuleController
             $item->set_i_order($items_number_in_category + 1);
 
             $last_content_id = WikiService::get_last_content_id();
-            foreach ($last_content_id as $content_id) {
+            foreach ($last_content_id as $content_id)
+            {
                 $item_content->set_content_id($content_id + 1);
             }
             $item_content->set_active_content('1');
@@ -511,7 +510,8 @@ class WikiItemFormController extends DefaultModuleController
                 $item_content->set_author_user(AppContext::get_current_user());
                 $item_content->set_change_reason($this->form->get_value('change_reason'));
                 $last_content_id = WikiService::get_last_content_id();
-                foreach ($last_content_id as $content_id) {
+                foreach ($last_content_id as $content_id)
+                {
                     $item_content->set_content_id($content_id + 1);
                 }
                 PersistenceContext::get_querier()->update(PREFIX . "wiki_contents", ['active_content' => 0], 'WHERE item_id = :item_id', ['item_id' => $this->get_item()->get_id()]);
@@ -632,7 +632,7 @@ class WikiItemFormController extends DefaultModuleController
         $breadcrumb = $graphical_environment->get_breadcrumb();
         $breadcrumb->add($this->config->get_module_name(), WikiUrlBuilder::home());
 
-        if ($item->get_id() === null)
+        if ($this->is_new_item)
         {
             $breadcrumb->add($this->lang['wiki.add.item'], WikiUrlBuilder::add($item->get_id_category()));
             $graphical_environment->set_page_title($this->lang['wiki.add.item'], $this->config->get_module_name());
