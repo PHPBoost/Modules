@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 05
+ * @version     PHPBoost 6.1 - last update: 2026 12 28
  * @since       PHPBoost 6.0 - 2022 11 18
  */
 
@@ -144,11 +144,13 @@ class WikiItemController extends DefaultModuleController
             WHERE (FT_SEARCH(i.title, :search_content) OR FT_SEARCH(c.content, :search_content)) AND i.id <> :excluded_id
             AND (published = 1 OR (published = 2 AND publishing_start_date < :timestamp_now AND (publishing_end_date > :timestamp_now OR publishing_end_date = 0)))
             AND c.active_content = 1
+            AND i.id_category IN :authorized_categories
             ORDER BY relevance DESC LIMIT 0, :limit_nb
             ', [
                 'excluded_id' => $item->get_id(),
                 'search_content' => $item->get_title() .','. $item->get_item_content()->get_content(),
                 'timestamp_now' => $now->get_timestamp(),
+                'authorized_categories' => CategoriesService::get_authorized_categories(Category::ROOT_CATEGORY, false, 'wiki'),
                 'limit_nb' => (int)WikiConfig::load()->get_suggested_items_nb()
             ]
         );
