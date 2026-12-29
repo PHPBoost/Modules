@@ -8,15 +8,18 @@
 // Explorer page
 jQuery('#category-nav').append(WikiExplorerChild(0)).find('ul:first').remove();
 
-function WikiExplorerChild(id) {
+function WikiExplorerChild(id)
+{
     var $li = jQuery('li[data_p_id="' + id + '"]');
     // Convert to array, sort, and return jQuery object
     var liArray = $li.toArray().sort(function (a, b) {
         return jQuery(a).attr('data_order_id') - jQuery(b).attr('data_order_id');
     });
     $li = jQuery(liArray);
-    if ($li.length > 0) {
-        for (var i = 0; i < $li.length; i++) {
+    if ($li.length > 0)
+    {
+        for (var i = 0; i < $li.length; i++)
+        {
             var $this = $li.eq(i);
             $this.append(WikiExplorerChild($this.attr('data_id')));
         }
@@ -37,16 +40,18 @@ jQuery('#category-nav [class*="toggle-menu-button"] .list-item').each(function (
 // Index page
 jQuery('#overview-nav').append(WikiIndexChild(0)).find('ul:first').remove();
 
-function WikiIndexChild(id) {
+function WikiIndexChild(id)
+{
     var $li = jQuery('div[data-p-id="' + id + '"]');
     // Convert to array, sort, and return jQuery object
     var liArray = $li.toArray().sort(function (a, b) {
         return jQuery(a).attr('data-order-id') - jQuery(b).attr('data-order-id');
     });
     $li = jQuery(liArray);
-    if ($li.length > 0) {
-    console.log('plop');
-        for (var i = 0; i < $li.length; i++) {
+    if ($li.length > 0)
+    {
+        for (var i = 0; i < $li.length; i++)
+        {
             var $this = $li.eq(i);
             $this.append(WikiIndexChild($this.attr('data-id')));
         }
@@ -61,7 +66,8 @@ if (title.length == 0)
     jQuery('#sheet-summary').remove();
 }
 title.each(function () {
-    if (jQuery(this).data('summary-constructed')) {
+    if (jQuery(this).data('summary-constructed'))
+    {
         return;
     }
     jQuery(this).data('summary-constructed', true);
@@ -71,11 +77,26 @@ title.each(function () {
     var innerhtml = jQuery(this).html();
     var padding = '';
     var hyphen = '<span>&vdash;</span>';
-    if (jQuery(this).is('h2')) { padding = '0.618em'; hyphen = '<i class="fa fa-circle smaller"></i> '; }
-    if (jQuery(this).is('h3')) { padding = '1.618em'; }
-    if (jQuery(this).is('h4')) { padding = '2.618em'; }
-    if (jQuery(this).is('h5')) { padding = '3.618em'; }
-    if (jQuery(this).is('h6')) { padding = '4.618em'; }
+    if (jQuery(this).is('h2'))
+    {
+        padding = '0.618em'; hyphen = '<i class="fa fa-circle smaller"></i> ';
+    }
+    if (jQuery(this).is('h3'))
+    {
+        padding = '1.618em';
+    }
+    if (jQuery(this).is('h4'))
+    {
+        padding = '2.618em';
+    }
+    if (jQuery(this).is('h5'))
+    {
+        padding = '3.618em';
+    }
+    if (jQuery(this).is('h6'))
+    {
+        padding = '4.618em';
+    }
     jQuery('#summary-list').append(jQuery('<li><a class="summary-title" href="#' + rewrited + '" style="padding-left: ' + padding + '">' + hyphen + '<span class="inner-title">' + innerhtml + '</span></a></li>'));
 
     var url = new URL(window.location.href);
@@ -109,7 +130,8 @@ document.querySelectorAll('.copy-anchor').forEach( el => {
     });
 });
 
-function show_anchor(content) {
+function show_anchor(content)
+{
     jQuery('.show-anchor').addClass('active-anchor').children().html(content);
     setTimeout(() => {
         jQuery('.show-anchor').removeClass('active-anchor')
@@ -120,7 +142,7 @@ function show_anchor(content) {
 jQuery('.summary-title').on('click', function () {
     var idTarget = $(this).attr("href");
 
-    $('html, body').animate({
+    jQuery('html, body').animate({
         scrollTop: $(idTarget).offset().top
     }, 'slow');
     return false;
@@ -131,17 +153,20 @@ function sendSummaryMenu()
 {
     let left = jQuery('#menu-left');
     let right = jQuery('#menu-right');
-    if (left.length != 0 && title.length != 0) {
+    if (left.length != 0 && title.length != 0)
+    {
         jQuery('#sheet-summary')
             .prependTo(left)
             .addClass('cell-mini');
     }
-    else if (left.length == 0 && right.length != 0 && title.length != 0) {
+    else if (left.length == 0 && right.length != 0 && title.length != 0)
+    {
         jQuery('#sheet-summary')
             .prependTo(right)
             .addClass('cell-mini');
     }
-    else if (left.length == 0 && right.length == 0 && title.length != 0) {
+    else if (left.length == 0 && right.length == 0 && title.length != 0)
+    {
         var newMenu = jQuery('<aside/>', { id: 'menu-left', class: 'aside-menu' }).prependTo('#global-container');
         jQuery('#main').addClass('main-with-left');
         jQuery('#sheet-summary')
