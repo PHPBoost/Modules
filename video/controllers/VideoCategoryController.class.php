@@ -3,7 +3,7 @@
  * @copyright   &copy; 2005-2026 PHPBoost
  * @license     https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL-3.0
  * @author      Sebastien LARTIGUE <babsolune@phpboost.com>
- * @version     PHPBoost 6.1 - last update: 2026 12 04
+ * @version     PHPBoost 6.1 - last update: 2026 12 30
  * @since       PHPBoost 6.0 - 2022 10 17
  */
 
@@ -320,7 +320,15 @@ class VideoCategoryController extends DefaultModuleController
 
 	private function generate_response(HTTPRequestCustom $request): SiteDisplayResponse
 	{
-		$sort_field = $request->get_getstring('field', VideoItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
+		$field = $request->get_getstring('field', VideoItem::SORT_FIELDS_URL_VALUES[$this->config->get_items_default_sort_field()]);
+		if (in_array($field, VideoItem::SORT_FIELDS_URL_VALUES))
+        {
+			$sort_field = array_search($field, VideoItem::SORT_FIELDS_URL_VALUES);
+        }
+		else
+        {
+			$sort_field = $this->config->get_items_default_sort_field();
+        }
 		$sort_mode = $request->get_getstring('sort', $this->config->get_items_default_sort_mode());
 		$page = $request->get_getint('page', 1);
 		$response = new SiteDisplayResponse($this->view);
